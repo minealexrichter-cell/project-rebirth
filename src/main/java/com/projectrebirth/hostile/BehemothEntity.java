@@ -49,8 +49,9 @@ public final class BehemothEntity extends MutantEntity {
     private int roarRemaining;
 
     private enum Strike {
-        SWEEP("attack", 6), RAKE("rake", 8), SLAM("slam", 11),
-        POUNCE("pounce", 8), BACKHAND("backhand", 5);
+        // 2026-11-29: the ticks of the hits of the reworked clips (longer wind-ups for a heavy body)
+        SWEEP("attack", 10), RAKE("rake", 10), SLAM("slam", 14),
+        POUNCE("pounce", 8), BACKHAND("backhand", 6);
         final String clip;
         final int impactTick;
         Strike(String clip, int impactTick) {
@@ -112,7 +113,7 @@ public final class BehemothEntity extends MutantEntity {
 
             @Override
             protected int getAttackInterval() {
-                return entityData.get(PHASE) == FRENZIED ? 17 : 26;
+                return entityData.get(PHASE) == FRENZIED ? 20 : 28;
             }
 
             @Override

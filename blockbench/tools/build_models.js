@@ -5707,19 +5707,74 @@
         const keys=(t,v)=>({r:Object.fromEntries(t.map((x,i)=>[x/20,v[i]]))});
         const zero=[0,0,0];
         const wave=(ticks,fn)=>({r:looped(ticks/20,STEP_TIME,t=>fn(Math.sin(t*2*Math.PI)))});
-        clip('idle',58,{chest:wave(58,w=>[1+w*2,0,w]),neck:wave(58,w=>[-w,3*w,0]),jaw:wave(58,w=>[4+w*4,0,0]),
-            thigh_left:wave(58,w=>[-7+w,0,-3]),shin_left:wave(58,w=>[12-w,0,0]),
-            thigh_right:wave(58,w=>[-12-w,0,2]),shin_right:wave(58,w=>[20+w,0,0]),forearm_left:wave(58,w=>[-3+3*w,0,0])},'loop');
-        for(const [name,ticks,amp] of [['walk',28,20],['hunt',16,36]]){
-            const run=name==='hunt',pose={chest:wave(ticks,w=>[run?12:3,6*w,4*w]),hips:{p:looped(ticks/20,STEP_TIME,t=>[0,.8*Math.sin(t*2*Math.PI)**2,0])},
-                jaw:wave(ticks,w=>[run?15+w*5:4+w*2,0,0])};
-            for(const [side,s] of [['right',-1],['left',1]]){
-                pose['thigh_'+side]=wave(ticks,w=>[s*amp*w,0,0]);pose['shin_'+side]=wave(ticks,w=>[3+Math.max(0,-s*w)*amp,0,0]);
-                pose['foot_'+side]=wave(ticks,w=>[-s*w*8,0,0]);pose['shoulder_'+side]=wave(ticks,w=>[-s*amp*w,0,s*3]);
-                pose['forearm_'+side]=wave(ticks,w=>[-8+(run?12:6)*s*w,0,0]);
+        // 2026-11-29, owner's change: every clip but the roar redone. A heavy body: weight shifts to the legs, long
+        // wind-ups, a fast hit and a slow follow-through, feet that stay planted. Keys are sampled every tick with
+        // easing between the poses ('io' in and out, 'in' speeding up into a hit, 'out' slowing after it).
+        const ease={io:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,in:x=>x*x*x,out:x=>1-Math.pow(1-x,3),lin:x=>x};
+        function track(list){
+            const out={};
+            for(let i=0;i<list.length-1;i++){
+                const [a,va]=list[i],[b,vb,kind]=list[i+1],f=ease[kind||'io'];
+                for(let t=a;t<(i===list.length-2?b+1:b);t++){
+                    const k=b===a?1:f((t-a)/(b-a));
+                    out[(t/20).toFixed(3)]=va.map((v,j)=>Math.round((v+(vb[j]-v)*k)*100)/100);
+                }
             }
+            return out;
+        }
+        function move(name,ticks,tracks,loop='once'){
+            const pose={};
+            for(const [bone,channels] of Object.entries(tracks)){
+                pose[bone]={};
+                for(const [channel,list] of Object.entries(channels)){
+                    const full=list[0][0]===0?list:[[0,zero],...list];
+                    pose[bone][channel]=track(full[full.length-1][0]<ticks?[...full,[ticks,zero]]:full);
+                }
+            }
+            clip(name,ticks,pose,loop);
+        }
+        const TAU=2*Math.PI;
+        // Breathing: the chest heaves, the head turns slowly, the claw twitches; the feet stay flat.
+        clip('idle',80,{
+            chest:{r:looped(4,STEP_TIME,t=>[3+2.5*Math.sin(TAU*t),2*Math.sin(TAU*t+.5),Math.sin(TAU*t)])},
+            hips:{p:looped(4,STEP_TIME,t=>[0,-.3*Math.sin(TAU*t),0])},
+            neck:{r:looped(4,STEP_TIME,t=>[4-2*Math.sin(TAU*t),14*Math.sin(TAU*t),0])},
+            jaw:{r:looped(4,STEP_TIME,t=>[6+6*Math.max(0,Math.sin(2*TAU*t)),0,0])},
+            shoulder_right:{r:looped(4,STEP_TIME,t=>[-4+2*Math.sin(TAU*t),0,4+1.5*Math.sin(TAU*t)])},
+            forearm_right:{r:looped(4,STEP_TIME,t=>[-10-2*Math.sin(TAU*t),0,0])},
+            shoulder_left:{r:looped(4,STEP_TIME,t=>[-2-Math.sin(TAU*t),0,-3-Math.sin(TAU*t)])},
+            forearm_left:{r:looped(4,STEP_TIME,t=>[-14+3*Math.sin(TAU*t),0,0])},
+            ...Object.fromEntries([0,1,2].map(i=>['digit_'+i+'_left',{r:looped(4,STEP_TIME,t=>[-8+6*Math.sin(2*TAU*t+i),0,0])}])),
+            thigh_right:{r:looped(4,STEP_TIME,()=>[-6,0,3])},shin_right:{r:looped(4,STEP_TIME,()=>[10,0,0])},foot_right:{r:looped(4,STEP_TIME,()=>[-4,0,0])},
+            thigh_left:{r:looped(4,STEP_TIME,t=>[-12+Math.sin(TAU*t),0,-2])},shin_left:{r:looped(4,STEP_TIME,t=>[16-Math.sin(TAU*t),0,0])},
+            foot_left:{r:looped(4,STEP_TIME,()=>[-4,0,0])}},'loop');
+        // A gait: the knee lifts in the swing, the foot stays flat while it bears the weight, the hips drop at each step
+        // and sway over the standing leg, the chest twists against the hips, the heavy arm swings late.
+        function gait(name,ticks,o){
+            const len=ticks/20,pose={};
+            const legs=[['left',0],['right',.5]];
+            for(const [side,shift] of legs){
+                const ph=t=>t+shift;
+                const thigh=t=>-o.stride*Math.sin(TAU*ph(t));
+                const swing=t=>Math.max(0,Math.cos(TAU*ph(t)));
+                const shin=t=>o.knee+o.lift*Math.pow(swing(t),1.5);
+                pose['thigh_'+side]={r:looped(len,STEP_TIME,t=>[thigh(t),0,side==='left'?-2:2])};
+                pose['shin_'+side]={r:looped(len,STEP_TIME,t=>[shin(t),0,0])};
+                pose['foot_'+side]={r:looped(len,STEP_TIME,t=>{const w=swing(t);return [-(thigh(t)+shin(t))*(1-w)-6*Math.cos(TAU*ph(t))*w,0,0];})};
+            }
+            pose.hips={p:looped(len,STEP_TIME,t=>[0,o.bob*Math.cos(2*TAU*t),0]),
+                r:looped(len,STEP_TIME,t=>[o.lean*.3,0,o.sway*Math.sin(TAU*t)])};
+            pose.chest={r:looped(len,STEP_TIME,t=>[o.lean+2*Math.cos(2*TAU*t),-o.twist*Math.sin(TAU*t),-3*Math.sin(TAU*t)])};
+            pose.neck={r:looped(len,STEP_TIME,t=>[-o.lean*.6-2*Math.cos(2*TAU*t+.8),6*Math.sin(TAU*t),0])};
+            pose.jaw={r:looped(len,STEP_TIME,t=>[o.jaw+3*Math.sin(2*TAU*t),0,0])};
+            pose.shoulder_right={r:looped(len,STEP_TIME,t=>[o.heavyArm*Math.sin(TAU*(t+.5)-.5)-o.reach,0,6])};
+            pose.forearm_right={r:looped(len,STEP_TIME,t=>[-14-6*Math.max(0,Math.sin(TAU*(t+.5)-1)),0,0])};
+            pose.shoulder_left={r:looped(len,STEP_TIME,t=>[o.arm*Math.sin(TAU*t-.4),0,-4])};
+            pose.forearm_left={r:looped(len,STEP_TIME,t=>[-18+8*Math.sin(TAU*t-.9),0,0])};
             clip(name,ticks,pose,'loop');
         }
+        gait('walk',32,{stride:22,knee:6,lift:34,bob:1.1,sway:4,lean:5,twist:8,jaw:6,heavyArm:14,reach:0,arm:18});
+        gait('hunt',18,{stride:32,knee:10,lift:48,bob:2,sway:6,lean:18,twist:12,jaw:16,heavyArm:30,reach:18,arm:34});
         const roarTicks=[0,8,16,22,28,34,40,46,52];
         const roar={chest:keys(roarTicks,[zero,[15,0,0],[-19,0,0],[-22,4,0],[-24,-4,0],[-20,4,0],[-18,-3,0],[-9,0,0],zero]),
             neck:keys(roarTicks,[zero,[13,0,0],[-13,-16,-6],[-16,28,8],[-12,-32,-9],[-15,30,8],[-10,-25,-6],[-8,12,3],zero]),
@@ -5731,43 +5786,101 @@
             for(let i=0;i<3;i++)roar['digit_'+i+'_'+side]=keys([0,8,16,41,52],[zero,[-36,0,0],[10,0,(i-1)*9],[7,0,(i-1)*8],zero]);
         }
         clip('phase_roar',52,roar);
-        function strike(name,times,parts){
-            const pose={};for(const [part,[load,hit,follow]] of Object.entries(parts))
-                pose[part]=keys(times,[zero,load,hit,follow,zero]);
-            clip(name,times[4],pose);
-        }
-        strike('attack',[0,4,6,11,19],{chest:[[-8,-24,-8],[11,24,6],[7,16,4]],shoulder_right:[[-70,-36,42],[-46,48,-14],[-19,28,-5]],forearm_right:[[-43,0,0],[-5,15,0],[3,5,0]]});
-        strike('rake',[0,5,8,12,20],{chest:[[-8,18,5],[12,-23,-6],[8,-13,-4]],shoulder_left:[[-87,34,-42],[-36,-54,12],[-7,-25,4]],hand_left:[[-27,17,8],[18,-25,-8],[5,-10,0]]});
-        strike('slam',[0,7,11,14,22],{chest:[[-22,0,0],[26,0,0],[18,0,0]],shoulder_right:[[-143,-5,24],[-22,0,8],[-10,0,4]],shoulder_left:[[-113,8,-25],[-17,-5,-9],[-10,0,-4]],jaw:[[20,0,0],[33,0,0],[14,0,0]]});
-        strike('pounce',[0,3,8,11,17],{chest:[[16,0,0],[24,0,0],[8,0,0]],shoulder_left:[[-19,0,-28],[-114,-12,0],[-54,0,-12]],shoulder_right:[[-18,0,30],[-100,10,5],[-48,0,16]],thigh_right:[[-37,0,0],[26,0,0],[-17,0,0]],thigh_left:[[-28,0,0],[16,0,0],[-20,0,0]],jaw:[[12,0,0],[38,0,0],[20,0,0]]});
-        strike('backhand',[0,3,5,9,14],{chest:[[1,30,-7],[12,-32,9],[9,-16,4]],shoulder_right:[[-61,32,-10],[-56,-58,77],[-32,-30,46]],forearm_right:[[-52,0,0],[4,-16,0],[2,-9,0]],neck:[[0,-17,0],[0,14,0],[0,8,0]]});
-        // Stagger, fold at the knees, catch the weight with the bone fist, then roll onto the chest.
-        const times=[0,6,13,20,25,30,38], fall={};
-        function collapse(part,poses,channel='r') {
-            (fall[part] ||= {})[channel]=Object.fromEntries(times.map((tick,i)=>[tick/20,poses[i]]));
-        }
-        collapse('root',[zero,[-4,0,5],[9,0,12],[46,3,16],[84,4,8],[79,5,9],[84,5,8]]);
-        collapse('root',[zero,[0,0,0],[0,-3,1],[0,1,7],[0,9,15],[0,10,16],[0,9,16]],'p');
-        collapse('hips',[zero,[-7,-6,0],[-12,-5,3],[-6,0,3],[3,0,0],[0,0,0],zero]);
-        collapse('chest',[zero,[-10,11,4],[15,-9,6],[16,-10,8],[3,-5,5],[0,-4,3],[2,-4,3]]);
-        collapse('neck',[zero,[-15,-7,4],[11,8,2],[-8,18,-8],[-12,26,-9],[-3,20,-5],[-6,24,-7]]);
-        collapse('jaw',[zero,[18,0,0],[31,0,0],[20,0,0],[5,0,0],[11,0,0],[8,0,0]]);
+        // Strikes. The tick of the hit must match BehemothEntity.Strike: sweep 10, rake 10, slam 14, pounce 8, backhand 6.
+        // Sweep: the weight goes back onto the right leg, the heavy arm swings round level with the chest, a step in.
+        move('attack',24,{
+            hips:{r:[[7,[0,14,0]],[9,[0,16,0]],[11,[0,-12,0],'in'],[15,[0,-16,0],'out']],p:[[7,[0,-.5,1]],[11,[0,-1.5,-1.5],'in'],[15,[0,-1.2,-1.2]]]},
+            chest:{r:[[7,[-6,38,6]],[9,[-8,42,7]],[11,[10,-34,-6],'in'],[15,[8,-44,-8],'out']]},
+            neck:{r:[[7,[0,-20,0]],[11,[8,20,0],'in'],[15,[6,24,0]]]},
+            jaw:{r:[[7,[25,0,0]],[11,[38,0,0],'in'],[15,[20,0,0]]]},
+            shoulder_right:{r:[[7,[-35,40,60]],[9,[-40,45,64]],[11,[-70,-40,20],'in'],[15,[-50,-70,10],'out']]},
+            forearm_right:{r:[[7,[-50,0,0]],[11,[-8,0,0],'in'],[15,[-15,0,0]]]},
+            hand_right:{r:[[7,[10,0,20]],[11,[-10,0,-10],'in']]},
+            shoulder_left:{r:[[7,[-20,0,-20]],[11,[20,0,-10],'in'],[15,[14,0,-8]]]},
+            thigh_right:{r:[[7,[8,0,4]],[11,[-20,0,0],'in'],[15,[-18,0,0]]]},shin_right:{r:[[11,[18,0,0]]]},foot_right:{r:[[7,[-8,0,0]],[11,[2,0,0]]]},
+            thigh_left:{r:[[7,[-14,0,-2]],[11,[10,0,-2],'in']]},shin_left:{r:[[7,[16,0,0]],[11,[6,0,0]]]},foot_left:{r:[[7,[-2,0,0]],[11,[-16,0,0]]]}
+        });
+        // Rake: it rises a little, the claw goes up high, then rakes down across with a lunge onto the left leg.
+        move('rake',22,{
+            hips:{p:[[6,[0,1,1]],[11,[0,-2,-2],'in'],[15,[0,-1.6,-1.6]]]},
+            chest:{r:[[6,[-14,-28,-6]],[9,[-16,-32,-7]],[11,[16,22,6],'in'],[15,[12,30,8],'out']]},
+            neck:{r:[[6,[-10,10,0]],[11,[10,-10,0],'in']]},jaw:{r:[[6,[30,0,0]],[11,[42,0,0],'in'],[15,[18,0,0]]]},
+            shoulder_left:{r:[[6,[-150,-20,-30]],[9,[-160,-25,-32]],[11,[-30,30,10],'in'],[15,[-10,40,14],'out']]},
+            forearm_left:{r:[[6,[-30,0,0]],[11,[-5,0,0],'in']]},hand_left:{r:[[6,[-20,0,0]],[11,[25,0,0],'in']]},
+            ...Object.fromEntries([0,1,2].map(i=>['digit_'+i+'_left',{r:[[6,[-30,0,(i-1)*15]],[11,[20,0,(i-1)*4],'in'],[15,[30,0,0]]]}])),
+            shoulder_right:{r:[[6,[10,0,10]],[11,[-25,0,8],'in']]},
+            thigh_left:{r:[[6,[-4,0,-2]],[11,[-24,0,-2],'in']]},shin_left:{r:[[11,[20,0,0],'in']]},foot_left:{r:[[11,[4,0,0]]]},
+            thigh_right:{r:[[11,[12,0,2]]]},shin_right:{r:[[11,[8,0,0]]]},foot_right:{r:[[11,[-20,0,0]]]}
+        });
+        // Slam: up on its toes, both fists over the head, mouth open, then the whole weight comes down with the fists.
+        move('slam',26,{
+            hips:{p:[[10,[0,2,1]],[12,[0,2.2,1]],[14,[0,-3,-2],'in'],[18,[0,-3.2,-2]]]},
+            chest:{r:[[10,[-26,0,0]],[12,[-28,0,0]],[14,[32,0,0],'in'],[18,[30,0,0]]]},
+            neck:{r:[[10,[-20,0,0]],[14,[10,0,0],'in']]},jaw:{r:[[10,[45,0,0]],[14,[22,0,0],'in']]},
+            shoulder_right:{r:[[10,[-170,10,10]],[12,[-175,10,12]],[14,[-40,0,8],'in'],[18,[-35,0,10]]]},
+            shoulder_left:{r:[[10,[-165,-10,-10]],[12,[-170,-10,-12]],[14,[-40,0,-8],'in'],[18,[-35,0,-10]]]},
+            forearm_right:{r:[[10,[-40,0,0]],[14,[-5,0,0],'in']]},forearm_left:{r:[[10,[-40,0,0]],[14,[-5,0,0],'in']]},
+            thigh_right:{r:[[10,[4,0,2]],[14,[-22,0,8],'in'],[18,[-20,0,8]]]},shin_right:{r:[[10,[0,0,0]],[14,[40,0,0],'in'],[18,[38,0,0]]]},
+            foot_right:{r:[[10,[-14,0,0]],[14,[-18,0,0],'in'],[18,[-18,0,0]]]},
+            thigh_left:{r:[[10,[4,0,-2]],[14,[-22,0,-8],'in'],[18,[-20,0,-8]]]},shin_left:{r:[[10,[0,0,0]],[14,[40,0,0],'in'],[18,[38,0,0]]]},
+            foot_left:{r:[[10,[-14,0,0]],[14,[-18,0,0],'in'],[18,[-18,0,0]]]}
+        });
+        // Pounce (the leap is given by the code at the start): a crouch, the body stretched in the air, a crushing landing.
+        move('pounce',20,{
+            hips:{p:[[2,[0,-2,0]],[6,[0,1,0],'out'],[8,[0,-2.5,-1],'in'],[12,[0,-2,-1]]]},
+            chest:{r:[[2,[20,0,0]],[6,[-10,0,0],'out'],[8,[30,0,0],'in'],[12,[24,0,0]]]},
+            neck:{r:[[2,[-10,0,0]],[6,[-20,0,0]],[8,[10,0,0],'in']]},jaw:{r:[[3,[40,0,0]],[8,[50,0,0]],[12,[20,0,0]]]},
+            shoulder_right:{r:[[2,[20,0,10]],[6,[-120,0,10],'out'],[8,[-50,0,8],'in'],[12,[-40,0,8]]]},
+            shoulder_left:{r:[[2,[20,0,-10]],[6,[-120,0,-10],'out'],[8,[-50,0,-8],'in'],[12,[-40,0,-8]]]},
+            thigh_right:{r:[[2,[-30,0,0]],[6,[20,0,0],'out'],[8,[-35,0,0],'in'],[12,[-30,0,0]]]},
+            shin_right:{r:[[2,[50,0,0]],[6,[10,0,0]],[8,[55,0,0],'in'],[12,[50,0,0]]]},
+            foot_right:{r:[[2,[-20,0,0]],[6,[10,0,0]],[8,[-20,0,0],'in'],[12,[-20,0,0]]]},
+            thigh_left:{r:[[2,[-30,0,0]],[6,[26,0,0],'out'],[8,[-35,0,0],'in'],[12,[-30,0,0]]]},
+            shin_left:{r:[[2,[50,0,0]],[6,[12,0,0]],[8,[55,0,0],'in'],[12,[50,0,0]]]},
+            foot_left:{r:[[2,[-20,0,0]],[6,[10,0,0]],[8,[-20,0,0],'in'],[12,[-20,0,0]]]}
+        });
+        // Backhand: the heavy arm crosses the chest, then flings out to the side; quick, for the frenzy.
+        move('backhand',16,{
+            hips:{r:[[3,[0,-10,0]],[6,[0,12,0],'in'],[9,[0,14,0]]]},
+            chest:{r:[[3,[4,-30,-5]],[6,[8,34,8],'in'],[9,[6,40,9],'out']]},
+            neck:{r:[[3,[0,-20,0]],[6,[0,15,0],'in']]},jaw:{r:[[3,[20,0,0]],[6,[34,0,0],'in']]},
+            shoulder_right:{r:[[3,[-60,60,-30]],[6,[-50,-50,80],'in'],[9,[-35,-60,85],'out']]},
+            forearm_right:{r:[[3,[-60,0,0]],[6,[-5,0,0],'in']]},
+            shoulder_left:{r:[[3,[10,0,-12]],[6,[-14,0,-18],'in']]},
+            thigh_right:{r:[[3,[6,0,2]],[6,[-10,0,4],'in']]},foot_right:{r:[[3,[-6,0,0]],[6,[10,0,0]]]}
+        });
+        // Death: it staggers back, the knees give way, it sways on its knees leaning on the heavy fist, then falls on
+        // its face. It ends in the same pose as before, so the corpse and its box lie where they did.
+        const deathTicks=50,deathEnd={root:{r:[84,5,8],p:[0,9,16]},chest:{r:[2,-4,3]},neck:{r:[-6,24,-7]},jaw:{r:[8,0,0]}};
         for(const [side,s] of [['right',-1],['left',1]]){
-            const fist=s<0;
-            collapse('shoulder_'+side,[zero,[-18,5*s,-12*s],[fist?-64:-8,12*s,-30*s],
-                [fist?-60:-12,16*s,-44*s],[-22,8*s,-47*s],[-13,7*s,-42*s],[-16,9*s,-42*s]]);
-            collapse('forearm_'+side,[zero,[-16,0,0],[-35,0,0],[fist?-8:-27,0,0],[-20,0,0],[-13,0,0],[-14,0,0]]);
-            collapse('thigh_'+side,[zero,[-10+s*4,0,0],[-43+s*10,0,-s*7],[-25+s*12,0,-s*10],
-                [4+s*12,0,-s*14],[2+s*12,0,-s*12],[3+s*12,0,-s*12]]);
-            collapse('shin_'+side,[zero,[14,0,0],[58,0,0],[65,0,0],[25-s*9,0,0],[21-s*8,0,0],[22-s*8,0,0]]);
-            for(let i=0;i<3;i++)collapse('digit_'+i+'_'+side,[zero,[-22,0,0],[-30,0,0],[6,0,0],[3,0,(i-1)*6],
-                [-5,0,(i-1)*4],[-3,0,(i-1)*4]]);
+            deathEnd['shoulder_'+side]={r:[-16,9*s,-42*s]};deathEnd['forearm_'+side]={r:[-14,0,0]};
+            deathEnd['thigh_'+side]={r:[3+s*12,0,-s*12]};deathEnd['shin_'+side]={r:[22-s*8,0,0]};
+            for(let i=0;i<3;i++)deathEnd['digit_'+i+'_'+side]={r:[-3,0,(i-1)*4]};
         }
-        clip('dead',38,fall,'hold');
+        const dying={
+            root:{r:[[8,[-6,0,4]],[16,[0,0,2]],[24,[6,0,-3]],[32,[40,3,8],'in'],[40,[88,5,8],'in'],[deathTicks,deathEnd.root.r]],
+                p:[[8,[0,0,0]],[16,[0,-6,0]],[24,[0,-6,0]],[32,[0,-4,6]],[40,[0,9,16],'in'],[deathTicks,deathEnd.root.p]]},
+            hips:{r:[[8,[-8,-6,0]],[16,[-10,0,3]],[24,[-6,0,2]],[40,[0,0,0]]]},
+            chest:{r:[[8,[-16,10,4]],[16,[12,-6,4]],[24,[20,8,4]],[32,[14,-4,6]],[40,[6,-6,5],'in'],[deathTicks,deathEnd.chest.r]]},
+            neck:{r:[[8,[-20,-10,0]],[16,[10,8,0]],[24,[25,0,0]],[32,[-10,16,-6]],[40,[-8,26,-8],'in'],[deathTicks,deathEnd.neck.r]]},
+            jaw:{r:[[8,[30,0,0]],[16,[14,0,0]],[24,[36,0,0]],[40,[12,0,0]],[deathTicks,deathEnd.jaw.r]]}
+        };
+        for(const [side,s] of [['right',-1],['left',1]]){
+            const heavy=s<0;
+            dying['shoulder_'+side]={r:[[8,[-30,0,-s*25]],[16,[-18,0,-s*20]],[24,[heavy?-40:-10,0,heavy?10:-s*30]],[32,[-30,6*s,-s*40]],
+                [40,[-18,9*s,-s*44],'in'],[deathTicks,deathEnd['shoulder_'+side].r]]};
+            dying['forearm_'+side]={r:[[8,[-20,0,0]],[16,[-30,0,0]],[24,[heavy?-20:-35,0,0]],[40,[-16,0,0]],[deathTicks,deathEnd['forearm_'+side].r]]};
+            dying['thigh_'+side]={r:[[8,[heavy?-15:5,0,0]],[16,[-80,0,-s*6]],[24,[-82,0,-s*8]],[32,[-40,0,-s*10]],[40,[2+s*12,0,-s*12],'in'],
+                [deathTicks,deathEnd['thigh_'+side].r]]};
+            dying['shin_'+side]={r:[[8,[6,0,0]],[16,[100,0,0]],[24,[104,0,0]],[32,[80,0,0]],[40,[24-s*8,0,0],'in'],[deathTicks,deathEnd['shin_'+side].r]]};
+            for(let i=0;i<3;i++)dying['digit_'+i+'_'+side]={r:[[8,[-20,0,0]],[24,[-30,0,(i-1)*6]],[40,[-4,0,(i-1)*4]],
+                [deathTicks,deathEnd['digit_'+i+'_'+side].r]]};
+        }
+        move('dead',deathTicks,dying,'hold');
         const corpse={};
-        for(const [part,channels] of Object.entries(fall)){
+        for(const [part,channels] of Object.entries(deathEnd)){
             corpse[part]={};
-            for(const [channel,frames] of Object.entries(channels))corpse[part][channel]={0:frames[38/20]};
+            for(const [channel,value] of Object.entries(channels))corpse[part][channel]={0:value};
         }
         clip('corpse',1,corpse,'hold');
         return {projectName:'Мясник',seed:72483,res:256,visibleBox:[9,9,3.5],separateFaces:true,bones,animations};

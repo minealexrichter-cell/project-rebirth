@@ -11,9 +11,13 @@
       "text": "codex.projectrebirth.protection.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.protection.p2"
+    },
+    {
       "type": "item",
       "value": "projectrebirth:respirator",
-      "text": "codex.projectrebirth.protection.p2"
+      "text": "codex.projectrebirth.protection.p3"
     },
     {
       "type": "recipe",
@@ -22,7 +26,7 @@
     {
       "type": "recipe",
       "value": "projectrebirth:filter",
-      "text": "codex.projectrebirth.protection.p4"
+      "text": "codex.projectrebirth.protection.p5"
     },
     {
       "type": "recipe",
@@ -42,7 +46,7 @@
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.protection.p9"
+      "text": "codex.projectrebirth.protection.p10"
     }
   ]
 }

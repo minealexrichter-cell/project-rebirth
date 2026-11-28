@@ -12,6 +12,10 @@
       "text": "codex.projectrebirth.service_post.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.service_post.p2"
+    },
+    {
       "type": "recipe",
       "value": "projectrebirth:service_post"
     },
@@ -21,11 +25,11 @@
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.service_post.p4"
+      "text": "codex.projectrebirth.service_post.p5"
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.service_post.p5"
+      "text": "codex.projectrebirth.service_post.p6"
     }
   ]
 }

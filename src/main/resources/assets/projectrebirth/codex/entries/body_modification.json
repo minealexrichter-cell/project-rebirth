@@ -11,9 +11,13 @@
       "text": "codex.projectrebirth.body_modification.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.body_modification.p2"
+    },
+    {
       "type": "block",
       "value": "projectrebirth:body_modification_station",
-      "text": "codex.projectrebirth.body_modification.p2"
+      "text": "codex.projectrebirth.body_modification.p3"
     },
     {
       "type": "recipe",
@@ -21,7 +25,7 @@
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.body_modification.p4"
+      "text": "codex.projectrebirth.body_modification.p5"
     }
   ]
 }

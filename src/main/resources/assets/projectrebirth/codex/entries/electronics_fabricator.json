@@ -11,29 +11,33 @@
       "text": "codex.projectrebirth.electronics_fabricator.p1"
     },
     {
-      "type": "block",
-      "value": "projectrebirth:electronics_fabricator",
+      "type": "note",
       "text": "codex.projectrebirth.electronics_fabricator.p2"
     },
     {
-      "type": "recipe",
+      "type": "block",
       "value": "projectrebirth:electronics_fabricator",
       "text": "codex.projectrebirth.electronics_fabricator.p3"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:circuit_board",
+      "value": "projectrebirth:electronics_fabricator",
       "text": "codex.projectrebirth.electronics_fabricator.p4"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:processor",
+      "value": "projectrebirth:circuit_board",
       "text": "codex.projectrebirth.electronics_fabricator.p5"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:power_cell",
+      "value": "projectrebirth:processor",
       "text": "codex.projectrebirth.electronics_fabricator.p6"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:power_cell",
+      "text": "codex.projectrebirth.electronics_fabricator.p7"
     }
   ]
 }

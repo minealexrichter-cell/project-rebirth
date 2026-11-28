@@ -11,12 +11,16 @@
       "text": "codex.projectrebirth.keys.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.keys.p2"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.keys.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.keys.p4"
     }
   ]
 }

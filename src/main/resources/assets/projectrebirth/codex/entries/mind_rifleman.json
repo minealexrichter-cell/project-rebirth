@@ -11,9 +11,13 @@
       "text": "codex.projectrebirth.mind_rifleman.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.mind_rifleman.p2"
+    },
+    {
       "type": "entity",
       "value": "projectrebirth:mind_rifleman",
-      "text": "codex.projectrebirth.mind_rifleman.p2"
+      "text": "codex.projectrebirth.mind_rifleman.p3"
     }
   ]
 }

@@ -12,37 +12,41 @@
       "text": "codex.projectrebirth.ai_core.p1"
     },
     {
-      "type": "recipe",
-      "value": "projectrebirth:neural_matrix",
+      "type": "note",
       "text": "codex.projectrebirth.ai_core.p2"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:ai_core",
+      "value": "projectrebirth:neural_matrix",
       "text": "codex.projectrebirth.ai_core.p3"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:ai_core_restored",
+      "value": "projectrebirth:ai_core",
       "text": "codex.projectrebirth.ai_core.p4"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:combat_module",
+      "value": "projectrebirth:ai_core_restored",
       "text": "codex.projectrebirth.ai_core.p5"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:work_module",
+      "value": "projectrebirth:combat_module",
       "text": "codex.projectrebirth.ai_core.p6"
     },
     {
-      "type": "text",
+      "type": "recipe",
+      "value": "projectrebirth:work_module",
       "text": "codex.projectrebirth.ai_core.p7"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.ai_core.p8"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.ai_core.p9"
     }
   ]
 }

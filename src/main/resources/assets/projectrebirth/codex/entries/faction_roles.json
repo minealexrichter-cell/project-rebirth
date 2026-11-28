@@ -11,8 +11,12 @@
       "text": "codex.projectrebirth.faction_roles.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.faction_roles.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.faction_roles.p3"
     }
   ]
 }

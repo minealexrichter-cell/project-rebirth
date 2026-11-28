@@ -11,13 +11,17 @@
       "text": "codex.projectrebirth.bronze.p1"
     },
     {
-      "type": "recipe",
-      "value": "projectrebirth:bronze_ingot",
+      "type": "note",
       "text": "codex.projectrebirth.bronze.p2"
     },
     {
-      "type": "text",
+      "type": "recipe",
+      "value": "projectrebirth:bronze_ingot",
       "text": "codex.projectrebirth.bronze.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.bronze.p4"
     }
   ]
 }

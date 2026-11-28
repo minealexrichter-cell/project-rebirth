@@ -686,7 +686,7 @@ category('environment', P + 'respirator', 'Hostile Environment', 'Враждеб
         text('ARCHIVIST · CRAWLER\n\nA pale blind arthropod of the deep caves, descended from cave fauna. It moves under the surface of earth and stone; above ground only the spines of its back show, and the rock cracks where it passes. It attacks from below.',
             'АРХИВАРИУС · ПОЛЗУН\n\nБледное слепое членистоногое глубоких пещер, потомок пещерной фауны. Движется под поверхностью земли и камня; над ней видны только шипы спины, а там, где он проходит, трескается порода. Нападает снизу.'),
         entity(P + 'crawler', 'The crawler.', 'Ползун.'),
-        note('L.: The floor cracks — step aside. It comes up where you stood.', 'Л.: Пол трещит — шаг в сторону. Он вылезет там, где ты стоял.'),
+        note('L.: The floor cracks — step aside. It comes up right under your feet.', 'Л.: Пол трещит — шаг в сторону. Он вылезет прямо под ногами.'),
         text('REFERENCE\n\nCaves below height 0, in darkness. Out of the ground it strikes one and a half times as hard, fights for 6 seconds and burrows again. Under the ground it takes half the damage; under the open sky one and a half times, and it is slower. It burrows only into earth and stone.',
             'СПРАВКА\n\nПещеры ниже высоты 0, темнота. Выскакивая из земли, бьёт в полтора раза сильнее, дерётся 6 секунд и снова закапывается. Под землёй получает половину урона, под открытым небом — в полтора раза больше и медленнее ходит. Закапывается только в землю и камень.')
     ]),
@@ -1049,11 +1049,7 @@ category('garrison', P + 'body_workshop_controller', 'Garrison', 'Гарнизо
 // ================================================================ output
 
 const archive = require('./archive');
-const field = new Map(fs.readFileSync(path.join(__dirname, 'field_context.tsv'), 'utf8').split(/\r?\n/)
-    .filter(line => line && !line.startsWith('#')).map(line => {
-        const [id, en, ru] = line.split('|');
-        return [id, [en, ru]];
-    }));
+const lore = require('./lore');
 const atmosphere = CATEGORIES.find(group => group.id === 'environment');
 const basics = CATEGORIES.find(group => group.id === 'basics');
 const mind = atmosphere.entries.filter(e => e.id === 'machine_mind' || e.id.startsWith('mind_'));
@@ -1130,8 +1126,9 @@ const manuals = {
 for (const group of CATEGORIES) {
     if (group.id === 'archive') continue;
     for (const record of [...group.entries]) {
-        const version = field.get(record.id);
-        if (!version || version.some(s => !s)) throw new Error('Missing field context for ' + record.id);
+        const told = lore[record.id];
+        if (!told) throw new Error('Missing lore (assets_src/codex/lore.js) for ' + record.id);
+        const version = [told.en.join('\n\n'), told.ru.join('\n\n')];
         const [enContext, ruContext] = version;
         const normalize = value => value
             ?.replace(/^(?:ARCHIVIST|АРХИВАРИУС) · [^\n]+\n\n/, '')
@@ -1140,14 +1137,17 @@ for (const group of CATEGORIES) {
         const mechanical = record.pages
             .map(([kind, value, en, ru]) => [kind, value, normalize(en), normalize(ru)]);
         const notes = mechanical.filter(p => p[0] === 'note');
+        if (notes.length === 0 && told?.note) notes.push(note(...told.note));
         const illustrated = mechanical.filter(p => p[1] != null);
         const reference = mechanical.filter(p => p[0] === 'text');
         for (const [id, en, ru, x, y, plates, sections, manualEn, manualRu] of manuals[record.id] || []) {
             const images = plates > 0 ? illustrated.splice(-plates) : [];
             const details = sections > 0 ? reference.splice(-sections) : [];
             if (details.length > 0) details[0] = text('REFERENCE\n\n' + details[0][2], 'СПРАВКА\n\n' + details[0][3]);
+            const own = lore[id];
             group.entries.push(entry(id, record.icon, x, y, [record.id], en, ru,
-                [text('ARCHIVIST · PDA-7\n\n' + manualEn, 'АРХИВАРИУС · КПК-7\n\n' + manualRu), ...images, ...details]));
+                [text('ARCHIVIST · PDA-7\n\n' + (own ? own.en.join('\n\n') : manualEn), 'АРХИВАРИУС · КПК-7\n\n' + (own ? own.ru.join('\n\n') : manualRu)),
+                    ...(own?.note ? [note(...own.note)] : []), ...images, ...details]));
         }
         if (reference.length > 0) {
             reference[0] = text('REFERENCE\n\n' + reference[0][2], 'СПРАВКА\n\n' + reference[0][3]);

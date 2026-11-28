@@ -11,18 +11,22 @@
       "text": "codex.projectrebirth.combustion_generator.p1"
     },
     {
-      "type": "block",
-      "value": "projectrebirth:combustion_generator",
+      "type": "note",
       "text": "codex.projectrebirth.combustion_generator.p2"
     },
     {
-      "type": "recipe",
+      "type": "block",
       "value": "projectrebirth:combustion_generator",
       "text": "codex.projectrebirth.combustion_generator.p3"
     },
     {
-      "type": "text",
+      "type": "recipe",
+      "value": "projectrebirth:combustion_generator",
       "text": "codex.projectrebirth.combustion_generator.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.combustion_generator.p5"
     }
   ]
 }

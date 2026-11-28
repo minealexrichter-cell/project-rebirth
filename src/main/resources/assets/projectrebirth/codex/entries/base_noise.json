@@ -11,12 +11,16 @@
       "text": "codex.projectrebirth.base_noise.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.base_noise.p2"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.base_noise.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.base_noise.p4"
     },
     {
       "type": "text",

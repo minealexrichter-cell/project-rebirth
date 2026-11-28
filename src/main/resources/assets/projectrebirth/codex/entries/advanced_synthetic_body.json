@@ -11,14 +11,18 @@
       "text": "codex.projectrebirth.advanced_synthetic_body.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.advanced_synthetic_body.p2"
+    },
+    {
       "type": "entity",
       "value": "projectrebirth:advanced_synthetic_body",
-      "text": "codex.projectrebirth.advanced_synthetic_body.p2"
+      "text": "codex.projectrebirth.advanced_synthetic_body.p3"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:advanced_synthetic_body",
-      "text": "codex.projectrebirth.advanced_synthetic_body.p3"
+      "text": "codex.projectrebirth.advanced_synthetic_body.p4"
     }
   ]
 }

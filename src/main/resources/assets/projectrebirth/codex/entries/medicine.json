@@ -11,9 +11,13 @@
       "text": "codex.projectrebirth.medicine.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.medicine.p2"
+    },
+    {
       "type": "item",
       "value": "projectrebirth:antiradin",
-      "text": "codex.projectrebirth.medicine.p2"
+      "text": "codex.projectrebirth.medicine.p3"
     },
     {
       "type": "recipe",
@@ -22,7 +26,7 @@
     {
       "type": "item",
       "value": "projectrebirth:sorbent",
-      "text": "codex.projectrebirth.medicine.p4"
+      "text": "codex.projectrebirth.medicine.p5"
     },
     {
       "type": "recipe",

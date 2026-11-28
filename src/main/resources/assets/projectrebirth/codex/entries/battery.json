@@ -11,18 +11,22 @@
       "text": "codex.projectrebirth.battery.p1"
     },
     {
-      "type": "block",
-      "value": "projectrebirth:battery",
+      "type": "note",
       "text": "codex.projectrebirth.battery.p2"
     },
     {
-      "type": "recipe",
+      "type": "block",
       "value": "projectrebirth:battery",
       "text": "codex.projectrebirth.battery.p3"
     },
     {
-      "type": "text",
+      "type": "recipe",
+      "value": "projectrebirth:battery",
       "text": "codex.projectrebirth.battery.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.battery.p5"
     }
   ]
 }

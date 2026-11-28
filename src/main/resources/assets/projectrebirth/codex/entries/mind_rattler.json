@@ -11,17 +11,21 @@
       "text": "codex.projectrebirth.mind_rattler.p1"
     },
     {
-      "type": "entity",
-      "value": "projectrebirth:mind_rattler",
+      "type": "note",
       "text": "codex.projectrebirth.mind_rattler.p2"
     },
     {
-      "type": "text",
+      "type": "entity",
+      "value": "projectrebirth:mind_rattler",
       "text": "codex.projectrebirth.mind_rattler.p3"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.mind_rattler.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_rattler.p5"
     }
   ]
 }

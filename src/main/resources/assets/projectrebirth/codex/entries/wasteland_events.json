@@ -11,12 +11,16 @@
       "text": "codex.projectrebirth.wasteland_events.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.wasteland_events.p2"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.wasteland_events.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.wasteland_events.p4"
     }
   ]
 }

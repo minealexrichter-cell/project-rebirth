@@ -11,9 +11,13 @@
       "text": "codex.projectrebirth.filter_cartridges.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.filter_cartridges.p2"
+    },
+    {
       "type": "item",
       "value": "projectrebirth:filter_cartridge",
-      "text": "codex.projectrebirth.filter_cartridges.p2"
+      "text": "codex.projectrebirth.filter_cartridges.p3"
     },
     {
       "type": "recipe",
@@ -22,11 +26,11 @@
     {
       "type": "recipe",
       "value": "projectrebirth:filter_cartridge_refill",
-      "text": "codex.projectrebirth.filter_cartridges.p4"
+      "text": "codex.projectrebirth.filter_cartridges.p5"
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.filter_cartridges.p5"
+      "text": "codex.projectrebirth.filter_cartridges.p6"
     }
   ]
 }

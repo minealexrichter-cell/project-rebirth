@@ -11,9 +11,13 @@
       "text": "codex.projectrebirth.mind_siege_crab.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.mind_siege_crab.p2"
+    },
+    {
       "type": "entity",
       "value": "projectrebirth:mind_siege_crab",
-      "text": "codex.projectrebirth.mind_siege_crab.p2"
+      "text": "codex.projectrebirth.mind_siege_crab.p3"
     },
     {
       "type": "text",

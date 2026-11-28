@@ -11,13 +11,17 @@
       "text": "codex.projectrebirth.behemoth.p1"
     },
     {
-      "type": "entity",
-      "value": "projectrebirth:behemoth",
+      "type": "note",
       "text": "codex.projectrebirth.behemoth.p2"
     },
     {
-      "type": "text",
+      "type": "entity",
+      "value": "projectrebirth:behemoth",
       "text": "codex.projectrebirth.behemoth.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.behemoth.p4"
     },
     {
       "type": "text",

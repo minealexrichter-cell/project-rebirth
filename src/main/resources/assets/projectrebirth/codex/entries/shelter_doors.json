@@ -11,9 +11,13 @@
       "text": "codex.projectrebirth.shelter_doors.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.shelter_doors.p2"
+    },
+    {
       "type": "block",
       "value": "projectrebirth:airlock_door",
-      "text": "codex.projectrebirth.shelter_doors.p2"
+      "text": "codex.projectrebirth.shelter_doors.p3"
     },
     {
       "type": "recipe",
@@ -22,11 +26,11 @@
     {
       "type": "recipe",
       "value": "projectrebirth:sealed_hatch",
-      "text": "codex.projectrebirth.shelter_doors.p4"
+      "text": "codex.projectrebirth.shelter_doors.p5"
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.shelter_doors.p5"
+      "text": "codex.projectrebirth.shelter_doors.p6"
     }
   ]
 }

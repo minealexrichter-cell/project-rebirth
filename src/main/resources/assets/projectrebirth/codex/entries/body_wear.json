@@ -11,17 +11,17 @@
       "text": "codex.projectrebirth.body_wear.p1"
     },
     {
-      "type": "recipe",
-      "value": "projectrebirth:actuator",
+      "type": "note",
       "text": "codex.projectrebirth.body_wear.p2"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:circuit_board",
+      "value": "projectrebirth:actuator",
       "text": "codex.projectrebirth.body_wear.p3"
     },
     {
-      "type": "text",
+      "type": "recipe",
+      "value": "projectrebirth:circuit_board",
       "text": "codex.projectrebirth.body_wear.p4"
     },
     {
@@ -31,6 +31,10 @@
     {
       "type": "text",
       "text": "codex.projectrebirth.body_wear.p6"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.body_wear.p7"
     }
   ]
 }

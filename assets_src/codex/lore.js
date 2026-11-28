@@ -834,11 +834,11 @@ module.exports = {
             'Л.: Когда он встаёт и замолкает, мина уже в воздухе.']
     },
     mind_calamity: {
-        en: ['A node of the fifth stage can produce one Calamity: a four-legged siege platform of the Machine War. One main gun with a long reload and enormous damage, two rocket launchers, two Gatling guns.',
-            'Before the main gun fires, it fixes a red aiming beam on the target. That beam is the only chance to leave.'],
-        ru: ['Узел пятой стадии может выпустить одно «Бедствие» — четвероногую осадную платформу Машинной войны. Одно главное орудие с долгой перезарядкой и огромным уроном, две ракетные установки, два пулемёта Гатлинга.',
-            'Перед выстрелом главное орудие фиксирует на цели красный луч наведения. Этот луч — единственный шанс уйти.'],
-        note: ['L.: Red line on you — move. Do not look where it comes from.',
-            'Л.: Красная линия на тебе — двигайся. Не смотри, откуда она.']
+        en: ['A node of the fifth stage can produce one Calamity: a walking siege giant of the Machine War. A great sword in one hand, a cannon for the other arm, gatlings on its shoulders and rockets on its back.',
+            'It is slow and careful with its blows. When the blade sticks in the ground, it is open. The red beam of the cannon is the only warning before the shot.'],
+        ru: ['Узел пятой стадии может выпустить одно «Бедствие» — шагающего осадного гиганта Машинной войны. Огромный меч в одной руке, пушка вместо другой, гатлинги на плечах и ракеты за спиной.',
+            'Удары у него медленные и тяжёлые. Когда клинок застревает в земле, гигант открыт. Красный луч пушки — единственное предупреждение перед выстрелом.'],
+        note: ['L.: Red line on you — move. The sword in the ground — now.',
+            'Л.: Красная линия на тебе — двигайся. Меч в земле — сейчас.']
     }
 };

@@ -4,7 +4,6 @@ import com.projectrebirth.ProjectRebirth;
 import com.projectrebirth.machinemind.MindDroneEntity;
 import com.projectrebirth.machinemind.MindRattlerEntity;
 import com.projectrebirth.machinemind.MindRangedEntity;
-import com.projectrebirth.machinemind.MindSiegeEntity;
 import com.projectrebirth.weapons.WeaponRegistry;
 
 import net.minecraft.client.Minecraft;
@@ -118,6 +117,43 @@ public final class MindRenderers {
                 MuzzleFlash.draw(flash, buffers, MuzzleFlash.age(robot.getId(), partialTick), MuzzleFlash.seed(robot.getId()), 0.55f);
             }
             cannonFlashes.clear();
+            if (robot instanceof com.projectrebirth.machinemind.MindCalamityEntity giant && giant.shielded()) {
+                drawShield(pose, buffers, giant.tickCount + partialTick, giant.getBbWidth() / 2 + 1.6f, giant.getBbHeight() + 0.8f);
+            }
+        }
+
+        private static final ResourceLocation SHIELD = ProjectRebirth.id("textures/entity/mind_calamity_shield.png");
+
+        /** The Calamity's shield: a translucent red field round it, the pattern drifting upwards. */
+        private static void drawShield(PoseStack pose, MultiBufferSource buffers, float time, float half, float height) {
+            VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucentEmissive(SHIELD));
+            var matrix = pose.last();
+            float pulse = 0.85f + 0.15f * Mth.sin(time * 0.25f), v0 = time * 0.01f, v1 = v0 + height / 2;
+            int alpha = (int) (255 * pulse);
+            float[][] sides = {{-half, -half, half, -half}, {half, -half, half, half}, {half, half, -half, half}, {-half, half, -half, -half}};
+            for (float[] side : sides) {
+                float u1 = Math.abs(side[2] - side[0] + side[3] - side[1]) / 2;
+                for (boolean outward : new boolean[] {true, false}) {
+                    float ax = outward ? side[0] : side[2], az = outward ? side[1] : side[3];
+                    float bx = outward ? side[2] : side[0], bz = outward ? side[3] : side[1];
+                    vertex(out, matrix, ax, -0.2f, az, 0, v1, alpha);
+                    vertex(out, matrix, bx, -0.2f, bz, u1, v1, alpha);
+                    vertex(out, matrix, bx, height, bz, u1, v0, alpha);
+                    vertex(out, matrix, ax, height, az, 0, v0, alpha);
+                }
+            }
+            for (boolean outward : new boolean[] {true, false}) {
+                float a = outward ? -half : half;
+                vertex(out, matrix, a, height, -half, 0, 0, alpha);
+                vertex(out, matrix, -a, height, -half, half, 0, alpha);
+                vertex(out, matrix, -a, height, half, half, half, alpha);
+                vertex(out, matrix, a, height, half, 0, half, alpha);
+            }
+        }
+
+        private static void vertex(VertexConsumer out, PoseStack.Pose matrix, float x, float y, float z, float u, float v, int alpha) {
+            out.addVertex(matrix, x, y, z).setColor(255, 255, 255, alpha).setUv(u, v)
+                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(matrix, 0, 1, 0);
         }
 
         @Override
@@ -131,7 +167,7 @@ public final class MindRenderers {
 
         public Robot(EntityRendererProvider.Context context) {
             super(context, new GeoModel<T>() {
-                private final MindSiegeEntity.Mount[] mounts = MindSiegeEntity.Mount.values();
+                private final com.projectrebirth.machinemind.MindCalamityEntity.Mount[] mounts = com.projectrebirth.machinemind.MindCalamityEntity.Mount.values();
 
                 private String id(T robot) {
                     return net.minecraft.world.entity.EntityType.getKey(robot.getType()).getPath();
@@ -154,13 +190,16 @@ public final class MindRenderers {
 
                 @Override
                 public void setCustomAnimations(T robot, long instanceId, AnimationState<T> state) {
-                    if (!(robot instanceof MindSiegeEntity siege) || !siege.isCalamity()) return;
-                    for (MindSiegeEntity.Mount mount : mounts) {
+                    if (!(robot instanceof com.projectrebirth.machinemind.MindCalamityEntity giant)) return;
+                    for (var mount : mounts) {
                         GeoBone bone = getAnimationProcessor().getBone(mount.bone);
                         if (bone == null) continue;
-                        var aim = siege.displayedAim(mount, state.getPartialTick());
-                        bone.setRotX(aim.getX() * Mth.DEG_TO_RAD);
-                        bone.setRotY(-aim.getY() * Mth.DEG_TO_RAD);
+                        var aim = giant.displayedAim(mount, state.getPartialTick());
+                        // the gatlings are turned by the code alone; the cannon arm adds the aim to its clip
+                        float base = mount == com.projectrebirth.machinemind.MindCalamityEntity.Mount.CANNON ? bone.getRotX() : 0;
+                        float baseY = mount == com.projectrebirth.machinemind.MindCalamityEntity.Mount.CANNON ? bone.getRotY() : 0;
+                        bone.setRotX(base + aim.getX() * Mth.DEG_TO_RAD);
+                        bone.setRotY(baseY - aim.getY() * Mth.DEG_TO_RAD);
                     }
                 }
             });

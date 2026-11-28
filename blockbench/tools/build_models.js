@@ -5371,182 +5371,6 @@
     })();
 
     // Calamity. All coordinates are authored in world pixels, with -Z forward.
-    (() => {
-        const black={c:'#111116',n:0.14}, iron={c:'#25252d',n:0.12}, edge={c:'#45434a',n:0.13};
-        const wine={c:'#760d18',n:0.12}, red={c:'#d51b2b',n:0.05}, glow={c:'#ff263b',n:0.015,edge:false};
-        const bones=[], add=(name,parent,pivot,cubes=[])=>bones.push({name,parent,pivot,cubes});
-        const box=(x,y,z,w,h,d,mat)=>C([x,y,z],[w,h,d],mat);
-        const loop=(length,fn)=>({r:looped(length,STEP_TIME,fn)});
-        const panel=(x,y,z,w,h,d)=>[
-            box(x,y,z,w,h,d,iron),box(x+1,y+h-2,z-0.4,w-2,2,1,edge),
-            box(x+2,y+2,z-0.7,Math.max(1,w-4),2,1,wine)
-        ];
-        add('root',undefined,[0,0,0]);
-        add('hull','root',[0,83,0],[
-            box(-43,57,-36,86,44,76,black),box(-38,80,-39,76,29,82,iron),
-            box(-31,51,-28,62,21,65,iron),box(-28,47,-25,56,9,58,black),
-            box(-35,106,-27,70,13,62,black),box(-23,116,-19,46,6,48,edge),
-            box(-25,48,20,50,11,13,wine)
-        ]);
-        add('main_armor','hull',[0,82,-37],[
-            ...panel(-42,65,-47,31,26,13),...panel(11,65,-47,31,26,13),
-            ...panel(-31,54,-42,62,12,9),box(-25,94,-45,50,8,11,wine),
-            box(-35,93,-45,10,9,8,edge),box(25,93,-45,10,9,8,edge)
-        ]);
-        add('core','hull',[0,76,-43],[
-            box(-13,62,-45,26,30,13,black),box(-10,66,-46,20,22,10,wine),
-            ...[67,74,81].map(y=>box(-8,y,-46.6,16,3,1,glow)),
-            box(-11,65,-47,3,24,2,edge),box(8,65,-47,3,24,2,edge)
-        ]);
-        add('side_armor','hull',[0,88,0],[-1,1].flatMap(side=>{
-            const x=side<0?-52:38;
-            return [box(x,64,-24,14,28,53,iron),box(x-1,70,-18,16,8,39,wine),
-                box(x-0.4,81,-18,15,12,39,edge),box(x+2,61,14,10,10,24,black),
-                ...[0,1,2,3].map(i=>box(x+1,84,-13+i*8,13,3,3,black)),
-                box(x+4,69,29,6,8,10,glow)];
-        }));
-        add('details','hull',[0,91,15],[
-            ...panel(-26,66,38,52,29,10),box(-15,69,48,30,19,2,black),
-            ...[70,75,80,85].map(y=>box(-12,y,50,24,2,2,glow)),
-            ...[-22,18].flatMap(x=>[box(x,111,13,5,25,5,black),box(x+1,134,14,3,12,3,edge),box(x+0.6,134.5,13.6,4,3,4,red)]),
-            ...[-39,34].flatMap(x=>[box(x,59,6,5,12,31,wine),box(x+0.5,64,29,4,9,11,edge)])
-        ]);
-        const walk={main_armor:{p:looped(1.55,STEP_TIME,t=>[0,1.2*Math.cos(4*Math.PI*t),0])}};
-        const flying={main_armor:loop(1.55,t=>[2*Math.sin(t*2*Math.PI),0,1.4*Math.cos(t*2*Math.PI)])};
-        const turnLength=1.05;
-        const turns={left:{},right:{}};
-        for(const [end,z,signZ] of [['front',-31,-1],['rear',32,1]]) {
-            for(const [side,sgn] of [['left',-1],['right',1]]) {
-                const id=end+'_'+side, x=sgn*42, k=sgn*72, foot=sgn*95;
-                const kneeZ=z+signZ*12, footZ=z+signZ*20;
-                const span=(name,parent,a,b,w,d,mat)=>{
-                    const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
-                    const mid=a.map((v,i)=>(v+b[i])/2);
-                    const len=Math.ceil(Math.hypot(dx,dy,dz));
-                    const rx=Math.atan2(dz,-dy)*180/Math.PI;
-                    const rz=Math.atan2(dx,-dy)*180/Math.PI;
-                    add(name,parent,a,[C([mid[0]-w/2,mid[1]-len/2,mid[2]-d/2],[w,len,d],mat,{rot:[-rx,0,rz],pivot:mid})]);
-                };
-                add('leg_'+id,'root',[x,75,z],[
-                    box(x-15,64,z-14,30,25,28,black),box(x-12,66,z-15,24,18,30,edge),
-                    box(x-7,70,z-16,14,9,2,wine),box(x-5,74,z-16.7,10,3,1,glow)
-                ]);
-                span('thigh_'+id,'leg_'+id,[x,73,z],[k,43,kneeZ],22,24,iron);
-                add('joint_'+id,'thigh_'+id,[k,43,kneeZ],[
-                    box(k-12,32,kneeZ-11,24,22,22,black),box(k-10,34,kneeZ-12,20,17,24,iron),
-                    box(k-9,40,kneeZ-13,18,4,2,red)
-                ]);
-                span('shin_'+id,'joint_'+id,[k,43,kneeZ],[foot,13,footZ],21,23,black);
-                add('shin_armor_'+id,'shin_'+id,[foot,18,footZ],[
-                    ...panel(foot-13,11,footZ-15,26,21,11),box(foot-10,11,footZ-17,20,19,3,wine),
-                    ...[13,19,25].map(y=>box(foot-7,y,footZ-18,14,3,1,glow)),
-                    box(foot-15,8,footZ-10,5,23,17,edge),box(foot+10,8,footZ-10,5,23,17,edge)
-                ]);
-                add('foot_'+id,'shin_'+id,[foot,10,footZ],[
-                    box(foot-17,0,footZ-19,34,10,37,black),box(foot-14,6,footZ-17,28,8,31,iron),
-                    ...[-12,-3,6].map(a=>box(foot+a,1,footZ-22,7,7,14,edge)),
-                    box(foot-10,7,footZ-20,20,2,3,wine)
-                ]);
-                const phase=(end==='front'?0:Math.PI)+(sgn<0?0:Math.PI);
-                walk['leg_'+id]=loop(1.55,t=>[13*Math.sin(t*2*Math.PI+phase),0,sgn*2*Math.cos(t*2*Math.PI+phase)]);
-                walk['joint_'+id]=loop(1.55,t=>[-13*Math.max(0,Math.sin(t*2*Math.PI+phase-0.55)),0,0]);
-                walk['foot_'+id]=loop(1.55,t=>[-5*Math.sin(t*2*Math.PI+phase),0,0]);
-                for (const [direction, sign] of [['left',-1],['right',1]]) {
-                    const cycle=t=>(t + phase/(2*Math.PI))%1;
-                    const lift=t=>Math.pow(Math.sin(Math.PI*Math.min(1,cycle(t)/0.48)),2);
-                    const pivot=t=>16*Math.cos(2*Math.PI*(cycle(t)+0.26));
-                    turns[direction]['leg_'+id]={
-                        r:looped(turnLength,STEP_TIME,t=>[signZ*5*lift(t),sign*pivot(t),sgn*5*lift(t)]),
-                        p:looped(turnLength,STEP_TIME,t=>[0,2.5*lift(t),0])
-                    };
-                    turns[direction]['joint_'+id]=loop(turnLength,t=>[-13*lift(t),0,sgn*4*lift(t)]);
-                    turns[direction]['foot_'+id]=loop(turnLength,t=>[7*lift(t),-sign*pivot(t)*0.4,0]);
-                }
-                flying['leg_'+id]=loop(1.55,t=>[-18+3*Math.sin(t*2*Math.PI),0,0]);
-                flying['joint_'+id]=loop(1.55,t=>[28+3*Math.cos(t*2*Math.PI),0,0]);
-            }
-        }
-        add('main_cannon','hull',[0,102,-35]);
-        add('main_cannon_base','main_cannon',[0,102,-36],[
-            box(-23,86,-62,46,34,34,black),box(-20,90,-66,40,27,34,iron),
-            ...[-22,17].map(x=>box(x,92,-60,5,24,17,wine))
-        ]);
-        add('main_cannon_barrel','main_cannon_base',[0,102,-56],[
-            box(-13,90,-125,26,24,65,black),box(-11,94,-126,22,16,68,iron)
-        ]);
-        add('main_cannon_armor','main_cannon_barrel',[0,102,-95],[-68,-86,-103,-118].flatMap(z=>[
-            box(-16,89,z,32,26,7,iron),box(-13,113,z+0.5,26,5,6,edge),
-            box(-17,96,z+1,3,13,5,wine),box(14,96,z+1,3,13,5,wine)
-        ]));
-        add('main_cannon_energy_rings','main_cannon_barrel',[0,102,-111],[-73,-95,-114].flatMap(z=>[
-            box(-14,90,z,28,1,2,red),box(-14,113,z,28,1,2,red),
-            box(-14,91,z,1,22,2,glow),box(13,91,z,1,22,2,glow)
-        ]));
-        add('main_cannon_core','main_cannon_barrel',[0,102,-133],[
-            box(-16,86,-137,32,5,17,iron),box(-16,113,-137,32,5,17,iron),
-            box(-17,90,-137,5,24,17,iron),box(12,90,-137,5,24,17,iron),
-            box(-11,91,-132,22,22,3,black),box(-8,95,-133,16,14,2,wine),
-            box(-5,98,-134.1,10,8,1,glow),
-            box(-12,90,-137.3,24,2,2,glow),box(-12,112,-137.3,24,2,2,glow),
-            box(-13,92,-137.3,2,20,2,glow),box(11,92,-137.3,2,20,2,glow)
-        ]);
-        add('main_muzzle','main_cannon_core',[0,102,-138]);
-        const burst={}, launches={};
-        for(const [side,sgn] of [['left',-1],['right',1]]) {
-            const px=sgn*44,gx=sgn*58;
-            add('pod_'+side,'hull',[px,116,10],[
-                box(px-11,109,4,22,15,25,black),box(px-9,119,7,18,12,18,edge)
-            ]);
-            add('rocket_aim_'+side,'pod_'+side,[px,138,4]);
-            add('rocket_launcher_'+side,'rocket_aim_'+side,[px,138,4],[
-                box(px-17,124,-9,34,31,28,black),box(px-18,127,-8,36,26,8,iron),
-                box(px-17,153,-7,34,5,24,edge),box(px-18,127,11,36,7,7,wine)
-            ]);
-            for(let row=0;row<3;row++) for(let col=0;col<2;col++){
-                const x=px-8+col*16,y=130+row*8;
-                add('rocket_'+side+'_'+(row*2+col+1),'rocket_launcher_'+side,[x,y,-10],[
-                    box(x-4,y-3,-11,8,7,7,iron),box(x-3,y-2,-12,6,5,4,black),
-                    box(x-2,y-1.5,-13,4,4,3,red),box(x-1,y-0.5,-13.3,2,2,1,glow)
-                ]);
-            }
-            launches['rocket_launcher_'+side]={r:{'0.000':[0,0,0],'0.160':[-12,0,0],'0.640':[0,0,0]}};
-            add('gatling_'+side,'hull',[gx,78,-22],[
-                box(gx-13,65,-39,26,28,35,black),box(gx-14,68,-38,28,21,23,iron),
-                box(gx-10,70,-42,20,18,9,edge),box(gx-7,78,-42.6,14,3,1,red)
-            ]);
-            add('gatling_rotor_'+side,'gatling_'+side,[gx,78,-46],[
-                box(gx-6,72,-67,12,12,23,iron),box(gx-11,67,-54,22,22,5,wine)
-            ]);
-            const offsets=[[0,8],[7,4],[7,-4],[0,-8],[-7,-4],[-7,4]];
-            for(const [idx,[dx,dy]] of offsets.entries()){
-                const x=gx+dx,y=78+dy;
-                add('gatling_barrel_'+side+'_'+(idx+1),'gatling_rotor_'+side,[x,y,-65],[
-                    box(x-1.5,y-1.5,-90,3,3,42,black),box(x-2,y-2,-90.8,4,4,5,edge),
-                    box(x-0.8,y-0.8,-91.1,2,2,1,wine),box(x-2,y-2,-77,4,4,3,iron)
-                ]);
-            }
-            add('cannon_muzzle_'+side,'gatling_rotor_'+side,[gx,78,-92]);
-            burst['gatling_rotor_'+side]=loop(0.30,t=>[0,0,sgn*360*t]);
-            add('booster_'+side,'hull',[sgn*29,54,32],[
-                box(sgn*29-8,49,23,16,23,19,black),box(sgn*29-10,47,21,20,6,23,iron),
-                box(sgn*29-5,46,27,10,2,11,glow)
-            ]);
-        }
-        const prefix='animation.mind_calamity.';
-        SPECS.mind_calamity={res:1024,outputTextureSize:512,visibleBox:[20,12,5],seed:3059,bones,noCoplanarFaces:true,separateFaces:true,animations:{
-            [prefix+'idle']:{length:3.1,loop:'loop',bones:{main_armor:loop(3.1,t=>[0.6*Math.sin(t*2*Math.PI),0,0]),core:{s:looped(3.1,STEP_TIME,t=>[1,1+0.025*Math.sin(t*2*Math.PI),1])}}},
-            [prefix+'walk']:{length:1.55,loop:'loop',bones:walk},
-            [prefix+'turn_left']:{length:turnLength,loop:'loop',bones:turns.left},
-            [prefix+'turn_right']:{length:turnLength,loop:'loop',bones:turns.right},
-            [prefix+'fly']:{length:1.55,loop:'loop',bones:flying},
-            [prefix+'charge']:{length:2.3,bones:{main_cannon_energy_rings:{s:looped(2.3,STEP_TIME,t=>[1+0.06*t,1+0.06*t,1])}}},
-            [prefix+'fire']:{length:0.72,bones:{main_cannon_barrel:{p:{'0.000':[0,0,0],'0.080':[0,0,15],'0.720':[0,0,0]}}}},
-            [prefix+'burst']:{length:0.30,bones:burst},
-            [prefix+'rockets']:{length:0.64,bones:launches},
-            [prefix+'damage']:{length:0.40,bones:{hull:{r:{'0.000':[0,0,0],'0.100':[1,0,2],'0.400':[0,0,0]}}}},
-            [prefix+'death']:{length:1.25,bones:{hull:{p:{'0.000':[0,0,0],'1.250':[0,-22,0]}}}}
-        }};
-    })();
 
     // Keep the wreck poses in the same rigs as the live units, with the last frame held.
     (() => {
@@ -5593,24 +5417,223 @@
 
         const crab = {hull:settle([2,0,-5],[0,-15,0]), mortar:settle([-32,0,16]), flamer:settle([16,0,-8]),
             aerial_left:settle([18,0,26]), aerial_right:settle([-12,0,-19])};
-        const calamity = {hull:settle([2,0,-4],[0,-40,0]), main_cannon:settle([17,7,0]),
-            gatling_left:settle([15,-8,-9]), gatling_right:settle([21,10,10]),
-            rocket_aim_left:settle([12,0,-12]), rocket_aim_right:settle([4,0,17])};
         for (const [side, sign] of [['left',-1],['right',1]]) {
             for (let i=0;i<3;i++) {
                 crab['leg_'+i+'_'+side] = settle([0,sign*(i-1)*13,-sign*30],[0,-18,0]);
                 crab['shin_'+i+'_'+side] = settle([0,0,-sign*11]);
                 crab['foot_'+i+'_'+side] = settle([8,sign*(i-1)*8,sign*22]);
             }
-            for (const end of ['front','rear']) {
-                const leg = end+'_'+side;
-                calamity['leg_'+leg] = settle([end==='front' ? -10 : 10,0,-sign*30],[0,-40,0]);
-                calamity['joint_'+leg] = settle([0,0,-sign*16]);
-                calamity['foot_'+leg] = settle([0,0,sign*36]);
-            }
         }
         wreck('mind_siege_crab', crab);
-        wreck('mind_calamity', calamity);
+    })();
+
+    // 2026-11-29, owner's change: the Calamity is a two-legged giant that walks (no flight). The right arm holds a
+    // sword, the left forearm is the main cannon, gatlings sit on the shoulders, rocket pods on the back and a hatch
+    // in the back lets out drones and Rattlers. Geo coordinates: it faces -Z, its right side is -X; 16 px a block.
+    // Code contract (MindCalamityEntity, MindRenderers): bones gatling_left/right (aimed by the code), their
+    // *_barrels (spun), main_cannon (aimed while charging), main_cannon_barrel (recoil), rocket_pods, hatch_left/right,
+    // blade; clips listed in MindCalamityEntity.
+    (() => {
+        const black={c:'#111116',n:0.14}, iron={c:'#25252d',n:0.12}, edge={c:'#45434a',n:0.13};
+        const wine={c:'#760d18',n:0.12}, red={c:'#d51b2b',n:0.05}, glow={c:'#ff263b',n:0.015,edge:false};
+        const bones=[], add=(name,parent,pivot,cubes=[])=>bones.push({name,parent,pivot,cubes});
+        const box=(x,y,z,w,h,d,mat)=>C([x,y,z],[w,h,d],mat);
+        add('root',undefined,[0,0,0]);
+        add('hips','root',[0,60,0],[box(-15,56,-10,30,14,20,black),box(-17,59,-11,34,6,22,iron),box(-6,50,-12,12,9,5,wine)]);
+        for(const [side,s] of [['right',-1],['left',1]]){
+            const x=v=>s<0?v:-v, X=(v,w)=>s<0?v:-(v+w);
+            add('thigh_'+side,'hips',[x(12),60,0],[
+                box(X(-19,14),36,-8,14,25,16,iron),box(X(-18,12),40,-11,12,17,3,edge),box(X(-20,4),44,-4,4,12,8,wine)]);
+            add('shin_'+side,'thigh_'+side,[x(13),36,-1],[
+                box(X(-19,12),9,-7,12,28,13,black),box(X(-18,10),14,-10,10,20,3,iron),
+                box(X(-15,4),20,-11,4,8,1,glow),box(X(-18,12),30,-12,12,9,9,edge)]);
+            add('foot_'+side,'shin_'+side,[x(13),9,0],[
+                box(X(-21,16),0,-14,16,9,24,iron),box(X(-20,14),0,-19,14,5,5,black),box(X(-17,8),0,10,8,6,4,edge)]);
+        }
+        add('torso','hips',[0,70,0],[
+            box(-22,70,-14,44,36,28,black),box(-24,86,-18,48,20,4,iron),box(-16,72,-17,32,13,3,iron),
+            box(-6,91,-20,12,10,2,glow),box(-10,89,-21,4,14,1,wine),box(6,89,-21,4,14,1,wine),
+            box(-14,105,-10,28,6,22,edge),box(-20,74,14,40,30,4,iron),
+            box(-38,95,-12,16,17,24,iron),box(22,95,-12,16,17,24,iron),
+            box(-37,98,-13,14,10,1,wine),box(23,98,-13,14,10,1,wine)]);
+        add('head','torso',[0,108,-4],[box(-8,107,-13,16,12,14,black),box(-6,111,-15,12,3,2,glow),box(4,118,-2,2,9,2,edge),
+            box(-9,107,-6,18,6,10,iron)]);
+        // the sword arm (right) and the cannon arm (left)
+        add('shoulder_right','torso',[-29,100,0],[box(-35,78,-7,11,24,14,black),box(-37,84,-9,14,13,18,iron)]);
+        add('forearm_right','shoulder_right',[-30,78,-1],[box(-36,56,-8,12,23,16,iron),box(-35,62,-9,10,2,1,glow)]);
+        add('hand_right','forearm_right',[-30,55,-1],[box(-36,46,-8,12,10,13,black)]);
+        add('blade','hand_right',[-30,50,-4],[
+            box(-32,48,-10,4,4,9,edge),box(-37,45,-15,14,10,4,wine),
+            box(-32,47,-91,4,6,76,black),box(-31,46,-91,2,1,76,glow),box(-31,49,-97,2,4,6,red)]);
+        add('shoulder_left','torso',[29,100,0],[box(24,78,-7,11,24,14,black),box(23,84,-9,14,13,18,iron)]);
+        add('main_cannon','shoulder_left',[30,78,-1],[box(23,52,-10,14,27,20,iron),box(25,50,-15,10,12,5,black),
+            box(22,64,-6,1,10,10,glow)]);
+        add('main_cannon_barrel','main_cannon',[30,56,-15],[box(27,53,-49,6,6,34,black),
+            box(25,51,-25,10,10,3,glow),box(25,51,-35,10,10,3,glow),box(26,52,-53,8,8,4,wine)]);
+        // shoulder gatlings: six barrels round an axis along -Z
+        for(const [side,s] of [['right',-1],['left',1]]){
+            const cx=s*28;
+            add('gatling_'+side,'torso',[cx,118,2],[box(cx-7,112,-6,14,12,16,iron),box(cx-5,113,10,10,10,8,black),
+                box(cx-1,124,-2,2,3,6,edge)]);
+            add('gatling_'+side+'_barrels','gatling_'+side,[cx,118,-6],[
+                ...[0,1,2,3,4,5].map(i=>{const a=i*Math.PI/3;return box(Math.round(cx-1+3*Math.cos(a)),Math.round(117+3*Math.sin(a)),-34,2,2,28,black);}),
+                box(cx-4,114,-36,8,8,2,edge),box(cx-1,117,-37,2,2,1,glow)]);
+        }
+        add('rocket_pods','torso',[0,106,18],[box(-22,100,18,14,16,12,iron),box(8,100,18,14,16,12,iron),
+            ...[-19,-14,11,16].map(x=>box(x,116,21,3,1,6,glow)),box(-8,102,20,16,6,8,black)]);
+        add('hatch','torso',[0,84,18],[box(-11,74,18,22,22,1,wine)]);
+        add('hatch_right','hatch',[-10,84,19],[box(-10,75,19,10,20,2,iron)]);
+        add('hatch_left','hatch',[10,84,19],[box(0,75,19,10,20,2,iron)]);
+
+        // ------------------------------------------------------------ animations
+        const zero=[0,0,0], TAU=2*Math.PI;
+        const ease={io:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,in:x=>x*x*x,out:x=>1-Math.pow(1-x,3)};
+        function track(list){
+            const out={};
+            for(let i=0;i<list.length-1;i++){
+                const [a,va]=list[i],[b,vb,kind]=list[i+1],f=ease[kind||'io'];
+                for(let t=a;t<(i===list.length-2?b+1:b);t++){
+                    const k=b===a?1:f((t-a)/(b-a));
+                    out[(t/20).toFixed(3)]=va.map((v,j)=>Math.round((v+(vb[j]-v)*k)*100)/100);
+                }
+            }
+            return out;
+        }
+        const animations={}, P='animation.mind_calamity.';
+        function move(name,ticks,tracks,loop='once',endAt){
+            const pose={};
+            for(const [bone,channels] of Object.entries(tracks)){
+                pose[bone]={};
+                for(const [channel,list] of Object.entries(channels)){
+                    const full=list[0][0]===0?list:[[0,(endAt&&endAt[bone]&&endAt[bone][channel])||zero],...list];
+                    pose[bone][channel]=track(full[full.length-1][0]<ticks?[...full,[ticks,loop==='once'?zero:full[full.length-1][1]]]:full);
+                }
+            }
+            animations[P+name]={length:ticks/20,loop,bones:pose};
+        }
+        const L=(len,fn)=>looped(len,STEP_TIME,fn);
+        // idle: the reactor breathes, the head scans, the sword rests point down
+        animations[P+'idle']={length:4,loop:'loop',bones:{
+            torso:{r:L(4,t=>[1.5*Math.sin(TAU*t),2*Math.sin(TAU*t+1),0])},
+            head:{r:L(4,t=>[3*Math.sin(TAU*t+.5),24*Math.sin(TAU*t),0])},
+            shoulder_right:{r:L(4,t=>[-8+1.5*Math.sin(TAU*t),0,4])},forearm_right:{r:L(4,()=>[-14,0,0])},
+            blade:{r:L(4,t=>[34+2*Math.sin(TAU*t),0,0])},
+            shoulder_left:{r:L(4,t=>[-4+1.5*Math.sin(TAU*t+.4),0,-4])},main_cannon:{r:L(4,()=>[-10,0,0])},
+            thigh_right:{r:L(4,()=>[-4,0,2])},shin_right:{r:L(4,()=>[6,0,0])},foot_right:{r:L(4,()=>[-2,0,0])},
+            thigh_left:{r:L(4,()=>[3,0,-2])},shin_left:{r:L(4,()=>[4,0,0])},foot_left:{r:L(4,()=>[-7,0,0])}}};
+        // walk: a slow heavy gait, the feet flat under the weight, the hips drop at every step
+        {
+            const len=1.9,pose={},stride=20,lift=36;
+            for(const [side,shift] of [['left',0],['right',.5]]){
+                const ph=t=>t+shift, thigh=t=>-stride*Math.sin(TAU*ph(t)), swing=t=>Math.max(0,Math.cos(TAU*ph(t)));
+                const shin=t=>4+lift*Math.pow(swing(t),1.5);
+                pose['thigh_'+side]={r:L(len,t=>[thigh(t),0,0])};
+                pose['shin_'+side]={r:L(len,t=>[shin(t),0,0])};
+                pose['foot_'+side]={r:L(len,t=>{const w=swing(t);return [-(thigh(t)+shin(t))*(1-w)-5*Math.cos(TAU*ph(t))*w,0,0];})};
+            }
+            pose.hips={p:L(len,t=>[0,1.8*Math.cos(2*TAU*t),0]),r:L(len,t=>[0,0,3*Math.sin(TAU*t)])};
+            pose.torso={r:L(len,t=>[3+1.5*Math.cos(2*TAU*t),-6*Math.sin(TAU*t),-2*Math.sin(TAU*t)])};
+            pose.head={r:L(len,t=>[-2-1.5*Math.cos(2*TAU*t+.8),5*Math.sin(TAU*t),0])};
+            pose.shoulder_right={r:L(len,t=>[-8+10*Math.sin(TAU*(t+.5)-.5),0,4])};pose.forearm_right={r:L(len,()=>[-14,0,0])};
+            pose.blade={r:L(len,t=>[28+3*Math.sin(TAU*t),0,0])};
+            pose.shoulder_left={r:L(len,t=>[-4+10*Math.sin(TAU*t-.5),0,-4])};pose.main_cannon={r:L(len,()=>[-10,0,0])};
+            animations[P+'walk']={length:len,loop:'loop',bones:pose};
+        }
+        animations[P+'gatling_spin']={length:.4,loop:'loop',bones:{gatling_left_barrels:{r:L(.4,t=>[0,0,t*360])},
+            gatling_right_barrels:{r:L(.4,t=>[0,0,-t*360])}}};
+        // sword sweep, the hit at tick 16: wind up far to the right, swing across the front, follow through
+        move('sweep',34,{
+            hips:{r:[[10,[0,22,0]],[12,[0,24,0]],[16,[0,-16,0],'in'],[21,[0,-24,0],'out']],p:[[10,[0,-1,1]],[16,[0,-3,-2],'in']]},
+            torso:{r:[[10,[-6,38,4]],[12,[-8,42,5]],[16,[8,-28,-6],'in'],[21,[6,-44,-8],'out']]},
+            shoulder_right:{r:[[10,[-40,34,70]],[12,[-44,38,74]],[16,[-86,-26,6],'in'],[21,[-78,-50,4],'out']]},
+            forearm_right:{r:[[10,[-35,0,0]],[16,[-6,0,0],'in']]},
+            blade:{r:[[10,[80,0,0]],[16,[86,0,0],'in'],[21,[82,0,0]]]},
+            shoulder_left:{r:[[10,[-10,0,-30]],[16,[20,0,-20],'in']]},
+            thigh_right:{r:[[10,[8,0,4]],[16,[-24,0,2],'in'],[21,[-22,0,2]]]},shin_right:{r:[[16,[16,0,0]]]},foot_right:{r:[[10,[-8,0,0]],[16,[8,0,0]]]},
+            thigh_left:{r:[[10,[-12,0,-2]],[16,[12,0,-2],'in']]},shin_left:{r:[[10,[14,0,0]],[16,[6,0,0]]]},foot_left:{r:[[10,[-2,0,0]],[16,[-18,0,0]]]}
+        });
+        // overhead blow, the hit at tick 16; the blade sticks in the ground and the clip holds that pose
+        const STUCK={hips:{p:[0,-5,-3],r:[0,0,0]},torso:{r:[26,0,0]},head:{r:[-12,0,0]},shoulder_right:{r:[-58,6,6]},
+            forearm_right:{r:[-12,0,0]},blade:{r:[70,0,0]},shoulder_left:{r:[-20,0,-24]},
+            thigh_right:{r:[-34,0,4]},shin_right:{r:[44,0,0]},foot_right:{r:[-10,0,0]},
+            thigh_left:{r:[-6,0,-4]},shin_left:{r:[36,0,0]},foot_left:{r:[-30,0,0]}};
+        const at=(bone,ch='r')=>STUCK[bone][ch];
+        move('overhead',22,{
+            hips:{p:[[10,[0,2,1]],[13,[0,2.4,1]],[16,at('hips','p'),'in']]},
+            torso:{r:[[10,[-18,0,0]],[13,[-20,0,0]],[16,at('torso'),'in']]},
+            head:{r:[[10,[-20,0,0]],[16,at('head'),'in']]},
+            shoulder_right:{r:[[10,[-195,0,10]],[13,[-200,0,12]],[16,at('shoulder_right'),'in']]},
+            forearm_right:{r:[[10,[-30,0,0]],[16,at('forearm_right'),'in']]},
+            blade:{r:[[10,[90,0,0]],[16,at('blade'),'in']]},
+            shoulder_left:{r:[[10,[-30,0,-20]],[16,at('shoulder_left'),'in']]},
+            thigh_right:{r:[[10,[4,0,2]],[16,at('thigh_right'),'in']]},shin_right:{r:[[10,[0,0,0]],[16,at('shin_right'),'in']]},
+            foot_right:{r:[[10,[-4,0,0]],[16,at('foot_right'),'in']]},
+            thigh_left:{r:[[10,[2,0,-2]],[16,at('thigh_left'),'in']]},shin_left:{r:[[10,[0,0,0]],[16,at('shin_left'),'in']]},
+            foot_left:{r:[[10,[-2,0,0]],[16,at('foot_left'),'in']]}
+        },'hold');
+        // stuck: it tugs at the blade (the weak moment of the fight)
+        {
+            const len=2,pose={};
+            for(const [bone,ch] of Object.entries(STUCK))for(const [c,v] of Object.entries(ch))(pose[bone]||={})[c]=L(len,()=>v);
+            pose.torso={r:L(len,t=>[26-5*Math.max(0,Math.sin(2*TAU*t)),3*Math.sin(TAU*t),0])};
+            pose.shoulder_right={r:L(len,t=>[-58+7*Math.max(0,Math.sin(2*TAU*t)),6,6])};
+            pose.head={r:L(len,t=>[-12,10*Math.sin(TAU*t),0])};
+            animations[P+'stuck']={length:len,loop:'loop',bones:pose};
+        }
+        // pull: it rips the blade out and stands up
+        move('pull',14,Object.fromEntries(Object.entries(STUCK).map(([bone,ch])=>[bone,Object.fromEntries(Object.entries(ch).map(([c,v])=>
+            [c,[[0,v],[5,bone==='blade'?[30,0,0]:bone==='shoulder_right'?[-90,0,6]:v.map(x=>x*.7),'out']]]))])));
+        // main cannon: the arm comes up and holds (the code adds the aim), then the recoil
+        move('charge',46,{shoulder_left:{r:[[10,[-86,0,-6]]]},main_cannon:{r:[[10,[0,0,0]]]},torso:{r:[[10,[0,14,0]]]},
+            head:{r:[[10,[0,-10,0]]]},thigh_left:{r:[[10,[-10,0,-4]]]},thigh_right:{r:[[10,[8,0,4]]]}},'hold');
+        move('fire',14,{shoulder_left:{r:[[0,[-86,0,-6]],[2,[-104,0,-6],'out'],[14,[-86,0,-6]]]},
+            main_cannon_barrel:{p:[[0,zero],[2,[0,0,9],'out'],[14,zero]]},torso:{r:[[0,[0,14,0]],[2,[-6,16,0],'out'],[14,[0,14,0]]]}},'hold');
+        move('rockets',24,{rocket_pods:{r:[[6,[-24,0,0]],[9,[-28,0,0]],[12,[-22,0,0],'out'],[16,[-26,0,0]],[24,zero]]},
+            torso:{r:[[6,[4,0,0]],[9,[8,0,0]],[24,zero]]}});
+        // stomp, the hit at tick 16: the right leg high, then down with the whole weight
+        move('stomp',30,{
+            thigh_right:{r:[[11,[-64,0,6]],[13,[-66,0,6]],[16,[2,0,2],'in']]},shin_right:{r:[[11,[72,0,0]],[16,[0,0,0],'in']]},
+            foot_right:{r:[[11,[-6,0,0]],[16,[0,0,0],'in']]},
+            thigh_left:{r:[[11,[-6,0,-3]],[16,[-18,0,-3],'in']]},shin_left:{r:[[11,[10,0,0]],[16,[34,0,0],'in']]},foot_left:{r:[[11,[-4,0,0]],[16,[-16,0,0]]]},
+            hips:{p:[[11,[0,2,0]],[16,[0,-4,0],'in']],r:[[11,[0,0,-6]],[16,[0,0,2],'in']]},
+            torso:{r:[[11,[-12,0,6]],[16,[14,0,-2],'in']]},
+            shoulder_right:{r:[[11,[-20,0,40]],[16,[-10,0,24],'in']]},shoulder_left:{r:[[11,[-20,0,-40]],[16,[-10,0,-24],'in']]}
+        });
+        // deploy: the back hatch opens and holds while the machines come out
+        move('deploy',36,{hatch_right:{r:[[8,[0,-105,0]],[28,[0,-105,0]]]},hatch_left:{r:[[8,[0,105,0]],[28,[0,105,0]]]},
+            torso:{r:[[8,[10,0,0]],[28,[10,0,0]]]},thigh_left:{r:[[8,[-8,0,-3]],[28,[-8,0,-3]]]},thigh_right:{r:[[8,[-8,0,3]],[28,[-8,0,3]]]},
+            shin_left:{r:[[8,[14,0,0]],[28,[14,0,0]]]},shin_right:{r:[[8,[14,0,0]],[28,[14,0,0]]]},
+            foot_left:{r:[[8,[-6,0,0]],[28,[-6,0,0]]]},foot_right:{r:[[8,[-6,0,0]],[28,[-6,0,0]]]}});
+        // shield: it braces, the arms before the chest (the field itself is drawn by the renderer)
+        move('shield',24,{torso:{r:[[6,[12,0,0]],[18,[12,0,0]]]},shoulder_right:{r:[[6,[-70,-30,10]],[18,[-70,-30,10]]]},
+            forearm_right:{r:[[6,[-40,0,0]],[18,[-40,0,0]]]},blade:{r:[[6,[-20,40,0]],[18,[-20,40,0]]]},
+            shoulder_left:{r:[[6,[-70,30,-10]],[18,[-70,30,-10]]]},main_cannon:{r:[[6,[-40,0,0]],[18,[-40,0,0]]]},
+            hips:{p:[[6,[0,-2,0]],[18,[0,-2,0]]]},thigh_left:{r:[[6,[-12,0,-4]],[18,[-12,0,-4]]]},thigh_right:{r:[[6,[-12,0,4]],[18,[-12,0,4]]]},
+            shin_left:{r:[[6,[20,0,0]],[18,[20,0,0]]]},shin_right:{r:[[6,[20,0,0]],[18,[20,0,0]]]},
+            foot_left:{r:[[6,[-8,0,0]],[18,[-8,0,0]]]},foot_right:{r:[[6,[-8,0,0]],[18,[-8,0,0]]]}});
+        // death: it staggers, drops to one knee, leans on the sword, then falls forward on its face
+        const deathEnd={root:{r:[86,0,6],p:[0,7,8]},torso:{r:[4,-6,3]},head:{r:[-14,22,-6]},
+            shoulder_right:{r:[-150,10,30]},forearm_right:{r:[-20,0,0]},blade:{r:[20,30,0]},
+            shoulder_left:{r:[-160,-14,-34]},main_cannon:{r:[-18,0,0]},
+            thigh_right:{r:[8,0,8]},shin_right:{r:[18,0,0]},thigh_left:{r:[-4,0,-10]},shin_left:{r:[26,0,0]}};
+        const dying={
+            root:{r:[[10,[-6,0,4]],[22,[2,0,-2]],[34,[8,0,-3]],[44,[46,0,4],'in'],[52,[90,0,6],'in'],[60,deathEnd.root.r]],
+                p:[[10,[0,0,1]],[22,[0,-14,0]],[34,[0,-14,0]],[44,[0,-8,6],'in'],[52,[0,7,8],'in'],[60,deathEnd.root.p]]},
+            torso:{r:[[10,[-14,8,4]],[22,[16,-6,4]],[34,[22,6,2]],[52,[6,-8,4],'in'],[60,deathEnd.torso.r]]},
+            head:{r:[[10,[-18,-12,0]],[22,[12,10,0]],[34,[20,0,0]],[52,[-16,26,-6],'in'],[60,deathEnd.head.r]]},
+            shoulder_right:{r:[[10,[-30,0,30]],[22,[-62,0,10]],[34,[-60,0,10]],[44,[-120,6,20]],[52,[-150,10,30],'in'],[60,deathEnd.shoulder_right.r]]},
+            forearm_right:{r:[[22,[-10,0,0]],[34,[-12,0,0]],[52,[-20,0,0]],[60,deathEnd.forearm_right.r]]},
+            blade:{r:[[10,[40,0,0]],[22,[72,0,0]],[34,[72,0,0]],[44,[40,20,0]],[60,deathEnd.blade.r]]},
+            shoulder_left:{r:[[10,[-20,0,-30]],[22,[-10,0,-20]],[34,[-30,0,-24]],[52,[-160,-14,-34],'in'],[60,deathEnd.shoulder_left.r]]},
+            main_cannon:{r:[[22,[-20,0,0]],[60,deathEnd.main_cannon.r]]},
+            thigh_right:{r:[[10,[10,0,2]],[22,[-80,0,6]],[34,[-82,0,6]],[44,[-30,0,8]],[52,[8,0,8],'in'],[60,deathEnd.thigh_right.r]]},
+            shin_right:{r:[[10,[4,0,0]],[22,[90,0,0]],[34,[92,0,0]],[44,[50,0,0]],[52,[18,0,0],'in'],[60,deathEnd.shin_right.r]]},
+            thigh_left:{r:[[10,[-14,0,-2]],[22,[-20,0,-6]],[34,[-22,0,-6]],[52,[-4,0,-10],'in'],[60,deathEnd.thigh_left.r]]},
+            shin_left:{r:[[10,[8,0,0]],[22,[94,0,0]],[34,[96,0,0]],[52,[26,0,0],'in'],[60,deathEnd.shin_left.r]]}
+        };
+        // the wreck (RemainsEntity) plays this clip and holds its last frame
+        move('dead',60,dying,'hold');
+        SPECS.mind_calamity={res:1024,outputTextureSize:512,visibleBox:[9,10,4.5],seed:3059,bones,noCoplanarFaces:true,separateFaces:true,animations};
     })();
 
     // GeckoLib coordinates: the snout points toward -Z, +Y is up.

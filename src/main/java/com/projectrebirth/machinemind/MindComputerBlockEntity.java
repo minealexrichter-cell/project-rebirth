@@ -469,8 +469,8 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         }
         var squad = server.getEntitiesOfClass(MindRattlerEntity.class, new AABB(worldPosition).inflate(28),
                 robot -> robot.isAlive() && nodeId.equals(robot.node()) && !robot.onRaid()
-                        && (!(robot instanceof MindSiegeEntity siege) || !siege.isCalamity() || stage >= 5)).stream()
-                .sorted(java.util.Comparator.<MindRattlerEntity>comparingInt(robot -> robot instanceof MindSiegeEntity siege && siege.isCalamity() ? 0 : 1)
+                        && (!(robot instanceof MindCalamityEntity) || stage >= 5)).stream()
+                .sorted(java.util.Comparator.<MindRattlerEntity>comparingInt(robot -> robot instanceof MindCalamityEntity ? 0 : 1)
                         .thenComparingDouble(robot -> worldPosition.distToCenterSqr(robot.position())))
                 .limit(WastelandConfig.MIND_RAID_SIZE.get()).toList();
         if (squad.size() < 2) {

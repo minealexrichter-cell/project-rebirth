@@ -99,7 +99,10 @@ public final class MindRegistry {
             () -> new DeferredSpawnEggItem(REAPER, 0x23262B, 0xFF2A1F, new Item.Properties()));
 
     public static final DeferredHolder<EntityType<?>, EntityType<MindSiegeEntity>> SIEGE_CRAB = siege("mind_siege_crab", false, 3.2f, 2.65f);
-    public static final DeferredHolder<EntityType<?>, EntityType<MindSiegeEntity>> CALAMITY = siege("mind_calamity", true, 15.0f, 10.0f);
+    // 2026-11-29: a two-legged giant that walks (it flew and had four legs before); the same id, so saved ones load
+    public static final DeferredHolder<EntityType<?>, EntityType<MindCalamityEntity>> CALAMITY = ENTITY_TYPES.register("mind_calamity",
+            () -> EntityType.Builder.<MindCalamityEntity>of(MindCalamityEntity::new, MobCategory.MONSTER)
+                    .sized(3.0f, 8.6f).clientTrackingRange(12).fireImmune().build("mind_calamity"));
     public static final DeferredItem<Item> CRAB_EGG = ITEMS.register("mind_siege_crab_spawn_egg",
             () -> new DeferredSpawnEggItem(SIEGE_CRAB, 0x201b24, 0xd42c37, new Item.Properties()));
     public static final DeferredItem<Item> CALAMITY_EGG = ITEMS.register("mind_calamity_spawn_egg",

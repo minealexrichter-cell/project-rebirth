@@ -142,6 +142,8 @@
 | `crawler`, `screamer`, `rat`, `hunter`, `drowner` (GeckoLib) | `docs/screenshots/1.9/bb_*.png`, `d_new_mutants_day.png`, `d_new_mutants_night.png` | — | **принято** 2026-11-23 |
 | Модели блока F: узел, компьютер, модули завода, `mind_drone` | `docs/screenshots/1.9/` (блок F в STATUS) | — | **принято** 2026-11-24 |
 | Роботы разума: `mind_rattler`, `mind_archer`, `mind_crossbow`, `mind_rifleman`, `mind_automatic`, `mind_gatling`, `mind_reaper` (оружие в руках, дульные вспышки) | `mind_*_blockbench.jpg`, `mind_robots_rework.png`, `mind_concept_pair.png`, `mind_concept_weapons.png`, `mind_reaper_attacks.gif` | — | ждёт владельца |
-| Мехи разума: `mind_strider`, `mind_siege_crab`, `mind_calamity` | `mind_strider_blockbench.jpg`, `mind_large_crab.png`, `mind_siege_crab_motion.mp4`, `calamity_new_views.png`, `calamity_new_minecraft.png`, `calamity_aim_minecraft.png` | — | ждёт владельца |
+| Мехи разума: `mind_strider`, `mind_siege_crab` | `mind_strider_blockbench.jpg`, `mind_large_crab.png`, `mind_siege_crab_motion.mp4`, `calamity_new_views.png`, `calamity_new_minecraft.png`, `calamity_aim_minecraft.png` | — | ждёт владельца |
 | Остовы 11 машин разума, остов Бегемота | `mind_calamity_wreck_blockbench.png` | — | ждёт владельца |
 | `behemoth` | `behemoth_blockbench.png`, `behemoth_minecraft.png`, `behemoth_attacks.png` | — | ждёт владельца |
+| `mind_calamity` — двуногий гигант с мечом (переделка 2026-11-29), щит | `calamity_biped_minecraft.png`, `calamity_biped_sweep.png` | — | ждёт владельца |
+| `behemoth` (Мясник) — новые анимации, кроме рёва (2026-11-29) | — | — | ждёт владельца |

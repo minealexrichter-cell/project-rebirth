@@ -283,42 +283,10 @@ public class MachineMindGameTests {
         checkGroundApproach(helper, MindRegistry.SIEGE_CRAB.get(), 21);
     }
 
-    @GameTest(template = "calamity_arena", batch = "mind_calamity_walk", timeoutTicks = 90)
-    public static void calamityStaysGroundedWhenItsTargetIsFarAway(GameTestHelper helper) {
-        checkGroundApproach(helper, MindRegistry.CALAMITY.get(), 29);
-    }
-
-    @GameTest(template = "calamity_arena", batch = "mind_calamity_hop", timeoutTicks = 220)
-    public static void calamityLandsAfterCrossingARealObstacle(GameTestHelper helper) {
-        for (int x = 0; x <= 23; x++) {
-            for (int y = 7; y <= 17; y++) {
-                helper.setBlock(new BlockPos(x, y, 2), Blocks.BEDROCK);
-                helper.setBlock(new BlockPos(x, y, 21), Blocks.BEDROCK);
-            }
-        }
-        for (int z = 3; z <= 20; z++) {
-            for (int y = 7; y <= 10; y++) helper.setBlock(new BlockPos(18, y, z), Blocks.BEDROCK);
-        }
-        var mech = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 11));
-        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(34, 7, 11));
-        target.setNoGravity(true);
-        target.setInvulnerable(true);
-        mech.setTarget(target);
-        double startY = mech.getY();
-        var flew = new java.util.concurrent.atomic.AtomicBoolean();
-        helper.succeedWhen(() -> {
-            if (mech.isNoGravity()) flew.set(true);
-            helper.assertTrue(flew.get() && !mech.isNoGravity() && mech.onGround() && mech.getY() > startY + 2,
-                    "Calamity climbed the barricade and landed: " + mech.position());
-            mech.discard();
-            target.discard();
-        });
-    }
-
     private static void checkGroundApproach(GameTestHelper helper,
             EntityType<com.projectrebirth.machinemind.MindSiegeEntity> type, int targetX) {
-        boolean boss = type == MindRegistry.CALAMITY.get();
-        var mech = helper.spawn(type, new BlockPos(boss ? 9 : 3, 7, 11));
+        boolean boss = false;
+        var mech = helper.spawn(type, new BlockPos(3, 7, 11));
         var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(targetX, 7, 11));
         target.setInvulnerable(true);
         var origin = mech.position();
@@ -386,66 +354,147 @@ public class MachineMindGameTests {
         });
     }
 
-    @GameTest(template = "calamity_arena", batch = "mind_calamity_turn", timeoutTicks = 40)
-    public static void calamityTurnsItsChassisAndAimsItsWeapons(GameTestHelper helper) {
+    // 2026-11-29, owner's change: the Calamity is a two-legged giant that walks and fights with a sword
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_walk", timeoutTicks = 120)
+    public static void calamityWalksWithoutFlying(GameTestHelper helper) {
+        var boss = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(6, 7, 12));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(30, 7, 12));
+        target.setInvulnerable(true);
+        var origin = boss.position();
+        boss.setTarget(target);
+        for (int tick = 1; tick <= 100; tick++) {
+            helper.runAtTickTime(tick, () -> helper.assertFalse(boss.isNoGravity(), "It never flies"));
+        }
+        helper.runAfterDelay(101, () -> {
+            helper.assertTrue(boss.position().distanceToSqr(origin) > 1, "It walked toward the target: " + boss.position());
+            boss.discard();
+            target.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_beam", timeoutTicks = 140)
+    public static void calamitysMainCannonWarnsBeforeItsHit(GameTestHelper helper) {
         var boss = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
         var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(21, 7, 12));
-        boss.setYRot(0);
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(300);
+        target.setHealth(300);
         boss.setTarget(target);
-        helper.runAfterDelay(4, () -> {
-            float earlyHeading = boss.getYRot();
-            helper.assertTrue(earlyHeading < 0 && earlyHeading >= -12, "The chassis starts turning without a snap");
-            helper.runAfterDelay(8, () -> {
-                float heading = boss.getYRot();
-                helper.assertTrue(heading < earlyHeading && heading >= earlyHeading - 24, "The chassis keeps turning at its ground speed");
-                var cannon = boss.displayedAim(com.projectrebirth.machinemind.MindSiegeEntity.Mount.CANNON, 1);
-                var pod = boss.displayedAim(com.projectrebirth.machinemind.MindSiegeEntity.Mount.POD_LEFT, 1);
-                helper.assertTrue(cannon.getY() < -10 && cannon.getX() < -5, "The cannon leads the chassis and lowers toward the target");
-                helper.assertTrue(pod.getX() > 5, "The rocket pod angles upward for its arc");
+        helper.runAfterDelay(2, () -> boss.beginForTest("charge", target));
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(boss.move().equals("charge"), "Charging with the aiming beam: " + boss.move());
+            helper.succeedWhen(() -> {
+                var hit = target.getLastDamageSource();
+                helper.assertTrue(target.getHealth() <= 300 - 30 && hit != null && !hit.is(com.projectrebirth.weapons.WeaponRegistry.BULLET),
+                        "The main cannon hit on its marked line: " + target.getHealth());
                 boss.discard();
                 target.discard();
+            });
+        });
+    }
+
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_guns", timeoutTicks = 100)
+    public static void calamitysShoulderGatlingsHit(GameTestHelper helper) {
+        var boss = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(21, 7, 12));
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(300);
+        target.setHealth(300);
+        boss.setTarget(target);
+        helper.succeedWhen(() -> {
+            var damage = target.getLastDamageSource();
+            helper.assertTrue(damage != null && damage.is(com.projectrebirth.weapons.WeaponRegistry.BULLET) && damage.getEntity() == boss,
+                    "The shoulder gatlings hit: move " + boss.move() + ", yaw " + boss.getYRot() + ", health " + target.getHealth()
+                            + ", last " + (damage == null ? "none" : damage.getMsgId() + " by " + damage.getEntity()) + ", target " + boss.getTarget()
+                            + ", aim " + boss.displayedAim(com.projectrebirth.machinemind.MindCalamityEntity.Mount.GATLING_LEFT, 1));
+            var muzzle = boss.muzzle(com.projectrebirth.machinemind.MindCalamityEntity.Mount.GATLING_LEFT);
+            helper.assertTrue(muzzle.y > boss.getY() + 5, "They fire from the shoulders: " + muzzle);
+            boss.discard();
+            target.discard();
+        });
+    }
+
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_sword", timeoutTicks = 120)
+    public static void theSweepHitsInFrontAndTheBlowFromAboveLeavesItOpen(GameTestHelper helper) {
+        var boss = helper.spawnWithNoFreeWill(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
+        boss.setYRot(-90);
+        boss.yBodyRot = -90;
+        var front = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(13, 7, 12));
+        var behind = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 7, 12));
+        front.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+        front.setHealth(200);
+        boss.beginForTest("sweep", front);
+        for (int i = 0; i < 18; i++) boss.stepForTest();
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(front.getHealth() < 200, "The sweep hit what was before it");
+            helper.assertTrue(behind.getHealth() == behind.getMaxHealth(), "Not what was behind it");
+            boss.beginForTest("overhead", front);
+            for (int i = 0; i <= 22; i++) boss.stepForTest();
+            helper.assertTrue(boss.stuck(), "The blade stuck in the ground: " + boss.move());
+            float before = boss.getHealth();
+            boss.hurt(boss.damageSources().fellOutOfWorld(), 10);
+            helper.assertTrue(Math.abs(before - boss.getHealth() - 15) < 0.01, "Open while stuck: " + (before - boss.getHealth()));
+            boss.discard();
+            front.discard();
+            behind.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_stomp", timeoutTicks = 60)
+    public static void theStompThrowsBackWhatIsNear(GameTestHelper helper) {
+        var boss = helper.spawnWithNoFreeWill(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
+        var near = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(13, 7, 12));
+        near.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+        near.setHealth(200);
+        boss.beginForTest("stomp", near);
+        for (int i = 0; i <= 16; i++) boss.stepForTest();
+        helper.assertTrue(near.getHealth() < 200 && near.getDeltaMovement().y > 0.2, "Hurt and thrown: " + near.getDeltaMovement());
+        boss.discard();
+        near.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_rockets", timeoutTicks = 60)
+    public static void theSalvoComesDownOnTheMarks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var boss = helper.spawnWithNoFreeWill(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(22, 7, 12));
+        target.setInvulnerable(true);
+        boss.beginForTest("rockets", target);
+        for (int i = 0; i <= 10; i++) boss.stepForTest();
+        var rockets = level.getEntitiesOfClass(com.projectrebirth.hostile.MechRocketEntity.class, boss.getBoundingBox().inflate(32),
+                projectile -> boss.getUUID().equals(projectile.owner()));
+        helper.assertTrue(rockets.size() >= 3, "A salvo, a rocket for each mark: " + rockets.size());
+        rockets.forEach(com.projectrebirth.hostile.MechRocketEntity::discard);
+        boss.discard();
+        target.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_phases", timeoutTicks = 80)
+    public static void itLetsOutMachinesAndRaisesItsShieldByPhase(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var boss = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
+        // after its first tick, when its health is the configured one
+        helper.runAfterDelay(2, () -> boss.setHealth(boss.getMaxHealth() * 0.6f));
+        helper.runAfterDelay(22, () -> {
+            var out = level.getEntitiesOfClass(com.projectrebirth.machinemind.MindRattlerEntity.class, boss.getBoundingBox().inflate(8),
+                    unit -> unit != boss);
+            helper.assertTrue(out.size() >= WastelandConfig.MIND_CALAMITY_DEPLOY.get(), "Phase II lets Rattlers out: " + out.size());
+            out.forEach(net.minecraft.world.entity.Entity::discard);
+            boss.setHealth(boss.getMaxHealth() * 0.3f);
+            helper.runAfterDelay(3, () -> {
+                helper.assertTrue(boss.shielded(), "Phase III raises the shield");
+                float before = boss.getHealth();
+                boss.hurt(boss.damageSources().fellOutOfWorld(), 10);
+                double taken = before - boss.getHealth();
+                helper.assertTrue(Math.abs(taken - 10 * (1 - WastelandConfig.MIND_CALAMITY_SHIELD_BLOCK.get())) < 0.01, "The shield takes most of a blow: " + taken);
+                level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, boss.getBoundingBox().inflate(10)).forEach(net.minecraft.world.entity.Entity::discard);
                 helper.succeed();
             });
         });
     }
 
-    @GameTest(template = "calamity_arena", batch = "mind_calamity_beam", timeoutTicks = 125)
-    public static void calamitysMainCannonWarnsBeforeItsHit(GameTestHelper helper) {
-        var boss = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
-        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(21, 7, 12));
-        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(150);
-        target.setHealth(150);
-        boss.setTarget(target);
-        helper.runAfterDelay(20, () -> {
-            helper.assertTrue(target.getHealth() == 150, "The warning precedes damage");
-            helper.succeedWhen(() -> {
-                helper.assertTrue(target.getHealth() <= 120, "The main cannon hit on its marked line");
-                boss.discard();
-                target.discard();
-            });
-        });
-    }
-
-    @GameTest(template = "calamity_arena", batch = "mind_calamity_secondary", timeoutTicks = 105)
-    public static void calamityFiresBothRocketPodsAndTheGatlings(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var boss = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
-        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(21, 7, 12));
-        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
-        target.setHealth(200);
-        boss.setTarget(target);
-        helper.succeedWhen(() -> {
-            var rockets = level.getEntitiesOfClass(com.projectrebirth.hostile.MechRocketEntity.class,
-                    boss.getBoundingBox().inflate(32), projectile -> boss.getUUID().equals(projectile.owner()));
-            helper.assertTrue(rockets.size() >= 2, "Both rocket pods launched");
-            var damage = target.getLastDamageSource();
-            helper.assertTrue(damage != null && damage.is(com.projectrebirth.weapons.WeaponRegistry.BULLET)
-                    && damage.getEntity() == boss, "The gatlings hit");
-            rockets.forEach(com.projectrebirth.hostile.MechRocketEntity::discard);
-            boss.discard();
-            target.discard();
-        });
-    }
 
     @GameTest(template = WIDE, batch = "mind_strider", timeoutTicks = 120)
     public static void theStriderFiresWhileFlanking(GameTestHelper helper) {

@@ -102,7 +102,8 @@ public final class WastelandConfig {
     public static ModConfigSpec.BooleanValue MIND_ENABLED, MIND_RAIDS, MIND_SIEGE_BREAKS, MIND_SIEGE_IGNITES;
     public static ModConfigSpec.DoubleValue MIND_CRAB_HEALTH, MIND_CALAMITY_HEALTH, MIND_CRAB_MORTAR_POWER, MIND_CRAB_FLAME_DAMAGE,
             MIND_CALA_ROCKET_POWER, MIND_CALAMITY_CANNON_DAMAGE, MIND_CALAMITY_GATLING_DAMAGE;
-    public static ModConfigSpec.IntValue MIND_CALAMITY_CHARGE, MIND_CALAMITY_RELOAD;
+    public static ModConfigSpec.IntValue MIND_CALAMITY_CHARGE, MIND_CALAMITY_RELOAD, MIND_CALAMITY_DEPLOY, MIND_CALAMITY_SHIELD_SECONDS;
+    public static ModConfigSpec.DoubleValue MIND_CALAMITY_SWORD_DAMAGE, MIND_CALAMITY_STOMP_DAMAGE, MIND_CALAMITY_SHIELD_BLOCK;
     public static ModConfigSpec.IntValue MIND_RAID_RADIUS, MIND_RAID_INTERVAL, MIND_RAID_SIZE, MIND_RAID_DURATION, MIND_SUPPRESSION_TICKS;
     public static ModConfigSpec.DoubleValue MIND_RATTLER_HEALTH, MIND_RATTLER_SPEED, MIND_RATTLER_DAMAGE, MIND_RATTLER_RANGE;
     public static ModConfigSpec.IntValue MIND_RATTLER_RADIUS, MIND_RATTLER_INTERVAL;
@@ -318,7 +319,7 @@ public final class WastelandConfig {
         MIND_SIEGE_BREAKS = builder.define("explosionsBreakBlocks", true);
         MIND_SIEGE_IGNITES = builder.define("attacksIgniteBlocks", true);
         MIND_CRAB_HEALTH = builder.defineInRange("crabHealth", 150.0, 1.0, 1024.0);
-        MIND_CALAMITY_HEALTH = builder.defineInRange("calamityHealth", 420.0, 1.0, 1024.0);
+        MIND_CALAMITY_HEALTH = builder.defineInRange("calamityHealth", 800.0, 1.0, 2048.0);
         MIND_CRAB_MORTAR_POWER = builder.defineInRange("mortarPower", 3.1, 0.1, 8.0);
         MIND_CRAB_FLAME_DAMAGE = builder.defineInRange("flameDamage", 5.0, 0.0, 100.0);
         MIND_CALA_ROCKET_POWER = builder.defineInRange("rocketPower", 2.6, 0.1, 8.0);
@@ -326,6 +327,12 @@ public final class WastelandConfig {
         MIND_CALAMITY_GATLING_DAMAGE = builder.defineInRange("gatlingDamage", 5.2, 0.0, 100.0);
         MIND_CALAMITY_CHARGE = builder.defineInRange("mainCannonChargeTicks", 46, 15, 200);
         MIND_CALAMITY_RELOAD = builder.defineInRange("mainCannonReloadTicks", 210, 60, 1600);
+        // 2026-11-29, owner's change: the Calamity is a two-legged giant with a sword
+        MIND_CALAMITY_SWORD_DAMAGE = builder.comment("Damage of a sword blow of the Calamity (the blow from above 1.3 times that)").defineInRange("swordDamage", 24.0, 0.0, 240.0);
+        MIND_CALAMITY_STOMP_DAMAGE = builder.comment("Damage of its stomp next to it (less farther away)").defineInRange("stompDamage", 14.0, 0.0, 240.0);
+        MIND_CALAMITY_DEPLOY = builder.comment("Rattlers it lets out when a phase begins (and one drone)").defineInRange("deployRattlers", 2, 0, 8);
+        MIND_CALAMITY_SHIELD_SECONDS = builder.comment("Seconds of its shield at the beginning of phase III").defineInRange("shieldSeconds", 12, 0, 120);
+        MIND_CALAMITY_SHIELD_BLOCK = builder.comment("Share of damage the shield takes away").defineInRange("shieldBlock", 0.8, 0.0, 1.0);
         builder.pop();
         MIND_RAIDS = builder.define("raids", true);
         MIND_RAID_RADIUS = builder.defineInRange("raidRadius", 400, 16, 1024);

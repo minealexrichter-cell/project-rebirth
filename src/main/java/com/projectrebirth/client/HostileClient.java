@@ -3,7 +3,6 @@ package com.projectrebirth.client;
 import com.projectrebirth.client.render.TracerParticle;
 import com.projectrebirth.hostile.TurretShotPayload;
 import com.projectrebirth.machinemind.MindRangedEntity;
-import com.projectrebirth.machinemind.MindSiegeEntity;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -42,8 +41,8 @@ public final class HostileClient {
             return;
         }
         var player = minecraft.player;
-        for (MindSiegeEntity mech : minecraft.level.getEntitiesOfClass(MindSiegeEntity.class, player.getBoundingBox().inflate(18),
-                entity -> entity.isCalamity() && entity.isAlive() && entity.tickCount % 10 < 5)) {
+        for (var mech : minecraft.level.getEntitiesOfClass(com.projectrebirth.machinemind.MindCalamityEntity.class, player.getBoundingBox().inflate(18),
+                entity -> entity.isAlive() && entity.tickCount % 10 < 5)) {
             double dx = mech.getX() - mech.xo;
             double dz = mech.getZ() - mech.zo;
             if (dx * dx + dz * dz > 0.0005) {

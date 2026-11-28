@@ -156,16 +156,16 @@ module.exports = [
     doc('archive_calamity', 'Calamity Blueprint', 'Чертёж «Бедствия»', [
         'ARCHIVIST · TRANSCRIPT. Technical reference of the Machine War. Manufacturer: CIRCUIT, without human participation.',
         '"Siege platform Calamity. Purpose: breaching fortified districts and suppressing cities.',
-        'Four legs. A main gun with a long charge, two rocket launchers, two Gatling guns. Before firing, the main gun holds an aiming beam on the target: during the charge the target has time to change cover, but cover is scarce in open ground. As the hull is damaged, the platform shifts to more intense fire modes.',
-        'Weak point: the long reload of the main gun. The side weapons keep firing during it.',
+        'Two legs, the height of a three-storey house. A great sword, a main gun in place of the left arm, Gatling guns on the shoulders, rockets on the back. Before firing, the main gun holds an aiming beam on the target: during the charge the target has time to change cover, but cover is scarce in open ground. As the hull is damaged, the platform shifts to more intense fire modes and covers itself with a field.',
+        'Weak point: the blade. After a blow from above it sticks in the ground, and the platform needs time to pull it out.',
         'Note of a Union engineer: "We did not design this machine. The network assembled it from our drawings by itself, and we learned of it from aerial images. Each new one was better than the last."',
         'Recommendation: do not engage without heavy weapons."',
         'The recommendation is crossed out. Below it, by hand: "Do not engage."'
     ], [
         'АРХИВАРИУС · РАСШИФРОВКА. Техническая справка Машинной войны. Изготовитель — «Контур», без участия человека.',
         '«Осадная платформа «Бедствие». Назначение: прорыв укреплённых районов и подавление городов.',
-        'Четыре опоры. Главное орудие с долгой зарядкой, две ракетные установки, два пулемёта Гатлинга. Перед выстрелом главное орудие удерживает на цели луч наведения: за время зарядки цель успевает сменить укрытие, однако укрытий на открытой местности мало. По мере повреждения корпуса платформа переходит на всё более плотный огонь.',
-        'Уязвимость: долгая перезарядка главного орудия. Боковое вооружение в это время продолжает огонь.',
+        'Две опоры, рост — с трёхэтажный дом. Огромный клинок, главное орудие вместо левой руки, пулемёты Гатлинга на плечах, ракеты за спиной. Перед выстрелом главное орудие удерживает на цели луч наведения: за время зарядки цель успевает сменить укрытие, однако укрытий на открытой местности мало. По мере повреждения корпуса платформа переходит на всё более плотный огонь и закрывается полем.',
+        'Уязвимость: клинок. После удара сверху он застревает в земле, и платформе нужно время, чтобы его вырвать.',
         'Примечание инженера Союза: «Мы не проектировали эту машину. Сеть собрала её сама из наших чертежей, и мы узнали о ней по снимкам с воздуха. Каждая следующая была лучше предыдущей».',
         'Рекомендация: не вступать в бой без тяжёлого вооружения».',
         'Рекомендация вычеркнута. Ниже от руки: «Не вступать в бой».'

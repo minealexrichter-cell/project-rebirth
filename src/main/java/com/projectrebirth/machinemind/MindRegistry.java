@@ -145,7 +145,7 @@ public final class MindRegistry {
                 for (MindNodes.Node node : MindNodes.get(server.getServer()).near(server, pos.getX(), pos.getZ(), 24)) {
                     if (server.isLoaded(node.pos()) && server.getBlockEntity(node.pos()) instanceof MindComputerBlockEntity computer
                             && computer.active() && computer.plan(server).stream().anyMatch(cell -> cell.pos().equals(pos))) {
-                        computer.delay(com.projectrebirth.config.WastelandConfig.MIND_GENERATOR_DELAY.get() * 1200L);
+                        computer.addPoints(-com.projectrebirth.config.WastelandConfig.MIND_GENERATOR_PENALTY.get());
                         computer.noteDamage(server);
                     }
                 }

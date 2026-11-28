@@ -376,7 +376,9 @@ public class WandererEntity extends PathfinderMob implements GeoEntity, RangedAt
                 BlockPos at = column.above(up);
                 if (server.isLoaded(at) && server.isEmptyBlock(at) && server.isEmptyBlock(at.above())
                         && server.getBlockState(at.below()).isFaceSturdy(server, at.below(), net.minecraft.core.Direction.UP)
-                        && server.getEntitiesOfClass(LivingEntity.class, new AABB(at).inflate(0.7), LivingEntity::isAlive).isEmpty()
+                        // a wreck (an armor left by a fallen wanderer is still a living entity) does not take the place
+                        && server.getEntitiesOfClass(LivingEntity.class, new AABB(at).inflate(0.7),
+                                entity -> entity.isAlive() && !RemainsEntity.isWreck(entity)).isEmpty()
                         && com.projectrebirth.factions.FactionService.territoryAt(server.getServer(), server, at).isEmpty()) {
                     server.setBlockAndUpdate(at, Blocks.CAMPFIRE.defaultBlockState());
                     WandererCampfires.get(server).lit(at, server.getGameTime());
@@ -444,9 +446,14 @@ public class WandererEntity extends PathfinderMob implements GeoEntity, RangedAt
             super(WandererEntity.this);
         }
 
-        void back(double speed) {
+        /**
+         * Steps back at {@code share} of the walking speed. A strafe moves the mob by speedModifier x MOVEMENT_SPEED per
+         * unit of input, while walking a path moves it by MOVEMENT_SPEED squared (Mob.setSpeed also sets zza), so the
+         * modifier carries one more factor of MOVEMENT_SPEED; without it the step back was about 2.6 times the walk.
+         */
+        void back(double share) {
             strafe(-1.0f, 0.0f);
-            speedModifier = speed;
+            speedModifier = share * getAttributeValue(Attributes.MOVEMENT_SPEED);
         }
     }
 
@@ -722,7 +729,7 @@ public class WandererEntity extends PathfinderMob implements GeoEntity, RangedAt
                 Vec3 away = position().subtract(target.position()).multiply(1.0, 0.0, 1.0).normalize();
                 if (distance < (backing ? 8.0 : 6.0) && faces(target) && canStepBack(away) && getMoveControl() instanceof StepBackControl control) {
                     backing = true;
-                    control.back(0.7);
+                    control.back(WastelandConfig.WANDERERS_BACKPEDAL.get());
                 } else {
                     stopBacking();
                 }

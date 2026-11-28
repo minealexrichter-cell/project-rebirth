@@ -22,9 +22,12 @@ final class CodexFacts {
             case "wasteland_stages" -> new Object[] {setting(WastelandConfig.STAGE2_DAY),
                     setting(WastelandConfig.STAGE3_DAY), setting(WastelandConfig.STAGE4_DAY)};
             case "machine_mind" -> new Object[] {setting(WastelandConfig.MIND_MIN_DISTANCE), setting(WastelandConfig.MIND_MAX_NODES)};
-            case "mind_node" -> new Object[] {setting(WastelandConfig.MIND_MODULE_DELAY),
-                    setting(WastelandConfig.MIND_GENERATOR_DELAY), setting(WastelandConfig.MIND_DRONE_DELAY)};
-            case "mind_stages" -> new Object[] {setting(WastelandConfig.MIND_STAGE_DAYS), setting(WastelandConfig.MIND_AHEAD)};
+            case "mind_node" -> new Object[] {setting(WastelandConfig.MIND_MODULE_PENALTY),
+                    setting(WastelandConfig.MIND_GENERATOR_PENALTY), setting(WastelandConfig.MIND_DRONE_PENALTY)};
+            case "mind_stages" -> new Object[] {setting(WastelandConfig.MIND_STAGE_POINTS[0]), setting(WastelandConfig.MIND_STAGE_POINTS[1]),
+                    setting(WastelandConfig.MIND_STAGE_POINTS[2]), setting(WastelandConfig.MIND_STAGE_POINTS[3]),
+                    setting(WastelandConfig.MIND_POINTS_MOB), setting(WastelandConfig.MIND_POINTS_PLAYER), setting(WastelandConfig.MIND_POINTS_BLOCK),
+                    setting(WastelandConfig.MIND_AHEAD)};
             case "base_noise" -> new Object[] {setting(WastelandConfig.EVENT_NOISE_THRESHOLD), setting(WastelandConfig.EVENT_WARNING_SECONDS),
                     setting(WastelandConfig.EVENT_WAVE_GAP)};
             case "behemoth" -> new Object[] {setting(WastelandConfig.BEHEMOTH_HEALTH), setting(WastelandConfig.BEHEMOTH_DAMAGE)};

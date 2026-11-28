@@ -63,6 +63,21 @@ public final class DevCommands {
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .then(Commands.argument("yaw", FloatArgumentType.floatArg(-180.0f, 180.0f))
                                         .executes(DevCommands::machine)))));
+        // 1.9.0: a node made up for some days at once (its base built, its machines made within their limits) for raid checks
+        root.then(Commands.literal("mindbuild")
+                .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .executes(ctx -> {
+                            BlockPos at = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
+                            if (!(ctx.getSource().getLevel().getBlockEntity(at) instanceof com.projectrebirth.machinemind.MindComputerBlockEntity computer)) {
+                                ctx.getSource().sendFailure(Component.literal("No mind computer at " + at.toShortString()));
+                                return 0;
+                            }
+                            computer.catchUp(ctx.getSource().getLevel(), 24000L * 5L);
+                            int missing = computer.lookAll(ctx.getSource().getLevel());
+                            ctx.getSource().sendSuccess(() -> Component.literal("mindbuild: stage " + computer.stage() + ", missing " + missing
+                                    + ", points " + computer.points()), false);
+                            return 1;
+                        })));
         // 1.8.0, block H: the paths of the machines near the player as particles
         root.then(Commands.literal("path")
                 .executes(ctx -> path(ctx, 60))

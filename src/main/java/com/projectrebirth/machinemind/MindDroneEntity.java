@@ -264,6 +264,10 @@ public class MindDroneEntity extends PathfinderMob implements Enemy, GeoEntity, 
                 boolean ore = server.getBlockState(target).is(Tags.Blocks.ORES);
                 server.destroyBlock(target, false, this);
                 carried += ore ? WastelandConfig.MIND_BLOCK_WORTH.get() * 3 : WastelandConfig.MIND_BLOCK_WORTH.get();
+                MindComputerBlockEntity miner = brain();
+                if (miner != null) {
+                    miner.addPoints(WastelandConfig.MIND_POINTS_BLOCK.get() * (ore ? 3 : 1));
+                }
                 start(Task.DELIVER);
             }
         }
@@ -379,7 +383,7 @@ public class MindDroneEntity extends PathfinderMob implements Enemy, GeoEntity, 
     public void die(DamageSource source) {
         MindComputerBlockEntity brain = brain();
         if (brain != null && level() instanceof ServerLevel server && brain.active()) {
-            brain.delay(WastelandConfig.MIND_DRONE_DELAY.get() * 1200L);
+            brain.addPoints(-WastelandConfig.MIND_DRONE_PENALTY.get());
             brain.noteDamage(server);
         }
         super.die(source);

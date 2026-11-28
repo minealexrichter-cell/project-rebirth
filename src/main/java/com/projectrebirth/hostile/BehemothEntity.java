@@ -164,7 +164,7 @@ public final class BehemothEntity extends MutantEntity {
 
     private void applyPhaseMovement() {
         boolean frenzy = entityData.get(PHASE) == FRENZIED;
-        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(frenzy ? 0.25 : 0.15);
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(frenzy ? WastelandConfig.BEHEMOTH_FRENZY_SPEED.get() : WastelandConfig.BEHEMOTH_SPEED.get());
         getAttribute(Attributes.STEP_HEIGHT).setBaseValue(frenzy ? 1.8 : 1.3);
     }
 

@@ -440,9 +440,9 @@ category('environment', P + 'respirator', 'Hostile Environment', 'Враждеб
     entry('mind_stages', P + 'mind_plating', 3, 4, ['mind_node'], 'Stages of the Mind', 'Стадии разума', [
         text('ARCHIVIST · STAGES OF THE MIND\n\nI Awakening: the computer and one line. II Fortification: fence, floodlights, generators. III Expansion: foundry, walls, a second line. IV War: the hangar of heavy machines, towers. V Calamity: the brain and the whole base.',
             'АРХИВАРИУС · СТАДИИ РАЗУМА\n\nI «Пробуждение»: компьютер и одна линия. II «Укрепление»: ограда, прожекторы, генераторы. III «Экспансия»: литейный цех, стены, вторая линия. IV «Война»: ангар тяжёлой техники, башни. V «Бедствие»: «мозг» и полная база.'),
-        note('L.: Every day you wait, it builds. Even when nobody is near.', 'Л.: Каждый день, что ты ждёшь, он строит. Даже когда рядом никого.'),
-        text('REFERENCE\n\nA stage takes 2.5 days of the world while the base stands and nobody hurts it, and is at most one above the stage of the Wasteland. Time without players counts: it is made up for when the place is loaded again.',
-            'СПРАВКА\n\nСтадия занимает 2,5 дня мира, пока база цела и её не трогают, и не выше стадии Пустоши больше чем на одну. Время без игроков идёт: оно навёрстывается, когда место снова загружено.')
+        note('L.: It grows on everything it kills and everything it digs out. Do not feed it.', 'Л.: Он растёт на всём, что убивает и выкапывает. Не корми его.'),
+        text('REFERENCE\n\nA node grows by points. Its machines earn them by killing creatures and players, its drones by mining blocks (an ore counts three times). When it has the points of the next stage, most of its base stands and it has not been hurt for a minute, it goes up a stage, but never more than one above the stage of the Wasteland.\n\nA destroyed module, generator or drone takes points away. While nobody is near, its drones keep mining: what they would have mined counts when the place is loaded again.',
+            'СПРАВКА\n\nУзел растёт за очки. Его машины получают их за убитых существ и игроков, дроны — за добытые блоки (руда считается втройне). Когда очков хватает на следующую стадию, база почти достроена и узел минуту никто не трогал, он переходит на стадию выше, но не выше стадии Пустоши больше чем на одну.\n\nРазрушенный модуль, генератор или дрон отнимает очки. Пока рядом никого, дроны продолжают добычу: добытое засчитывается, когда место снова загружено.')
     ]),
     entry('mind_rattler', P + 'mind_rattler_spawn_egg', 5, 4, ['mind_stages'], 'Rattler', 'Костяк', [
         text('ARCHIVIST · RATTLER\n\nAn open frame with blade arms rolls off the first assembly line. Its thin limbs need little metal, so a young node can build several.',
@@ -1073,10 +1073,10 @@ const facts = {
         'Базовые сроки: II с дня %s, III с дня %s, IV с дня %s. Набор сложности меняет темп.'],
     machine_mind: ['Minimum distance from world center: %s blocks. Maximum awakened nodes: %s.',
         'Минимальное расстояние от центра мира: %s блоков. Максимум пробудившихся узлов: %s.'],
-    mind_node: ['Delays in minutes: destroyed factory module %s, generator %s, drone %s.',
-        'Задержка в минутах: уничтоженный модуль %s, генератор %s, дрон %s.'],
-    mind_stages: ['Undamaged stage: %s game days. Maximum ahead of the Wasteland: %s stages.',
-        'Стадия без повреждений: %s игровых суток. Опережение Пустоши: не больше %s стадий.'],
+    mind_node: ['Points lost: destroyed factory module %s, generator %s, drone %s.',
+        'Потеря очков: уничтоженный модуль %s, генератор %s, дрон %s.'],
+    mind_stages: ['Points for stages II / III / IV / V: %s / %s / %s / %s. Per kill: creature %s, player %s; per mined block %s. Maximum ahead of the Wasteland: %s stages.',
+        'Очки на стадии II / III / IV / V: %s / %s / %s / %s. За убийство: существо %s, игрок %s; за добытый блок %s. Опережение Пустоши: не больше %s стадий.'],
     base_noise: ['Noise threshold %s. Warning %s s. Interval between waves %s s.',
         'Порог шума %s. Предупреждение за %s с. Интервал между волнами %s с.'],
     behemoth: ['Health %s. Base strike damage %s.', 'Здоровье %s. Базовый урон удара %s.'],

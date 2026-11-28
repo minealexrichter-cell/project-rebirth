@@ -17,6 +17,9 @@ import com.projectrebirth.machinemind.MindModule;
 import com.projectrebirth.machinemind.MindModuleBlockEntity;
 import com.projectrebirth.machinemind.MindNodes;
 import com.projectrebirth.machinemind.MindPartBlock;
+import com.projectrebirth.machinemind.MindRangedEntity;
+import com.projectrebirth.machinemind.MindRangedKind;
+import com.projectrebirth.machinemind.MindRattlerEntity;
 import com.projectrebirth.machinemind.MindRegistry;
 import com.projectrebirth.machinemind.MindStage;
 import com.projectrebirth.monitoring.Snapshot;
@@ -670,10 +673,11 @@ public class MachineMindGameTests {
         helper.assertTrue(line != null && line.active() && line.computer() == computer, "The assembly line belongs to the node");
         int drones = computer.units(level, MindRegistry.DRONE.get());
         helper.assertTrue(drones == 2, "Its drones, no more than the cap: " + drones);
-        // half the time left to the next stage, then all of it
-        long need = computer.needed() - computer.grown();
-        helper.assertTrue(computer.stage() == 1 && computer.grown() >= DAY - 60L * all, "It grew: " + computer.grown());
-        computer.catchUp(level, need + 60L);
+        // owner's change: it grows by points; the blocks its drones would have mined count, the rest comes from kills
+        helper.assertTrue(computer.stage() == 1 && computer.points() > 0 && computer.points() < computer.needed(),
+                "Mining counted, not yet a stage: " + computer.points());
+        computer.addPoints(computer.needed());
+        computer.catchUp(level, 60L);
         helper.assertTrue(computer.stage() == Math.min(2, MindComputerBlockEntity.cap(level)), "Then it is stage II");
         helper.assertTrue(MindNodes.get(level.getServer()).byId(computer.nodeId()).stage() == computer.stage(), "The list knows");
         end(helper, computer);
@@ -742,27 +746,82 @@ public class MachineMindGameTests {
         helper.succeed();
     }
 
+    /** Owner's change: a kill by a machine of a node earns that node points; machines of the mind earn nothing for one another. */
+    @GameTest(template = WIDE, batch = "mind_points")
+    public static void killsEarnTheNodePoints(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MindComputerBlockEntity computer = node(helper, new BlockPos(12, 7, 12));
+        BlockPos pos = computer.getBlockPos();
+        int before = computer.points();
+        MindRattlerEntity rattler = MindRegistry.RATTLER.get().spawn(level, pos.offset(4, 1, 0), MobSpawnType.EVENT);
+        rattler.setNode(computer.nodeId());
+        var pig = EntityType.PIG.spawn(level, pos.offset(6, 1, 0), MobSpawnType.EVENT);
+        pig.hurt(level.damageSources().mobAttack(rattler), 1000.0f);
+        helper.assertTrue(computer.points() == before + WastelandConfig.MIND_POINTS_MOB.get(), "A creature killed by its machine: " + computer.points());
+        MindDroneEntity drone = MindRegistry.DRONE.get().spawn(level, pos.offset(-4, 3, 0), MobSpawnType.EVENT);
+        drone.hurt(level.damageSources().mobAttack(rattler), 1000.0f);
+        helper.assertTrue(computer.points() == before + WastelandConfig.MIND_POINTS_MOB.get(), "Nothing for a machine of the mind");
+        var cow = EntityType.COW.spawn(level, pos.offset(6, 1, 2), MobSpawnType.EVENT);
+        cow.hurt(level.damageSources().generic(), 1000.0f);
+        helper.assertTrue(computer.points() == before + WastelandConfig.MIND_POINTS_MOB.get(), "Nothing for a death it had no part in");
+        rattler.discard();
+        end(helper, computer);
+        helper.succeed();
+    }
+
+    /** A node of a world from before kept the time it had grown; it now keeps the same share of the points. */
+    @GameTest(template = WIDE, batch = "mind_points_old")
+    public static void anOldNodeKeepsItsShareOfGrowth(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MindComputerBlockEntity computer = node(helper, new BlockPos(12, 7, 12));
+        var tag = computer.saveWithoutMetadata(level.registryAccess());
+        tag.remove("points");
+        tag.putLong("grown", Math.round(2.5 * DAY) / 2);
+        tag.putLong("delay", 0L);
+        MindComputerBlockEntity copy = new MindComputerBlockEntity(computer.getBlockPos(), computer.getBlockState());
+        copy.loadWithComponents(tag, level.registryAccess());
+        int half = MindComputerBlockEntity.needed(copy.stage()) / 2;
+        helper.assertTrue(Math.abs(copy.points() - half) <= 1, "Half the days, half the points: " + copy.points() + " of " + copy.needed());
+        end(helper, computer);
+        helper.succeed();
+    }
+
+    /** Owner's report: the heavy's shots came out of the hand with the blade. Its gatling is on the right arm. */
+    @GameTest(template = WIDE, batch = "mind_gatling_muzzle")
+    public static void theHeavyFiresFromItsGatling(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MindRangedEntity heavy = MindRegistry.RANGED.get(MindRangedKind.GATLING.ordinal()).entity().get().spawn(level, helper.absolutePos(new BlockPos(12, 2, 12)), MobSpawnType.EVENT);
+        heavy.setYRot(0.0f);
+        heavy.yBodyRot = 0.0f;
+        // facing south (+Z) its right is west (-X)
+        var muzzle = heavy.gunMuzzle().subtract(heavy.position());
+        helper.assertTrue(muzzle.x < -0.5 && muzzle.z > 1.0, "Right and ahead, at the barrels: " + muzzle);
+        heavy.discard();
+        helper.succeed();
+    }
+
     @GameTest(template = WIDE, batch = "mind_damage")
     public static void damageSetsTheNodeBackAndEndsIt(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         MindComputerBlockEntity computer = node(helper, new BlockPos(12, 7, 12));
         computer.catchUp(level, DAY / 2);
         BlockPos pos = computer.getBlockPos();
-        long need = computer.needed();
-        // a drone, a module of the factory: the next stage is put off
+        computer.addPoints(computer.needed() - 1 - computer.points());
+        int points = computer.points();
+        // a drone, a module of the factory: points are lost
         MindDroneEntity drone = level.getEntitiesOfClass(MindDroneEntity.class, new AABB(pos).inflate(40)).get(0);
         drone.hurt(level.damageSources().generic(), 1000.0f);
-        helper.assertTrue(computer.needed() == need + WastelandConfig.MIND_DRONE_DELAY.get() * 1200L, "A lost drone puts it off");
+        helper.assertTrue(computer.points() == Math.max(0, points - WastelandConfig.MIND_DRONE_PENALTY.get()), "A lost drone costs points: " + computer.points());
         BlockPos linePos = pos.offset(0, 0, 6);
         MindModuleBlockEntity line = (MindModuleBlockEntity) level.getBlockEntity(linePos);
         line.serverTick(level, linePos);
         level.setBlockAndUpdate(linePos.offset(1, 0, 0), MindRegistry.PART.get().defaultBlockState());
         helper.assertTrue(MindPartBlock.owner(level, linePos.offset(1, 0, 0), null) == line, "Its box is the module");
         helper.assertTrue(MindDamage.hit(level, linePos.offset(1, 0, 0), 10.0f) && line.strength() == line.maxStrength() - 10.0f, "A hit on the box hurts it");
-        need = computer.needed();
+        points = computer.points();
         line.damage(level, 10_000.0f);
         helper.assertTrue(level.isEmptyBlock(linePos) && level.isEmptyBlock(linePos.offset(1, 0, 0)), "A broken module is gone with its box");
-        helper.assertTrue(computer.needed() == need + WastelandConfig.MIND_MODULE_DELAY.get() * 1200L, "And puts it off more");
+        helper.assertTrue(computer.points() == Math.max(0, points - WastelandConfig.MIND_MODULE_PENALTY.get()), "And costs more: " + computer.points());
         computer.lookAll(level);
         helper.assertTrue(computer.missing() > 0, "To be built again");
         // the two scales of the computer
@@ -775,7 +834,7 @@ public class MachineMindGameTests {
         MindComputerBlockEntity copy = new MindComputerBlockEntity(pos, computer.getBlockState());
         copy.loadWithComponents(computer.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
         helper.assertTrue(copy.nodeId().equals(computer.nodeId()) && copy.core() == computer.core() && copy.stage() == computer.stage()
-                && copy.grown() == computer.grown() && copy.needed() == computer.needed(), "Kept over a save");
+                && copy.points() == computer.points(), "Kept over a save");
         MindDroneEntity last = MindRegistry.DRONE.get().spawn(level, pos.above(3), MobSpawnType.EVENT);
         last.setNode(computer.nodeId());
         UUID id = computer.nodeId();

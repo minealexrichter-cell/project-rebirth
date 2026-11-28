@@ -73,8 +73,8 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
     private boolean asked;
     private boolean forced;
     private int stage = 1;
-    private long grown;
-    private long delay;
+    /** Points towards the next stage (1.9.0: earned by kills and mining; worlds from before keep their share of the days). */
+    private int points;
     private int resources = -1;
     private float structure = -1.0f;
     private float core = -1.0f;
@@ -164,6 +164,21 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         return plan;
     }
 
+    /** The ground its base covers (the plan of this stage), walls included. */
+    public net.minecraft.world.level.levelgen.structure.BoundingBox baseArea(ServerLevel server) {
+        List<MindBase.Cell> cells = plan(server);
+        if (cells.isEmpty()) {
+            return new net.minecraft.world.level.levelgen.structure.BoundingBox(worldPosition);
+        }
+        return net.minecraft.world.level.levelgen.structure.BoundingBox.encapsulatingPositions(cells.stream().map(MindBase.Cell::pos).toList())
+                .orElse(new net.minecraft.world.level.levelgen.structure.BoundingBox(worldPosition));
+    }
+
+    /** The gates in the walls of its base, by the plan. */
+    public List<BlockPos> gates(ServerLevel server) {
+        return plan(server).stream().filter(cell -> cell.state().getBlock() instanceof MindGateBlock).map(MindBase.Cell::pos).toList();
+    }
+
     /** Wakes it whatever the limit of nodes is (the command, tests). */
     public void forceAwake() {
         forced = true;
@@ -171,13 +186,26 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         setChanged();
     }
 
-    public long grown() {
-        return grown;
+    public int points() {
+        return points;
     }
 
-    /** How long a stage takes now, with what the damage added. */
-    public long needed() {
-        return Math.round(WastelandConfig.MIND_STAGE_DAYS.get() * DAY) + delay;
+    /** Points the next stage takes (0 at the last stage). */
+    public int needed() {
+        return needed(stage);
+    }
+
+    public static int needed(int stage) {
+        return stage >= 5 ? 0 : WastelandConfig.MIND_STAGE_POINTS[Mth.clamp(stage, 1, 4) - 1].get();
+    }
+
+    /** Points earned (kills, mining) or lost (a destroyed module, generator or drone); never below nothing. */
+    public void addPoints(int amount) {
+        if (amount == 0 || stage >= 5 && amount > 0) {
+            return;
+        }
+        points = (int) Mth.clamp((long) points + amount, 0L, Integer.MAX_VALUE);
+        setChanged();
     }
 
     public static int cap(ServerLevel server) {
@@ -185,10 +213,6 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         return Math.min(wasteland, RebirthGameRules.machineMindMaxStage(server.getServer()));
     }
 
-    public void delay(long ticks) {
-        delay = Math.min(delay + ticks, 20L * DAY);
-        setChanged();
-    }
 
     public void noteDamage(ServerLevel server) {
         lastDamage = server.getGameTime();
@@ -239,13 +263,11 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
             setChanged();
         }
         if (now - lastDamage > ALARM && stage < cap(server)) {
-            // it grows with most of the base of this stage standing
-            if (missing.size() <= plan(server).size() / 10) {
-                grown += 20L;
-                setChanged();
-            }
-            if (grown >= needed()) {
+            // it grows on its points, with most of the base of this stage standing
+            if (points >= needed() && missing.size() <= plan(server).size() / 10) {
+                int rest = points - needed();
                 setStage(server, stage + 1);
+                points = Math.min(rest, needed());
             }
         }
         int income = WastelandConfig.MIND_INCOME.get();
@@ -293,8 +315,7 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         stage = Mth.clamp(next, 1, 5);
         structure = maxStructure() * structureShare;
         core = maxCore() * coreShare;
-        grown = 0L;
-        delay = 0L;
+        points = 0;
         MindNodes.get(server.getServer()).update(nodeId, stage, true);
         lookAll(server);
         sync();
@@ -327,7 +348,11 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
     /** What the node did while nobody was there: it grew, its drones built, the stores filled. Public for tests. */
     public void catchUp(ServerLevel server, long ticks) {
         long left = Math.min(ticks, 200L * DAY);
-        addResources((int) Math.min(WastelandConfig.MIND_MAX_RESOURCES.get(), left / 100L));
+        int gathered = (int) Math.min(WastelandConfig.MIND_MAX_RESOURCES.get(), left / 100L);
+        addResources(gathered);
+        // the blocks its drones would have mined for those resources count as mined
+        int worth = Math.max(1, WastelandConfig.MIND_BLOCK_WORTH.get());
+        addPoints(gathered / worth * WastelandConfig.MIND_POINTS_BLOCK.get());
         while (true) {
             lookAll(server);
             int blocks = (int) Math.min(missing.size(), left / CATCH_UP_BLOCK);
@@ -338,16 +363,12 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
                 }
             }
             left -= blocks * CATCH_UP_BLOCK;
-            if (stage >= cap(server) || missing.size() > plan(server).size() / 10) {
+            if (stage >= cap(server) || missing.size() > plan(server).size() / 10 || points < needed()) {
                 break;
             }
-            long need = needed() - grown;
-            if (left < need) {
-                grown += left;
-                break;
-            }
-            left -= need;
+            int rest = points - needed();
             setStage(server, stage + 1);
+            points = Math.min(rest, needed());
         }
         // its machines, within their limits
         for (MindStage.Production production : productions(server)) {
@@ -670,8 +691,7 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         tag.putBoolean("forced", forced);
         tag.putBoolean("archive_issued", archiveIssued);
         tag.putInt("stage", stage);
-        tag.putLong("grown", grown);
-        tag.putLong("delay", delay);
+        tag.putInt("points", points);
         tag.putInt("resources", resources);
         tag.putFloat("structure", structure);
         tag.putFloat("core", core);
@@ -697,8 +717,13 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
             forced = tag.getBoolean("forced");
             archiveIssued = tag.getBoolean("archive_issued");
             stage = Mth.clamp(tag.getInt("stage"), 1, 5);
-            grown = tag.getLong("grown");
-            delay = tag.getLong("delay");
+            if (tag.contains("points")) {
+                points = Math.max(0, tag.getInt("points"));
+            } else if (tag.contains("grown")) {
+                // a node of a world from before 1.9.0 grew by days (2.5 a stage, put off by damage): it keeps its share
+                long days = Math.round(2.5 * DAY) + Math.max(0L, tag.getLong("delay"));
+                points = (int) Math.round(Mth.clamp(tag.getLong("grown") / (double) days, 0.0, 1.0) * needed(stage));
+            }
             resources = tag.getInt("resources");
             structure = tag.getFloat("structure");
             core = tag.getFloat("core");

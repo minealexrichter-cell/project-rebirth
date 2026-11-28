@@ -76,7 +76,7 @@ public final class WastelandConfig {
     public static ModConfigSpec.IntValue EVENT_NOISE_THRESHOLD, EVENT_WARNING_SECONDS, EVENT_WAVE_GAP, EVENT_COOLDOWN,
             EVENT_PATROL_INTERVAL, EVENT_TIDE_SECONDS;
     public static ModConfigSpec.DoubleValue EVENT_PACK_CHANCE, EVENT_BEHEMOTH_CHANCE, EVENT_TIDE_MULTIPLIER,
-            BEHEMOTH_HEALTH, BEHEMOTH_DAMAGE;
+            BEHEMOTH_HEALTH, BEHEMOTH_DAMAGE, BEHEMOTH_SPEED, BEHEMOTH_FRENZY_SPEED;
 
     public static ModConfigSpec.BooleanValue WANDERERS_ENABLED;
     public static ModConfigSpec.IntValue WANDERERS_INTERVAL;
@@ -96,6 +96,7 @@ public final class WastelandConfig {
     public static ModConfigSpec.DoubleValue WANDERERS_DROP_CHANCE;
     public static ModConfigSpec.BooleanValue WANDERERS_CAMPFIRE;
     public static ModConfigSpec.IntValue WANDERERS_CAMPFIRE_MINUTES;
+    public static ModConfigSpec.DoubleValue WANDERERS_BACKPEDAL;
 
     /** 1.9.0, block F: the machine mind. */
     public static ModConfigSpec.BooleanValue MIND_ENABLED, MIND_RAIDS, MIND_SIEGE_BREAKS, MIND_SIEGE_IGNITES;
@@ -109,8 +110,11 @@ public final class WastelandConfig {
     public static ModConfigSpec.DoubleValue MIND_GATLING_SWORD_REACH, MIND_GATLING_SWORD_DAMAGE;
     public static ModConfigSpec.IntValue MIND_REAPER_INTERVAL;
     public static ModConfigSpec.IntValue MIND_MAX_NODES, MIND_MIN_DISTANCE, MIND_AHEAD, MIND_START_RESOURCES, MIND_MAX_RESOURCES, MIND_BLOCK_COST, MIND_BLOCK_WORTH, MIND_INCOME,
-            MIND_BUILD_TICKS, MIND_GATHER_RANGE, MIND_MODULE_DELAY, MIND_GENERATOR_DELAY, MIND_DRONE_DELAY;
-    public static ModConfigSpec.DoubleValue MIND_STAGE_DAYS, MIND_STRUCTURE, MIND_CORE, MIND_MODULE_STRENGTH, MIND_REPAIR, MIND_BREAK_DAMAGE, MIND_EXPLOSION_DAMAGE;
+            MIND_BUILD_TICKS, MIND_GATHER_RANGE, MIND_MODULE_PENALTY, MIND_GENERATOR_PENALTY, MIND_DRONE_PENALTY,
+            MIND_POINTS_MOB, MIND_POINTS_PLAYER, MIND_POINTS_BLOCK;
+    /** Points a node needs to go from stage I to II, II to III, III to IV and IV to V. */
+    public static final ModConfigSpec.IntValue[] MIND_STAGE_POINTS = new ModConfigSpec.IntValue[4];
+    public static ModConfigSpec.DoubleValue MIND_STRUCTURE, MIND_CORE, MIND_MODULE_STRENGTH, MIND_REPAIR, MIND_BREAK_DAMAGE, MIND_EXPLOSION_DAMAGE;
 
     public static ModConfigSpec.IntValue ANTITOXIN_SECONDS;
     public static ModConfigSpec.DoubleValue ANTITOXIN_SHARE;
@@ -149,6 +153,9 @@ public final class WastelandConfig {
         BEHEMOTH_HEALTH = builder.defineInRange("behemothHealth", 380.0, 20.0, 2048.0);
         BEHEMOTH_DAMAGE = builder.defineInRange("behemothDamage", 22.0, 0.0, 100.0);
         WAVE_ORDER = builder.defineEnum("consoleWaveOrder", WaveOrder.OFF);
+        // owner's change: the Butcher was too slow (0.15 and 0.25)
+        BEHEMOTH_SPEED = builder.comment("Movement speed of the Butcher (a zombie has 0.23)").defineInRange("behemothSpeed", 0.24, 0.01, 1.0);
+        BEHEMOTH_FRENZY_SPEED = builder.comment("Movement speed of the Butcher after its roar at half health").defineInRange("behemothFrenzySpeed", 0.32, 0.01, 1.0);
         builder.pop();
 
         builder.comment("Stages I–IV of the Wasteland: Stagnation, Leak, Rot, Decay. They grow with the days of the world (sleeping counts;",
@@ -257,6 +264,8 @@ public final class WastelandConfig {
         WANDERERS_CAMPFIRE = builder.comment("A camp at evening lights a campfire (taken away after the camp, not before campfireMinutes)").define("campfire", true);
         WANDERERS_CAMPFIRE_MINUTES = builder.comment("The shortest time a campfire of wanderers stays, in minutes, whatever becomes of the group")
                 .defineInRange("campfireMinutes", 5, 0, 1440);
+        WANDERERS_BACKPEDAL = builder.comment("Speed of stepping back from a close enemy while shooting, as a share of the normal walking speed")
+                .defineInRange("backpedalSpeed", 0.5, 0.05, 2.0);
         builder.pop();
 
         builder.comment("The machine mind (block F): nodes that wake in new land, grow through stages I to V and build a base with their drones. What is",
@@ -265,7 +274,6 @@ public final class WastelandConfig {
         MIND_ENABLED = builder.comment("The whole system: off, no node is generated and those there are sleep").define("enabled", true);
         MIND_MAX_NODES = builder.comment("Nodes that wake in one world (destroyed ones count)").defineInRange("maxNodes", 3, 0, 1000);
         MIND_MIN_DISTANCE = builder.comment("No node is generated closer to the middle of the world, blocks").defineInRange("minDistance", 1500, 0, 1_000_000);
-        MIND_STAGE_DAYS = builder.comment("Days of the world a stage takes, undamaged").defineInRange("stageDays", 2.5, 0.01, 1000.0);
         MIND_AHEAD = builder.comment("The stage of the mind is at most this much above the stage of the Wasteland").defineInRange("stagesAhead", 1, 0, 5);
         MIND_START_RESOURCES = builder.comment("Resources of a node that wakes (a block of the base takes blockCost)").defineInRange("startResources", 60, 0, 100_000);
         MIND_MAX_RESOURCES = builder.comment("Resources a node can store").defineInRange("maxResources", 400, 1, 100_000);
@@ -282,9 +290,22 @@ public final class WastelandConfig {
         MIND_REPAIR = builder.comment("Structure the computer mends per second after 30 s without damage (the core a quarter of it)").defineInRange("repairPerSecond", 1.0, 0.0, 10_000.0);
         MIND_BREAK_DAMAGE = builder.comment("Damage of breaking a piece off with a tool").defineInRange("breakDamage", 10.0, 0.0, 10_000.0);
         MIND_EXPLOSION_DAMAGE = builder.comment("Damage of one explosion").defineInRange("explosionDamage", 60.0, 0.0, 10_000.0);
-        MIND_MODULE_DELAY = builder.comment("Minutes the next stage is put off by a destroyed module of the factory").defineInRange("moduleDelayMinutes", 20, 0, 10_000);
-        MIND_GENERATOR_DELAY = builder.comment("Minutes, by a broken generator").defineInRange("generatorDelayMinutes", 10, 0, 10_000);
-        MIND_DRONE_DELAY = builder.comment("Minutes, by a destroyed drone").defineInRange("droneDelayMinutes", 3, 0, 10_000);
+        // 1.9.0, owner's change: a node grows by points (kills and mining), no longer by days
+        builder.comment("Growth of a node by points: it goes up a stage when it has the points of that stage, most of its base stands,",
+                "it has not been hurt for a minute and it is not above the stage of the Wasteland + stagesAhead").push("growth");
+        String[] stageNames = {"II", "III", "IV", "V"};
+        int[] stagePoints = {100, 250, 500, 800};
+        for (int i = 0; i < 4; i++) {
+            MIND_STAGE_POINTS[i] = builder.comment("Points to reach stage " + stageNames[i]).defineInRange("pointsToStage" + (i + 2), stagePoints[i], 1, 1_000_000);
+        }
+        MIND_POINTS_MOB = builder.comment("Points for a creature (not a player) killed by a machine of the node").defineInRange("pointsPerMob", 3, 0, 100_000);
+        MIND_POINTS_PLAYER = builder.comment("Points for a player killed by a machine of the node").defineInRange("pointsPerPlayer", 40, 0, 100_000);
+        MIND_POINTS_BLOCK = builder.comment("Points for a block a drone mines (an ore three times that); time made up for counts the blocks its drones would have mined")
+                .defineInRange("pointsPerBlock", 1, 0, 100_000);
+        MIND_MODULE_PENALTY = builder.comment("Points lost by a destroyed module of the factory").defineInRange("modulePenalty", 40, 0, 100_000);
+        MIND_GENERATOR_PENALTY = builder.comment("Points lost by a broken generator").defineInRange("generatorPenalty", 20, 0, 100_000);
+        MIND_DRONE_PENALTY = builder.comment("Points lost by a destroyed drone").defineInRange("dronePenalty", 8, 0, 100_000);
+        builder.pop();
         builder.push("rattler");
         MIND_RATTLER_HEALTH = builder.defineInRange("health", 22.0, 1.0, 1024.0);
         MIND_RATTLER_SPEED = builder.defineInRange("speed", 0.29, 0.01, 1.0);

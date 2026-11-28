@@ -280,16 +280,25 @@ public class WandererGameTests {
         double before = robot.distanceTo(zombie);
         float[] last = {1000.0f};
         boolean[] back = {false};
+        // owner's change: it steps back slower than it walks (half the walking speed by default); it used to run
+        // backwards about 2.6 times as fast as it walks, some 0.5 blocks a tick
+        double walk = robot.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        double[] fastest = {0.0};
+        net.minecraft.world.phys.Vec3[] was = {robot.position()};
         helper.onEachTick(() -> {
             if (zombie.getHealth() < last[0]) {
                 last[0] = zombie.getHealth();
                 helper.assertTrue(robot.faces(zombie), "It shoots only facing the enemy: body " + robot.yBodyRot + ", yaw " + robot.getYRot() + ", head " + robot.yHeadRot + ", at " + robot.position() + " zombie " + zombie.position() + " by " + zombie.getLastHurtByMob());
             }
             back[0] |= robot.distanceTo(zombie) > before + 0.8;
+            fastest[0] = Math.max(fastest[0], robot.position().subtract(was[0]).horizontalDistance());
+            was[0] = robot.position();
         });
         helper.runAfterDelay(70, () -> {
             helper.assertTrue(last[0] < 1000.0f, "It shot");
             helper.assertTrue(back[0] && robot.faces(zombie), "It stepped back with its face to the enemy");
+            // a walk of MOVEMENT_SPEED squared a tick settles at about three times that on the ground
+            helper.assertTrue(fastest[0] < walk * walk * 3.0 * 0.8, "Slower than its walk: " + fastest[0] + " a tick");
             robot.discard();
             zombie.discard();
             helper.succeed();

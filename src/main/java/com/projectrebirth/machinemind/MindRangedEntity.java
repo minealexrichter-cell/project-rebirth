@@ -76,18 +76,25 @@ public final class MindRangedEntity extends MindRattlerEntity {
         };
     }
 
+    /** Where its shots start (tests). */
+    public Vec3 gunMuzzle() {
+        return muzzle();
+    }
+
     @Override
     protected Vec3 muzzle() {
-        double side = kind == MindRangedKind.GATLING ? -0.44 : kind == MindRangedKind.ARCHER ? -0.16 : 0.12;
+        // the heavy's gatling is on its right arm (bone cannon_muzzle_gatling at x -10 px = 0.625 blocks to the right,
+        // 20.5 px forward); its left hand holds the blade, where the shots used to come from
+        double side = kind == MindRangedKind.GATLING ? 0.625 : kind == MindRangedKind.ARCHER ? -0.16 : 0.12;
         double length = switch (kind) {
             case ARCHER -> 0.58;
             case CROSSBOW -> 0.73;
             case RIFLE -> 1.45;
             case AUTOMATIC -> 1.11;
-            case GATLING -> 0.90;
+            case GATLING -> 1.28;
             case STRIDER -> 1.1;
         };
-        return position().add(0, kind == MindRangedKind.GATLING ? 1.03 : 1.25, 0)
+        return position().add(0, kind == MindRangedKind.GATLING ? 1.0 : 1.25, 0)
                 .add(right().scale(side)).add(forward().scale(length));
     }
 

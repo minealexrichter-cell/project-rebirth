@@ -107,7 +107,7 @@ public class MindModuleBlockEntity extends BlockEntity implements GeoBlockEntity
         }
         if (strength <= 0.0f) {
             if (node != null) {
-                node.delay(WastelandConfig.MIND_MODULE_DELAY.get() * 1200L);
+                node.addPoints(-WastelandConfig.MIND_MODULE_PENALTY.get());
             }
             MindComputerBlockEntity.burst(server, worldPosition, 1.5);
             MindComputerBlockEntity.dropLoot(server, worldPosition, module().getSerializedName());

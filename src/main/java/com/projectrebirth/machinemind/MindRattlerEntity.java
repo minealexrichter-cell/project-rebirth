@@ -66,6 +66,10 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
             var home = MindNodes.get(server.getServer()).byId(node);
             MindGateBlock.openFor(server, this, home);
             advanceRaid(server);
+            if (!onRaid() && getTarget() == null && post() != null && blockPosition().distSqr(post()) > 36) {
+                // home from a raid: back in through its gate
+                throughGate(server, post());
+            }
         }
     }
 
@@ -93,6 +97,7 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
         }
         restrictTo(raidTarget, MindRaids.OCCUPANCY);
         if (getTarget() == null && useRaidFlight(raidTarget)) return;
+        if (getTarget() == null && throughGate(server, raidTarget)) return;
         if (getTarget() == null && blockPosition().distSqr(raidTarget) > 64 && tickCount % 20 == 0) {
             Vec3 delta = Vec3.atBottomCenterOf(raidTarget).subtract(position());
             Vec3 step = position().add(delta.scale(Math.min(1, 18 / delta.length())));
@@ -105,6 +110,45 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
     }
 
     protected boolean useRaidFlight(BlockPos destination) { return false; }
+
+    /**
+     * From stage III its base has walls. A closed gate is a wall to the pathfinder and opens only for a machine right at
+     * it, so a way out of the walls (to a raid) or back in (home to its post) goes in two legs: to the gate on this side,
+     * where it opens, then a few blocks past it on the other side. Returns whether it is on such a way now.
+     */
+    protected boolean throughGate(ServerLevel server, BlockPos destination) {
+        MindComputerBlockEntity computer = MindGrowth.computer(server, this);
+        if (computer == null) {
+            return false;
+        }
+        var area = computer.baseArea(server);
+        boolean inside = area.isInside(new BlockPos(blockPosition().getX(), area.minY(), blockPosition().getZ()));
+        boolean there = area.isInside(new BlockPos(destination.getX(), area.minY(), destination.getZ()));
+        if (inside == there) {
+            return false;
+        }
+        BlockPos gate = computer.gates(server).stream().min(Comparator.comparingDouble(pos -> pos.distSqr(blockPosition()))).orElse(null);
+        if (gate == null) {
+            return false;
+        }
+        // out of the walls: the side of the gate away from the computer
+        BlockPos center = computer.getBlockPos();
+        int dx = gate.getX() - center.getX(), dz = gate.getZ() - center.getZ();
+        net.minecraft.core.Direction out = Math.abs(dx) >= Math.abs(dz)
+                ? (dx >= 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
+                : (dz >= 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH);
+        BlockPos near = gate.relative(inside ? out.getOpposite() : out, 1), far = gate.relative(inside ? out : out.getOpposite(), 4);
+        BlockPos leg = horizontalDistanceTo(gate) > 1.6 ? near : far;
+        if (tickCount % 10 == 0 || getNavigation().isDone()) {
+            getNavigation().moveTo(leg.getX() + 0.5, leg.getY(), leg.getZ() + 0.5, 1.0);
+        }
+        return true;
+    }
+
+    private double horizontalDistanceTo(BlockPos pos) {
+        double x = getX() - (pos.getX() + 0.5), z = getZ() - (pos.getZ() + 0.5);
+        return Math.sqrt(x * x + z * z);
+    }
 
     @Override
     protected boolean withinCombatPost(LivingEntity target) {

@@ -34,7 +34,7 @@ public final class Auras {
                     radiation += RebirthConfig.GHOUL_AURA.get().floatValue() * share;
                     toxin += RebirthConfig.GHOUL_TOXIN_AURA.get().floatValue() * share;
                 }
-            } else if (entity instanceof RemainsEntity remains && remains.kind() == RemainsEntity.Kind.BRUTE) {
+            } else if (entity instanceof RemainsEntity remains && !remains.kind().machine) {
                 double reach = RebirthConfig.CORPSE_RANGE.get();
                 if (distance < reach) {
                     radiation += RebirthConfig.CORPSE_RADIATION.get().floatValue() * (float) (1.0 - distance / reach);

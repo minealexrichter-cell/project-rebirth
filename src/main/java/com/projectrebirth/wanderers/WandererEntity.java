@@ -14,6 +14,7 @@ import com.projectrebirth.environment.Environment;
 import com.projectrebirth.environment.EnvironmentState;
 import com.projectrebirth.hostile.Gunnery;
 import com.projectrebirth.hostile.MutantEntity;
+import com.projectrebirth.hostile.RemainsEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -268,7 +269,8 @@ public class WandererEntity extends PathfinderMob implements GeoEntity, RangedAt
 
     /** Whom wanderers fight by themselves: monsters, mutants (the robots of the machine mind of later blocks by the tag). */
     public static boolean isFoe(LivingEntity target) {
-        return !(target instanceof WandererEntity) && target.isAlive() && (target instanceof Enemy || target instanceof MutantEntity
+        return !(target instanceof WandererEntity) && target.isAlive() && !RemainsEntity.isWreck(target)
+                && (target instanceof Enemy || target instanceof MutantEntity
                 || target.getType().is(WandererGroups.FOES));
     }
 

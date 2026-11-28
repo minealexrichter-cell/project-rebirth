@@ -191,6 +191,7 @@ public class MultiblockControllerBlockEntity extends BlockEntity implements Menu
     /** Sets the plan of a controller that has none of its own (the generic controller of the tests). */
     public void setSchema(ResourceLocation id) {
         schemaId = id;
+        trackBounds();
         markDirty();
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -858,6 +859,19 @@ public class MultiblockControllerBlockEntity extends BlockEntity implements Menu
     public void onLoad() {
         super.onLoad();
         dirty = true;
+        trackBounds();
+    }
+
+    private void trackBounds() {
+        if (!(level instanceof ServerLevel server)) {
+            return;
+        }
+        MultiblockSchema schema = schema();
+        if (schema != null && schema.available()) {
+            MultiblockTracker.track(server, worldPosition, schema.boundsAt(worldPosition, facing()));
+        } else {
+            MultiblockTracker.untrack(server, worldPosition);
+        }
     }
 
     @Override

@@ -101,6 +101,7 @@ public class ConsoleScreen extends UiMachineScreen<ConsoleMenu> {
     @Nullable
     private UiTabs tabs;
     private final List<UiButton> orderButtons = new ArrayList<>();
+    private UiButton waveButton;
     private int cardScroll;
     private int alarmScroll;
     /** The order waiting for its place on the map (armed by its button), or null. */
@@ -238,6 +239,12 @@ public class ConsoleScreen extends UiMachineScreen<ConsoleMenu> {
                 () -> map.mouseScrolled(map.getX() + MAP_W / 2.0, map.getY() + MAP_H / 2.0, 0, 1)));
         addRenderableWidget(UiButton.icon(leftPos + MAP_X + MAP_W - 15, topPos + MAP_Y + 16, 12, UiSprites.ICON_ARROW_DOWN, 7, tr("zoom_out"),
                 () -> map.mouseScrolled(map.getX() + MAP_W / 2.0, map.getY() + MAP_H / 2.0, 0, -1)));
+        waveButton = addRenderableWidget(new UiButton(leftPos + MAP_X + 4, topPos + MAP_Y + 3, 84, 14,
+                waveOrderText(), null, 7, UiButton.Look.METAL, () -> {
+                    if (minecraft != null && minecraft.gameMode != null) {
+                        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ConsoleMenu.BUTTON_WAVE_ORDER);
+                    }
+                }));
     }
 
     /** The group tabs, made again when the counts change. */
@@ -1007,9 +1014,14 @@ public class ConsoleScreen extends UiMachineScreen<ConsoleMenu> {
     @Override
     protected void containerTick() {
         super.containerTick();
+        if (waveButton != null) waveButton.setMessage(waveOrderText());
         if (source.set(menu.view()) && map != null) {
             map.invalidate();
         }
+    }
+
+    private Component waveOrderText() {
+        return Component.translatable("wasteland.projectrebirth.wave_order." + menu.waveOrder());
     }
 
     @Override
@@ -1023,10 +1035,20 @@ public class ConsoleScreen extends UiMachineScreen<ConsoleMenu> {
             graphics.fill(x + W - 50 - width, y + 5, x + W - 43, y + 16, UiColors.BODY);
             text(graphics, link, x + W - 46 - width, y + 7, width, view.powered() ? UiColors.TEXT_SECONDARY : UiColors.ERROR);
         }
+        text(graphics, Component.translatable("wasteland.projectrebirth.noise", menu.noise()),
+                x + 158, y + 7, 92, UiColors.TEXT_SECONDARY);
         drawCards(graphics, x, y, mouseX, mouseY);
         // under the map: what the mouse does there, or what is being marked
         Component under = armed != null || !route.isEmpty() ? tr("arm." + (armed == null ? "patrol" : armed.id())) : tr("map_help");
-        text(graphics, under, x + MAP_X, y + MAP_Y + MAP_H + 3, MAP_W, armed != null || !route.isEmpty() ? UiColors.AMBER_LIGHT : UiColors.TEXT_DIM);
+        boolean raid = menu.raidDirection() != 0 && armed == null && route.isEmpty();
+        var wave = armed == null && route.isEmpty() ? menu.wave() : null;
+        if (wave != null) {
+            under = wave.message();
+        } else if (raid) {
+            under = com.projectrebirth.machinemind.MindRaids.warningText(menu.raidDirection());
+        }
+        text(graphics, under, x + MAP_X, y + MAP_Y + MAP_H + 3, MAP_W,
+                raid || wave != null ? UiColors.WARNING : armed != null || !route.isEmpty() ? UiColors.AMBER_LIGHT : UiColors.TEXT_DIM);
         tooltip(x + MAP_X, y + MAP_Y + MAP_H + 2, MAP_W, 11, () -> UiTooltip.of(tr("map_help_title")).text(tr("map_help_full"), UiColors.TEXT_SECONDARY));
         if (view == null) {
             UiText.centred(graphics, tr("waiting"), x + MAP_X + MAP_W / 2, y + MAP_Y + MAP_H / 2, MAP_W - 10, UiColors.AMBER_DIM);

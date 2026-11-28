@@ -41,6 +41,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -64,6 +65,8 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
     private static final long ALARM = 1200L;
     private static final int BASE_REACH = 20;
     private static final int UNIT_RANGE = 96;
+    private long nextRaid;
+    private long raidReturnUntil;
 
     private UUID nodeId = UUID.randomUUID();
     private boolean awake;
@@ -79,6 +82,7 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
     private final Map<EntityType<?>, Long> madeAt = new HashMap<>();
 
     private List<MindBase.Cell> plan = List.of();
+    private boolean archiveIssued;
     private int plannedStage;
     private Direction plannedFacing;
     private int cursor;
@@ -249,6 +253,7 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
             addResources(Math.max(1, income / 60));
         }
         make(server, now);
+        raids(server, now);
         if (now % 100L < 20L) {
             server.playSound(null, worldPosition, ModSounds.MIND_HUM.get(), SoundSource.HOSTILE, 0.6f, 1.0f);
         }
@@ -349,10 +354,14 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
             int count = units(server, production.entity());
             int more = (int) Math.min(Math.max(0, production.cap() - count), ticks / (production.seconds() * 20L));
             for (int i = 0; i < more; i++) {
-                if (hasModule(server, production.module()) == null) {
+                BlockPos module = hasModule(server, production.module());
+                boolean drone = production.entity() == MindRegistry.DRONE.get();
+                if (module == null || !drone && resources() < production.cost() || spawn(server, production, module) == null) {
                     break;
                 }
-                spawn(server, production);
+                if (!drone) {
+                    addResources(-production.cost());
+                }
             }
         }
         setChanged();
@@ -394,6 +403,12 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
             return false;
         }
         missing.remove(cell.pos());
+        if (!archiveIssued && cell.state().is(Blocks.BARREL)
+                && server.getBlockEntity(cell.pos()) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity barrel) {
+            barrel.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, ProjectRebirth.id("chests/mind_archive")), server.random.nextLong());
+            archiveIssued = true;
+            setChanged();
+        }
         addResources(-WastelandConfig.MIND_BLOCK_COST.get());
         server.levelEvent(2001, cell.pos(), Block.getId(cell.state()));
         return true;
@@ -416,8 +431,42 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         return List.copyOf(out.values());
     }
 
+    private void raids(ServerLevel server, long now) {
+        MindNodes nodes = MindNodes.get(server.getServer());
+        MindNodes.Raid raid = nodes.raid(nodeId);
+        if (raid != null && (now >= raid.until() || !MindRaids.occupied(server, raid.target()) || !WastelandConfig.MIND_RAIDS.get())) {
+            nodes.clearRaid(nodeId);
+            raid = null;
+        }
+        if (stage < 3 || !WastelandConfig.MIND_RAIDS.get() || raid != null || now < nextRaid) {
+            return;
+        }
+        nextRaid = now + 200;
+        BlockPos target = MindRaids.destination(server, worldPosition, WastelandConfig.MIND_RAID_RADIUS.get());
+        if (target == null) {
+            return;
+        }
+        var squad = server.getEntitiesOfClass(MindRattlerEntity.class, new AABB(worldPosition).inflate(28),
+                robot -> robot.isAlive() && nodeId.equals(robot.node()) && !robot.onRaid()
+                        && (!(robot instanceof MindSiegeEntity siege) || !siege.isCalamity() || stage >= 5)).stream()
+                .sorted(java.util.Comparator.<MindRattlerEntity>comparingInt(robot -> robot instanceof MindSiegeEntity siege && siege.isCalamity() ? 0 : 1)
+                        .thenComparingDouble(robot -> worldPosition.distToCenterSqr(robot.position())))
+                .limit(WastelandConfig.MIND_RAID_SIZE.get()).toList();
+        if (squad.size() < 2) {
+            return;
+        }
+        long until = now + WastelandConfig.MIND_RAID_DURATION.get() * 20L;
+        raidReturnUntil = until + 3600;
+        nextRaid = now + WastelandConfig.MIND_RAID_INTERVAL.get() * 20L;
+        nodes.recordRaid(nodeId, target, until);
+        squad.forEach(robot -> robot.sendOnRaid(target, until));
+        setChanged();
+    }
+
     public int units(ServerLevel server, EntityType<?> type) {
-        return server.getEntities((Entity) null, new AABB(worldPosition).inflate(UNIT_RANGE),
+        if (type == MindRegistry.CALAMITY.get() && MindNodes.get(server.getServer()).hasCalamity(nodeId)) return 1;
+        int radius = server.getGameTime() >= raidReturnUntil ? UNIT_RANGE : Math.max(UNIT_RANGE, WastelandConfig.MIND_RAID_RADIUS.get() + MindRaids.OCCUPANCY);
+        return server.getEntities((Entity) null, new AABB(worldPosition).inflate(radius, UNIT_RANGE, radius),
                 e -> e.getType() == type && e.isAlive() && e instanceof MindUnit unit && nodeId.equals(unit.node())).size();
     }
 
@@ -437,13 +486,19 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         }
         for (MindStage.Production production : productions(server)) {
             long last = madeAt.getOrDefault(production.entity(), 0L);
-            if (now - last < production.seconds() * 20L || units(server, production.entity()) >= production.cap()) {
+            if (now - last < production.seconds() * 20L) {
+                continue;
+            }
+            int count = units(server, production.entity());
+            if (count >= production.cap()) {
                 continue;
             }
             BlockPos module = hasModule(server, production.module());
-            // without its factory the computer itself still makes a drone now and then, to build the factory again
-            boolean emergency = module == null && production.entity() == MindRegistry.DRONE.get() && now - last > production.seconds() * 100L;
-            if (module == null && !emergency || resources() < production.cost() && units(server, production.entity()) > 0) {
+            boolean drone = production.entity() == MindRegistry.DRONE.get();
+            // The node can still replace its first construction drone after losing its factory.
+            boolean emergency = module == null && drone && now - last > production.seconds() * 100L;
+            if (module == null && !emergency || resources() < production.cost() && (!drone || count > 0)
+                    || spawn(server, production, module) == null) {
                 continue;
             }
             madeAt.put(production.entity(), now);
@@ -451,17 +506,23 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
             if (module != null && server.getBlockEntity(module) instanceof MindModuleBlockEntity entity) {
                 entity.work(server, 160);
             }
-            spawn(server, production);
             break;
         }
     }
 
     @Nullable
-    private Entity spawn(ServerLevel server, MindStage.Production production) {
-        BlockPos module = hasModule(server, production.module());
+    private Entity spawn(ServerLevel server, MindStage.Production production, @Nullable BlockPos module) {
+        boolean calamity = production.entity() == MindRegistry.CALAMITY.get();
+        var nodes = MindNodes.get(server.getServer());
+        if (calamity && nodes.hasCalamity(nodeId)) {
+            return null;
+        }
         BlockPos from = module == null ? worldPosition : module;
         for (int attempt = 0; attempt < 12; attempt++) {
-            BlockPos at = from.offset(server.random.nextInt(7) - 3, 1 + server.random.nextInt(3), server.random.nextInt(7) - 3);
+            boolean large = production.entity() == MindRegistry.SIEGE_CRAB.get() || production.entity() == MindRegistry.CALAMITY.get();
+            int spread = calamity ? 15 : large ? 11 : 3;
+            BlockPos at = from.offset(server.random.nextInt(2 * spread + 1) - spread, (calamity ? 12 : large ? 9 : 1) + server.random.nextInt(3),
+                    server.random.nextInt(2 * spread + 1) - spread);
             AABB box = production.entity().getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(at));
             if (!server.isLoaded(at) || !server.noCollision(box)) {
                 continue;
@@ -479,8 +540,12 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
             if (entity instanceof Mob mob) {
                 mob.setPersistenceRequired();
             }
-            server.addFreshEntity(entity);
-            return entity;
+            if (server.addFreshEntity(entity)) {
+                if (calamity) {
+                    nodes.recordCalamity(nodeId, entity.getUUID());
+                }
+                return entity;
+            }
         }
         return null;
     }
@@ -603,6 +668,7 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         tag.putBoolean("awake", awake);
         tag.putBoolean("asked", asked);
         tag.putBoolean("forced", forced);
+        tag.putBoolean("archive_issued", archiveIssued);
         tag.putInt("stage", stage);
         tag.putLong("grown", grown);
         tag.putLong("delay", delay);
@@ -610,6 +676,8 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         tag.putFloat("structure", structure);
         tag.putFloat("core", core);
         tag.putLong("last_time", lastTime);
+        tag.putLong("next_raid", nextRaid);
+        tag.putLong("raid_return_until", raidReturnUntil);
         CompoundTag made = new CompoundTag();
         madeAt.forEach((type, at) -> made.putLong(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString(), at));
         tag.put("made_at", made);
@@ -627,6 +695,7 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
             awake = tag.getBoolean("awake");
             asked = tag.getBoolean("asked");
             forced = tag.getBoolean("forced");
+            archiveIssued = tag.getBoolean("archive_issued");
             stage = Mth.clamp(tag.getInt("stage"), 1, 5);
             grown = tag.getLong("grown");
             delay = tag.getLong("delay");
@@ -634,6 +703,8 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
             structure = tag.getFloat("structure");
             core = tag.getFloat("core");
             lastTime = tag.getLong("last_time");
+            nextRaid = tag.getLong("next_raid");
+            raidReturnUntil = tag.getLong("raid_return_until");
             CompoundTag made = tag.getCompound("made_at");
             for (String key : made.getAllKeys()) {
                 ResourceLocation id = ResourceLocation.tryParse(key);

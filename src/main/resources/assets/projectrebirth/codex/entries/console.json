@@ -12,12 +12,12 @@
       "text": "codex.projectrebirth.console.p1"
     },
     {
-      "type": "recipe",
-      "value": "projectrebirth:console",
+      "type": "note",
       "text": "codex.projectrebirth.console.p2"
     },
     {
-      "type": "text",
+      "type": "recipe",
+      "value": "projectrebirth:console",
       "text": "codex.projectrebirth.console.p3"
     },
     {
@@ -25,16 +25,12 @@
       "text": "codex.projectrebirth.console.p4"
     },
     {
-      "type": "note",
+      "type": "text",
       "text": "codex.projectrebirth.console.p5"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.console.p6"
-    },
-    {
-      "type": "text",
-      "text": "codex.projectrebirth.console.p7"
     }
   ]
 }

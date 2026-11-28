@@ -11,17 +11,13 @@
       "text": "codex.projectrebirth.emi_storm.p1"
     },
     {
-      "type": "text",
-      "text": "codex.projectrebirth.emi_storm.p2"
-    },
-    {
       "type": "note",
-      "text": "codex.projectrebirth.emi_storm.p3"
+      "text": "codex.projectrebirth.emi_storm.p2"
     },
     {
       "type": "item",
       "value": "projectrebirth:emi_shielding",
-      "text": "codex.projectrebirth.emi_storm.p4"
+      "text": "codex.projectrebirth.emi_storm.p3"
     },
     {
       "type": "recipe",
@@ -30,11 +26,19 @@
     {
       "type": "item",
       "value": "projectrebirth:emi_screen",
-      "text": "codex.projectrebirth.emi_storm.p6"
+      "text": "codex.projectrebirth.emi_storm.p5"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:emi_screen"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.emi_storm.p7"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.emi_storm.p8"
     }
   ]
 }

@@ -380,9 +380,12 @@ public class WandererGameTests {
     public static void aGroupGoesAwayAsAWhole(GameTestHelper helper) {
         WandererEntity head = spawn(helper, "caravan", new BlockPos(4, 2, 4));
         List<WandererEntity> members = head.group();
+        // count before and after in the same tick: remains left by neighbouring tests must not fail this one
+        AABB around = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(16);
+        int before = helper.getLevel().getEntitiesOfClass(RemainsEntity.class, around).size();
         head.goAway();
         helper.assertTrue(members.stream().allMatch(WandererEntity::isRemoved), "The whole group left");
-        helper.assertTrue(helper.getLevel().getEntitiesOfClass(RemainsEntity.class, new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(16)).isEmpty(),
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(RemainsEntity.class, around).size() == before,
                 "Leaving leaves nothing behind");
         helper.succeed();
     }

@@ -11,17 +11,21 @@
       "text": "codex.projectrebirth.drowner.p1"
     },
     {
-      "type": "entity",
-      "value": "projectrebirth:drowner",
+      "type": "note",
       "text": "codex.projectrebirth.drowner.p2"
     },
     {
-      "type": "note",
+      "type": "entity",
+      "value": "projectrebirth:drowner",
       "text": "codex.projectrebirth.drowner.p3"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.drowner.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.drowner.p5"
     }
   ]
 }

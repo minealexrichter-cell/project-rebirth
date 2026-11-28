@@ -1,0 +1,23 @@
+{
+  "icon": "projectrebirth:mind_siege_crab_spawn_egg",
+  "x": 10,
+  "y": 5,
+  "parents": [
+    "mind_strider"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_siege_crab.p1"
+    },
+    {
+      "type": "entity",
+      "value": "projectrebirth:mind_siege_crab",
+      "text": "codex.projectrebirth.mind_siege_crab.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.fact.mind_siege_crab"
+    }
+  ]
+}

@@ -8,12 +8,12 @@
   ],
   "pages": [
     {
-      "type": "entity",
-      "value": "projectrebirth:android_basic_robot_body",
+      "type": "text",
       "text": "codex.projectrebirth.combat_android.p1"
     },
     {
-      "type": "text",
+      "type": "entity",
+      "value": "projectrebirth:android_basic_robot_body",
       "text": "codex.projectrebirth.combat_android.p2"
     },
     {
@@ -27,6 +27,10 @@
     {
       "type": "text",
       "text": "codex.projectrebirth.combat_android.p5"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.combat_android.p6"
     }
   ]
 }

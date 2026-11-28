@@ -1,0 +1,11 @@
+{
+  "icon": "projectrebirth:archive_node",
+  "x": 2,
+  "y": 2,
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.archive_node.p1"
+    }
+  ]
+}

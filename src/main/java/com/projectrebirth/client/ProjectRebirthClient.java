@@ -76,6 +76,7 @@ public class ProjectRebirthClient {
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, (container, parent) -> new HudSettingsScreen(parent));
         modEventBus.addListener(this::clientSetup);
         modEventBus.addListener(this::registerRenderers);
+        modEventBus.addListener(com.projectrebirth.client.render.MindRenderers::registerModels);
         modEventBus.addListener(this::createPossessedRenderers);
         modEventBus.addListener(this::registerKeys);
         HostileClient.init();
@@ -87,6 +88,7 @@ public class ProjectRebirthClient {
         WindowPose.register();
         NeoForge.EVENT_BUS.addListener(BodyInventoryScreen::onScreenOpening);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientFactionCache.clear());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.projectrebirth.client.codex.CodexScreen.setArchiveMask(0));
         PowerArmorClient.register(modEventBus);
         WeaponClient.register(modEventBus);
         // the 3D models of the respirator and the protective suits
@@ -110,6 +112,8 @@ public class ProjectRebirthClient {
         BodySounds.register();
         TechSoundsClient.register();
         com.projectrebirth.codex.CodexItem.opener = () -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.projectrebirth.client.codex.CodexScreen());
+        com.projectrebirth.codex.CodexArchive.Update.client = mask -> net.minecraft.client.Minecraft.getInstance().execute(
+                () -> com.projectrebirth.client.codex.CodexScreen.setArchiveMask(mask));
     }
 
     private void registerScreens(RegisterMenuScreensEvent event) {
@@ -177,9 +181,16 @@ public class ProjectRebirthClient {
         event.registerEntityRenderer(com.projectrebirth.hostile.HostileRegistry.REMAINS.get(), com.projectrebirth.client.render.RemainsRenderer::new);
         event.registerEntityRenderer(com.projectrebirth.hostile.HostileRegistry.TOXIC_SPIT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(com.projectrebirth.hostile.HostileRegistry.BRUTE.get(), c -> new com.projectrebirth.client.render.MutantRenderer<>(c, "brute", 0.9f, false));
+        event.registerEntityRenderer(com.projectrebirth.hostile.HostileRegistry.BEHEMOTH.get(),
+                c -> new com.projectrebirth.client.render.MutantRenderer<>(c, "behemoth", 2.9f, false, com.projectrebirth.hostile.BehemothEntity.MODEL_SCALE));
         // 1.7.0, block B: the machine under assembly and the manipulators
         event.registerBlockEntityRenderer(com.projectrebirth.machinemind.MindRegistry.MODULE_ENTITY.get(), c -> new com.projectrebirth.client.render.MindRenderers.Module<>(c));
         event.registerBlockEntityRenderer(com.projectrebirth.machinemind.MindRegistry.COMPUTER_ENTITY.get(), c -> new com.projectrebirth.client.render.MindRenderers.Module<>(c));
+        com.projectrebirth.machinemind.MindRegistry.RANGED.forEach(robot -> event.registerEntityRenderer(robot.entity().get(), com.projectrebirth.client.render.MindRenderers.Robot::new));
+        event.registerEntityRenderer(com.projectrebirth.machinemind.MindRegistry.RATTLER.get(), com.projectrebirth.client.render.MindRenderers.Robot::new);
+        event.registerEntityRenderer(com.projectrebirth.machinemind.MindRegistry.SIEGE_CRAB.get(), com.projectrebirth.client.render.MindRenderers.Robot::new);
+        event.registerEntityRenderer(com.projectrebirth.machinemind.MindRegistry.CALAMITY.get(), com.projectrebirth.client.render.MindRenderers.Robot::new);
+        event.registerEntityRenderer(com.projectrebirth.machinemind.MindRegistry.REAPER.get(), com.projectrebirth.client.render.MindRenderers.Robot::new);
         event.registerEntityRenderer(com.projectrebirth.machinemind.MindRegistry.DRONE.get(), com.projectrebirth.client.render.MindRenderers.Drone::new);
         event.registerBlockEntityRenderer(com.projectrebirth.logistics.LogisticsRegistry.STORAGE_ENTITY.get(),
                 com.projectrebirth.client.logistics.StorageRenderer::new);

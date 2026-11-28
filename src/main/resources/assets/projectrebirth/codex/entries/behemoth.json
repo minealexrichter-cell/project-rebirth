@@ -1,0 +1,27 @@
+{
+  "icon": "projectrebirth:radioactive_bone",
+  "x": -2,
+  "y": 7,
+  "parents": [
+    "wasteland_events"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.behemoth.p1"
+    },
+    {
+      "type": "entity",
+      "value": "projectrebirth:behemoth",
+      "text": "codex.projectrebirth.behemoth.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.behemoth.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.fact.behemoth"
+    }
+  ]
+}

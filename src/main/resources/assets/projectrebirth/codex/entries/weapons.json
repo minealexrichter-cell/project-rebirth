@@ -48,6 +48,10 @@
     {
       "type": "recipe",
       "value": "projectrebirth:shotgun_shell"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.weapons.p11"
     }
   ]
 }

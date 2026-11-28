@@ -269,6 +269,11 @@ public record MultiblockSchema(List<List<String>> layers, Map<String, Cell> key,
         return controller.offset(new BlockPos(column - c[0], layer - c[1], row - c[2]).rotate(rotation(facing)));
     }
 
+    public BoundingBox boundsAt(BlockPos controller, Direction facing) {
+        return BoundingBox.fromCorners(worldPos(controller, facing, 0, 0, 0),
+                worldPos(controller, facing, width() - 1, height() - 1, depth() - 1));
+    }
+
     /**
      * Looks at the construction around a controller.
      *

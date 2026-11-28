@@ -6,6 +6,9 @@ import java.util.UUID;
 import com.projectrebirth.config.WastelandConfig;
 import com.projectrebirth.core.RebirthGameRules;
 import com.projectrebirth.environment.Wasteland;
+import com.projectrebirth.garrison.GarrisonRegistry;
+import com.projectrebirth.hostile.Gunnery;
+import com.projectrebirth.hostile.RemainsEntity;
 import com.projectrebirth.machinemind.MindBase;
 import com.projectrebirth.machinemind.MindComputerBlockEntity;
 import com.projectrebirth.machinemind.MindDamage;
@@ -18,6 +21,8 @@ import com.projectrebirth.machinemind.MindRegistry;
 import com.projectrebirth.machinemind.MindStage;
 import com.projectrebirth.monitoring.Snapshot;
 import com.projectrebirth.structures.StructureSwitches;
+import com.projectrebirth.technology.Metal;
+import com.projectrebirth.technology.TechItems;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -45,6 +50,66 @@ public class MachineMindGameTests {
     private static final String WIDE = "floor_24x24";
     private static final String SMALL = "floor_9x9";
     private static final long DAY = 24000L;
+
+    @GameTest(template = "calamity_arena", batch = "mind_wrecks")
+    public static void everyMindFrameLeavesItsOwnSalvageableWreck(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var position = new BlockPos(12, 7, 12);
+        var types = new java.util.ArrayList<EntityType<? extends net.minecraft.world.entity.LivingEntity>>(List.of(
+                MindRegistry.DRONE.get(), MindRegistry.RATTLER.get(), MindRegistry.REAPER.get(),
+                MindRegistry.SIEGE_CRAB.get(), MindRegistry.CALAMITY.get()));
+        MindRegistry.RANGED.forEach(variant -> types.add(variant.entity().get()));
+        for (var type : types) {
+            var robot = helper.spawn(type, position);
+            robot.kill();
+            var wrecks = level.getEntitiesOfClass(RemainsEntity.class, robot.getBoundingBox().inflate(1));
+            helper.assertTrue(wrecks.size() == 1 && robot.isRemoved(), "One wreck replaces " + EntityType.getKey(type));
+            var wreck = wrecks.getFirst();
+            helper.assertTrue(wreck.kind().id.equals(EntityType.getKey(type).getPath()), "The wreck retains the correct frame");
+            helper.assertTrue(wreck.isPickable() && !wreck.canBeHitByProjectile(), "The wreck can be dismantled but does not stop arrows");
+            wreck.dismantle(level, null);
+            helper.assertTrue(wreck.isRemoved(), "The wreck can be dismantled");
+        }
+        helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(position)).inflate(3)).stream()
+                .anyMatch(item -> item.getItem().is(TechItems.INGOTS.get(Metal.TITANIUM).get())),
+                "Dismantling the siege frames yields titanium");
+        helper.succeed();
+    }
+
+    @GameTest(template = WIDE, batch = "mind_ignores_wrecks")
+    public static void combatDropsWrecksAndShotsPassThroughThem(GameTestHelper helper) {
+        var shooter = helper.spawn(MindRegistry.RANGED.get(2).entity().get(), new BlockPos(5, 7, 10));
+        var machine = helper.spawn(GarrisonRegistry.SMALL_ROBOT.get(), new BlockPos(10, 7, 10));
+        var android = helper.spawn(com.projectrebirth.garrison.Androids.type(com.projectrebirth.bodies.BodyClass.BASIC_ROBOT), new BlockPos(10, 7, 15));
+        var armor = helper.spawn(com.projectrebirth.powerarmor.PowerArmorRegistry.POWER_ARMOR.get(), new BlockPos(10, 7, 17));
+        var victim = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(16, 7, 10));
+        var zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(9, 7, 14));
+        var looseWreck = RemainsEntity.leave(machine, RemainsEntity.Kind.MIND_GATLING);
+        looseWreck.setPos(looseWreck.getX() + 3, looseWreck.getY(), looseWreck.getZ());
+        shooter.setTarget(machine);
+        zombie.setTarget(machine);
+        helper.assertTrue(shooter.canAttack(machine), "The active machine is a target");
+        machine.machineCore().setIntegrity(0, 0);
+        helper.assertTrue(!shooter.canAttack(machine) && !machine.canBeHitByProjectile(), "Vanilla AI and projectiles ignore the wreck");
+        android.machineCore().setIntegrity(0, 0);
+        armor.hurt(armor.damageSources().explosion(null, null), 1000);
+        helper.assertTrue(armor.isWrecked() && !shooter.canAttack(armor) && !shooter.canAttack(android),
+                "Destroyed androids and armor are also ignored");
+        boolean hit = Gunnery.fire(shooter, shooter.position().add(0, 0.65, 0), victim, 0, 2, 24, 1);
+        helper.assertTrue(hit && victim.getHealth() < victim.getMaxHealth(), "A shot can hit a target behind both kinds of wreck");
+        helper.runAfterDelay(12, () -> {
+            helper.assertTrue(shooter.getTarget() != machine, "The rifleman breaks off combat with its former target");
+            helper.assertTrue(zombie.getTarget() != machine, "A vanilla mob also drops its old wrecked target");
+            shooter.discard();
+            zombie.discard();
+            machine.discard();
+            android.discard();
+            armor.discard();
+            victim.discard();
+            looseWreck.discard();
+            helper.succeed();
+        });
+    }
 
     private static MindComputerBlockEntity node(GameTestHelper helper, BlockPos at) {
         ServerLevel level = helper.getLevel();
@@ -75,7 +140,8 @@ public class MachineMindGameTests {
         AABB box = new AABB(computer.getBlockPos()).inflate(48);
         level.removeBlock(computer.getBlockPos(), false);
         MindNodes.get(level.getServer()).forget(computer.nodeId());
-        level.getEntitiesOfClass(MindDroneEntity.class, box).forEach(MindDroneEntity::discard);
+        level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, box,
+                mob -> mob instanceof com.projectrebirth.machinemind.MindUnit unit && computer.nodeId().equals(unit.node())).forEach(net.minecraft.world.entity.Mob::discard);
         level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
         for (BlockPos pos : BlockPos.betweenClosed(computer.getBlockPos().offset(-11, -1, -11), computer.getBlockPos().offset(11, 7, 11))) {
             if (level.getBlockState(pos).is(MindBase.MIND_BLOCKS) || level.getBlockState(pos).is(MindRegistry.PART.get())
@@ -83,6 +149,436 @@ public class MachineMindGameTests {
                 level.removeBlock(pos, false);
             }
         }
+    }
+
+    @GameTest(template = SMALL, batch = "mind_rattler", timeoutTicks = 100)
+    public static void rattlerStrikesOutsidersAndIgnoresMindUnits(GameTestHelper helper) {
+        var rattler = helper.spawn(MindRegistry.RATTLER.get(), new BlockPos(4, 2, 4));
+        var ally = helper.spawnWithNoFreeWill(MindRegistry.DRONE.get(), new BlockPos(5, 2, 4));
+        var outsider = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(4, 2, 6));
+        float allyHealth = ally.getHealth();
+        float outsiderHealth = outsider.getHealth();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(outsider.getHealth() < outsiderHealth, "The Rattler strikes an outsider");
+            helper.assertTrue(ally.getHealth() == allyHealth, "The closer mind drone is unharmed");
+            rattler.discard();
+            ally.discard();
+            outsider.discard();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_archer", timeoutTicks = 160)
+    public static void theArcherHitsWithAnArrow(GameTestHelper helper) {
+        testRanged(helper, 0, 0);
+    }
+
+    @GameTest(template = WIDE, batch = "mind_crossbow", timeoutTicks = 160)
+    public static void theCrossbowHitsWithABolt(GameTestHelper helper) {
+        testRanged(helper, 1, 0);
+    }
+
+    @GameTest(template = WIDE, batch = "mind_rifleman", timeoutTicks = 160)
+    public static void theRiflemanHitsWithABullet(GameTestHelper helper) {
+        testRanged(helper, 2, 0);
+    }
+
+    @GameTest(template = WIDE, batch = "mind_automatic", timeoutTicks = 160)
+    public static void theAutomaticRiflemanHitsWithABurst(GameTestHelper helper) {
+        testRanged(helper, 3, 0);
+    }
+
+    @GameTest(template = WIDE, batch = "mind_gatling", timeoutTicks = 160)
+    public static void theGatlingSpinsUpBeforeFiring(GameTestHelper helper) {
+        testRanged(helper, 4, 26);
+    }
+
+    private static void testRanged(GameTestHelper helper, int type, int warmup) {
+        var robot = helper.spawn(MindRegistry.RANGED.get(type).entity().get(), new BlockPos(8, 7, 10));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(14, 7, 10));
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(50);
+        target.setHealth(50);
+        var health = target.getHealth();
+        // Old worlds saved these frames before their held items were synchronized.
+        if (type == 0 || type == 1) {
+            robot.setItemSlot(type == 0 ? net.minecraft.world.entity.EquipmentSlot.OFFHAND : net.minecraft.world.entity.EquipmentSlot.MAINHAND,
+                    net.minecraft.world.item.ItemStack.EMPTY);
+        }
+        robot.setTarget(target);
+        helper.runAfterDelay(warmup, () -> {
+            helper.assertTrue(warmup == 0 || (target.getLastDamageSource() == null || target.getLastDamageSource().getEntity() != robot), "Warmup before the first shot");
+            helper.succeedWhen(() -> {
+                helper.assertTrue(target.getHealth() < health && target.getLastDamageSource() != null && target.getLastDamageSource().getEntity() == robot,
+                        "The ranged unit hit its target: health " + target.getHealth() + ", source " + target.getLastDamageSource()
+                                + ", robot " + robot.position() + ", victim " + target.position() + ", target " + robot.getTarget() + ", alive " + robot.isAlive());
+                helper.assertTrue(type != 3 || target.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),
+                        "Incoming bursts suppress the target");
+                robot.discard();
+                target.discard();
+            });
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_rifle_retreat", timeoutTicks = 120)
+    public static void theRiflemanBackpedalsAndKeepsFiring(GameTestHelper helper) {
+        assertRangedMovement(helper, 2, 4, true);
+    }
+
+    @GameTest(template = WIDE, batch = "mind_gatling_advance", timeoutTicks = 120)
+    public static void theGatlingClosesTheGapWhileFiring(GameTestHelper helper) {
+        assertRangedMovement(helper, 4, 10, false);
+    }
+
+    private static void assertRangedMovement(GameTestHelper helper, int variant, int separation, boolean retreat) {
+        var robot = helper.spawn(MindRegistry.RANGED.get(variant).entity().get(), new BlockPos(8, 7, 10));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(8 + separation, 7, 10));
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+        target.setHealth(100);
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        var origin = robot.position();
+        var direction = target.position().subtract(origin).normalize();
+        robot.setTarget(target);
+        helper.succeedWhen(() -> {
+            double travelled = robot.position().subtract(origin).dot(direction);
+            helper.assertTrue(retreat ? travelled < -0.4 : travelled > 0.8, "Robot moves in the expected direction: " + travelled);
+            var damage = target.getLastDamageSource();
+            helper.assertTrue(damage != null && damage.getEntity() == robot, "The moving robot hit its target");
+            robot.discard();
+            target.discard();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_crab_flight", timeoutTicks = 180)
+    public static void theSiegeCrabCrossesABlockedCorridorAndLands(GameTestHelper helper) {
+        for (int x = 3; x <= 22; x++) {
+            for (int y = 7; y <= 15; y++) {
+                helper.setBlock(new BlockPos(x, y, 8), Blocks.BEDROCK);
+                helper.setBlock(new BlockPos(x, y, 14), Blocks.BEDROCK);
+            }
+        }
+        for (int z = 9; z <= 13; z++) {
+            for (int y = 7; y <= 15; y++) helper.setBlock(new BlockPos(3, y, z), Blocks.BEDROCK);
+            for (int y = 7; y <= 10; y++) helper.setBlock(new BlockPos(10, y, z), Blocks.BEDROCK);
+        }
+        var crab = helper.spawn(MindRegistry.SIEGE_CRAB.get(), new BlockPos(6, 7, 11));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(22, 7, 11));
+        target.setInvulnerable(true);
+        var origin = crab.position();
+        var forward = target.position().subtract(origin).normalize();
+        var flew = new java.util.concurrent.atomic.AtomicBoolean();
+        crab.setTarget(target);
+        helper.succeedWhen(() -> {
+            if (crab.isNoGravity()) flew.set(true);
+            helper.assertTrue(flew.get() && !crab.isNoGravity() && crab.onGround()
+                    && crab.position().subtract(origin).dot(forward) > 4, "The Crab crossed the obstacle and landed: " + crab.position());
+            crab.discard();
+            target.discard();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_crab_walk", timeoutTicks = 90)
+    public static void siegeCrabWalksOnOpenGroundAndItsFlanksAreOutsideTheHitbox(GameTestHelper helper) {
+        checkGroundApproach(helper, MindRegistry.SIEGE_CRAB.get(), 21);
+    }
+
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_walk", timeoutTicks = 90)
+    public static void calamityStaysGroundedWhenItsTargetIsFarAway(GameTestHelper helper) {
+        checkGroundApproach(helper, MindRegistry.CALAMITY.get(), 29);
+    }
+
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_hop", timeoutTicks = 220)
+    public static void calamityLandsAfterCrossingARealObstacle(GameTestHelper helper) {
+        for (int x = 0; x <= 23; x++) {
+            for (int y = 7; y <= 17; y++) {
+                helper.setBlock(new BlockPos(x, y, 2), Blocks.BEDROCK);
+                helper.setBlock(new BlockPos(x, y, 21), Blocks.BEDROCK);
+            }
+        }
+        for (int z = 3; z <= 20; z++) {
+            for (int y = 7; y <= 10; y++) helper.setBlock(new BlockPos(18, y, z), Blocks.BEDROCK);
+        }
+        var mech = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 11));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(34, 7, 11));
+        target.setNoGravity(true);
+        target.setInvulnerable(true);
+        mech.setTarget(target);
+        double startY = mech.getY();
+        var flew = new java.util.concurrent.atomic.AtomicBoolean();
+        helper.succeedWhen(() -> {
+            if (mech.isNoGravity()) flew.set(true);
+            helper.assertTrue(flew.get() && !mech.isNoGravity() && mech.onGround() && mech.getY() > startY + 2,
+                    "Calamity climbed the barricade and landed: " + mech.position());
+            mech.discard();
+            target.discard();
+        });
+    }
+
+    private static void checkGroundApproach(GameTestHelper helper,
+            EntityType<com.projectrebirth.machinemind.MindSiegeEntity> type, int targetX) {
+        boolean boss = type == MindRegistry.CALAMITY.get();
+        var mech = helper.spawn(type, new BlockPos(boss ? 9 : 3, 7, 11));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(targetX, 7, 11));
+        target.setInvulnerable(true);
+        var origin = mech.position();
+        if (!boss) {
+            var bounds = mech.getBoundingBox();
+            helper.assertTrue(bounds.getXsize() < 3.3 && bounds.getYsize() < 2.7, "The Crab's hitbox fits its chassis");
+            helper.assertTrue(bounds.clip(origin.add(2.6, 1, -4), origin.add(2.6, 1, 4)).isEmpty(),
+                    "A strike through empty space at the flank misses");
+        }
+        mech.setTarget(target);
+        for (int tick = 1; tick <= 75; tick++) {
+            helper.runAtTickTime(tick, () -> helper.assertFalse(mech.isNoGravity(), "Open ground does not trigger flight"));
+        }
+        helper.runAfterDelay(76, () -> {
+            if (!boss) helper.assertTrue(mech.position().distanceToSqr(origin) > 1, "The Crab walked toward the target");
+            mech.discard();
+            target.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_crab_flame", timeoutTicks = 80)
+    public static void theSiegeCrabSetsItsCloseTargetOnFire(GameTestHelper helper) {
+        var crab = helper.spawn(MindRegistry.SIEGE_CRAB.get(), new BlockPos(8, 7, 10));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(13, 7, 10));
+        crab.setTarget(target);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(target.isOnFire() && target.getHealth() < target.getMaxHealth(), "The flamethrower struck");
+            helper.assertBlockPresent(Blocks.FIRE, new BlockPos(13, 7, 10));
+            crab.discard();
+            target.discard();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_siege_demolition", timeoutTicks = 90)
+    public static void siegeOrdnanceCanDestroyBlocks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var crab = helper.spawnWithNoFreeWill(MindRegistry.SIEGE_CRAB.get(), new BlockPos(5, 7, 11));
+        BlockPos glass = new BlockPos(17, 7, 11);
+        helper.setBlock(glass, Blocks.GLASS);
+        var target = net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(glass));
+        level.addFreshEntity(new com.projectrebirth.hostile.MechRocketEntity(level, crab, crab.position().add(0, 4, 0),
+                target, 25, 4f, true, false));
+        helper.succeedWhen(() -> {
+            helper.assertBlockNotPresent(Blocks.GLASS, glass);
+            crab.discard();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_crab_mortar", timeoutTicks = 110)
+    public static void theSiegeCrabLaunchesOverABarricade(GameTestHelper helper) {
+        var crab = helper.spawn(MindRegistry.SIEGE_CRAB.get(), new BlockPos(5, 7, 10));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(17, 7, 10));
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+        target.setHealth(100);
+        for (int z = 8; z <= 12; z++) {
+            for (int y = 7; y <= 9; y++) helper.setBlock(new BlockPos(10, y, z), Blocks.STONE);
+        }
+        crab.setTarget(target);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(target.getHealth() < 100, "The mortar hit the target behind a wall");
+            helper.assertBlockPresent(Blocks.STONE, new BlockPos(10, 7, 10));
+            crab.discard();
+            target.discard();
+        });
+    }
+
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_turn", timeoutTicks = 40)
+    public static void calamityTurnsItsChassisAndAimsItsWeapons(GameTestHelper helper) {
+        var boss = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(21, 7, 12));
+        boss.setYRot(0);
+        boss.setTarget(target);
+        helper.runAfterDelay(4, () -> {
+            float earlyHeading = boss.getYRot();
+            helper.assertTrue(earlyHeading < 0 && earlyHeading >= -12, "The chassis starts turning without a snap");
+            helper.runAfterDelay(8, () -> {
+                float heading = boss.getYRot();
+                helper.assertTrue(heading < earlyHeading && heading >= earlyHeading - 24, "The chassis keeps turning at its ground speed");
+                var cannon = boss.displayedAim(com.projectrebirth.machinemind.MindSiegeEntity.Mount.CANNON, 1);
+                var pod = boss.displayedAim(com.projectrebirth.machinemind.MindSiegeEntity.Mount.POD_LEFT, 1);
+                helper.assertTrue(cannon.getY() < -10 && cannon.getX() < -5, "The cannon leads the chassis and lowers toward the target");
+                helper.assertTrue(pod.getX() > 5, "The rocket pod angles upward for its arc");
+                boss.discard();
+                target.discard();
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_beam", timeoutTicks = 125)
+    public static void calamitysMainCannonWarnsBeforeItsHit(GameTestHelper helper) {
+        var boss = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(21, 7, 12));
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(150);
+        target.setHealth(150);
+        boss.setTarget(target);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(target.getHealth() == 150, "The warning precedes damage");
+            helper.succeedWhen(() -> {
+                helper.assertTrue(target.getHealth() <= 120, "The main cannon hit on its marked line");
+                boss.discard();
+                target.discard();
+            });
+        });
+    }
+
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_secondary", timeoutTicks = 105)
+    public static void calamityFiresBothRocketPodsAndTheGatlings(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var boss = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(21, 7, 12));
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+        target.setHealth(200);
+        boss.setTarget(target);
+        helper.succeedWhen(() -> {
+            var rockets = level.getEntitiesOfClass(com.projectrebirth.hostile.MechRocketEntity.class,
+                    boss.getBoundingBox().inflate(32), projectile -> boss.getUUID().equals(projectile.owner()));
+            helper.assertTrue(rockets.size() >= 2, "Both rocket pods launched");
+            var damage = target.getLastDamageSource();
+            helper.assertTrue(damage != null && damage.is(com.projectrebirth.weapons.WeaponRegistry.BULLET)
+                    && damage.getEntity() == boss, "The gatlings hit");
+            rockets.forEach(com.projectrebirth.hostile.MechRocketEntity::discard);
+            boss.discard();
+            target.discard();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_strider", timeoutTicks = 120)
+    public static void theStriderFiresWhileFlanking(GameTestHelper helper) {
+        var type = MindRegistry.RANGED.get(5).entity().get();
+        var strider = helper.spawn(type, new BlockPos(8, 7, 11));
+        var victim = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(18, 7, 11));
+        victim.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(160);
+        victim.setHealth(160);
+        var origin = strider.position();
+        var towards = victim.position().subtract(origin).normalize();
+        strider.setTarget(victim);
+        helper.succeedWhen(() -> {
+            var hit = victim.getLastDamageSource();
+            helper.assertTrue(hit != null && hit.getEntity() == strider, "The Strider fired");
+            double offset = Math.abs(strider.position().subtract(origin).cross(towards).y);
+            helper.assertTrue(offset > 0.6, "The Strider moved across the line to the target");
+            strider.discard();
+            victim.discard();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_gatling_sword", timeoutTicks = 80)
+    public static void theGatlingUsesItsSwordAtCloseRange(GameTestHelper helper) {
+        var heavy = helper.spawn(MindRegistry.RANGED.get(4).entity().get(), new BlockPos(10, 7, 10));
+        var victim = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(12, 7, 10));
+        heavy.setTarget(victim);
+        helper.succeedWhen(() -> {
+            var hit = victim.getLastDamageSource();
+            helper.assertTrue(hit != null && hit.is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK)
+                    && hit.getEntity() == heavy, "The heavy uses its sword instead of a shot");
+            heavy.discard();
+            victim.discard();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_reaper_charge", timeoutTicks = 60)
+    public static void theReaperTurnsAndChargesFromAcrossTheRoom(GameTestHelper helper) {
+        var robot = helper.spawn(MindRegistry.REAPER.get(), new BlockPos(6, 7, 10));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(17, 7, 10));
+        robot.setYRot(90);
+        robot.yBodyRot = 90;
+        robot.yHeadRot = 90;
+        var origin = robot.position();
+        robot.setTarget(target);
+        helper.succeedWhen(() -> {
+            var hit = target.getLastDamageSource();
+            helper.assertTrue(hit != null && hit.getEntity() == robot, "The charge struck the target");
+            helper.assertTrue(robot.position().distanceTo(origin) > 8 && robot.tickCount < 28, "The Reaper closed the gap quickly");
+            helper.assertTrue(robot.getForward().dot(target.position().subtract(robot.position()).normalize()) > 0.5,
+                    "The Reaper turned to face the target");
+            robot.discard();
+            target.discard();
+        });
+    }
+
+    @GameTest(template = SMALL, batch = "mind_reaper", timeoutTicks = 100)
+    public static void theReaperSweepsEnemiesOnBothSides(GameTestHelper helper) {
+        var robot = helper.spawn(MindRegistry.REAPER.get(), new BlockPos(4, 2, 4));
+        var left = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 2, 4));
+        var right = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 2, 4));
+        var health = left.getHealth();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(left.getHealth() < health && right.getHealth() < health, "Both enemies were in the sweep");
+            robot.discard();
+            left.discard();
+            right.discard();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_raid", timeoutTicks = 300)
+    public static void raidersWaitForAnOccupiedBase(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var computer = node(helper, new BlockPos(4, 7, 11));
+        computer.setStage(level, 3);
+        var one = helper.spawn(MindRegistry.RATTLER.get(), new BlockPos(8, 7, 10));
+        var two = helper.spawn(MindRegistry.RATTLER.get(), new BlockPos(8, 7, 12));
+        one.setNode(computer.nodeId());
+        two.setNode(computer.nodeId());
+        one.setNoAi(true);
+        two.setNoAi(true);
+
+        String faction = "Mind Raid Test";
+        var server = level.getServer();
+        var owner = GuardTurretGameTests.player(helper, net.minecraft.world.level.GameType.SPECTATOR);
+        var base = helper.absolutePos(new BlockPos(20, 7, 11));
+        owner.moveTo(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        com.projectrebirth.factions.FactionService.adminDisband(server, faction);
+        helper.assertTrue(com.projectrebirth.factions.FactionService.create(owner, faction, net.minecraft.ChatFormatting.RED).success(),
+                "Created a target faction");
+        com.projectrebirth.factions.FactionService.addCore(owner, level, base);
+        owner.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+
+        helper.runAfterDelay(35, () -> {
+            helper.assertFalse(one.onRaid() || two.onRaid(), "The empty base never attracts the squad");
+            owner.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(one.onRaid() && two.onRaid(), "A squad leaves for the occupied base: stage " + computer.stage() + ", active " + computer.active()
+                        + ", player " + owner.position() + ", alive " + owner.isAlive() + ", creative " + owner.isCreative()
+                        + ", base " + base + ", units " + computer.units(level, MindRegistry.RATTLER.get()));
+                helper.assertTrue(com.projectrebirth.machinemind.MindRaids.warning(level, base) != 0, "The destination receives a warning");
+                helper.assertTrue(level.getBlockState(base).isAir(), "The raid leaves the target blocks alone");
+                com.projectrebirth.factions.FactionService.adminDisband(server, faction);
+                server.getPlayerList().remove(owner);
+                one.discard();
+                two.discard();
+                end(helper, computer);
+            });
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "mind_gate", timeoutTicks = 90)
+    public static void aRobotOnlyOpensItsNodesGate(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var computer = node(helper, new BlockPos(12, 7, 12));
+        computer.setStage(level, 2);
+        var gate = computer.plan(level).stream().filter(cell -> cell.state().is(MindRegistry.GATE.get())).findFirst().orElseThrow();
+        var state = gate.state();
+        level.setBlockAndUpdate(gate.pos(), state);
+        BlockPos out = gate.pos().relative(net.minecraft.core.Direction.NORTH);
+        var own = helper.spawn(MindRegistry.RATTLER.get(), helper.relativePos(out));
+        own.setNode(computer.nodeId());
+        own.setNoGravity(true);
+        own.moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5);
+        own.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)
+                .addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                        com.projectrebirth.ProjectRebirth.id("gate_test_still"), -1,
+                        net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        var extra = gate.pos().relative(net.minecraft.core.Direction.NORTH, 2);
+        level.setBlockAndUpdate(extra, state);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(level.getBlockState(gate.pos()).getValue(net.minecraft.world.level.block.FenceGateBlock.OPEN), "The node gate opens: robot " + own.blockPosition() + ", gate " + gate.pos()
+                            + ", node " + computer.getBlockPos() + ", robot alive " + own.isAlive());
+            helper.assertFalse(level.getBlockState(extra).getValue(net.minecraft.world.level.block.FenceGateBlock.OPEN), "The extra gate stays shut");
+            own.discard();
+            end(helper, computer);
+        });
     }
 
     @GameTest(template = SMALL)

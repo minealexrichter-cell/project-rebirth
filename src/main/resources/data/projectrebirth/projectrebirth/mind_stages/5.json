@@ -8,6 +8,13 @@
       "seconds": 40,
       "cost": 8,
       "module": "projectrebirth:mind_factory_line"
+    },
+    {
+      "entity": "projectrebirth:mind_calamity",
+      "cap": 1,
+      "seconds": 340,
+      "cost": 240,
+      "module": "projectrebirth:mind_hangar"
     }
   ]
 }

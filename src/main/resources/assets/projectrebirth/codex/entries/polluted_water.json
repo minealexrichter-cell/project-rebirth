@@ -1,7 +1,7 @@
 {
   "icon": "projectrebirth:polluted_water_bottle",
-  "x": -1,
-  "y": -3,
+  "x": 2,
+  "y": 4,
   "parents": [
     "contaminated_zones"
   ],
@@ -11,17 +11,21 @@
       "text": "codex.projectrebirth.polluted_water.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.polluted_water.p2"
+    },
+    {
       "type": "block",
       "value": "projectrebirth:water_purifier",
-      "text": "codex.projectrebirth.polluted_water.p2"
+      "text": "codex.projectrebirth.polluted_water.p3"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:water_purifier"
     },
     {
-      "type": "note",
-      "text": "codex.projectrebirth.polluted_water.p4"
+      "type": "text",
+      "text": "codex.projectrebirth.polluted_water.p5"
     }
   ]
 }

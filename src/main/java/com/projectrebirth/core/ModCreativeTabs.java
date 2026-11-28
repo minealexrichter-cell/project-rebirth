@@ -112,6 +112,7 @@ public final class ModCreativeTabs {
 
     private static void resources(Consumer<ItemLike> out) {
         out.accept(CodexRegistry.REBIRTH_CODEX.get());
+        CodexRegistry.addArchiveItems(out);
         for (Metal metal : Metal.values()) {
             out.accept(TechItems.ORES.get(metal).get());
             out.accept(TechItems.DEEPSLATE_ORES.get(metal).get());
@@ -295,6 +296,11 @@ public final class ModCreativeTabs {
         out.accept(com.projectrebirth.machinemind.MindRegistry.FENCE_ITEM.get());
         out.accept(com.projectrebirth.machinemind.MindRegistry.GATE_ITEM.get());
         out.accept(com.projectrebirth.machinemind.MindRegistry.DRONE_SPAWN_EGG.get());
+        out.accept(com.projectrebirth.machinemind.MindRegistry.RATTLER_SPAWN_EGG.get());
+        out.accept(com.projectrebirth.machinemind.MindRegistry.REAPER_SPAWN_EGG.get());
+        out.accept(com.projectrebirth.machinemind.MindRegistry.CRAB_EGG.get());
+        out.accept(com.projectrebirth.machinemind.MindRegistry.CALAMITY_EGG.get());
+        com.projectrebirth.machinemind.MindRegistry.RANGED.forEach(robot -> out.accept(robot.egg().get()));
         out.accept(HostileRegistry.CRAWLER_SPAWN_EGG.get());
         out.accept(HostileRegistry.SCREAMER_SPAWN_EGG.get());
         out.accept(HostileRegistry.RAT_SPAWN_EGG.get());
@@ -302,6 +308,7 @@ public final class ModCreativeTabs {
         out.accept(HostileRegistry.DROWNER_SPAWN_EGG.get());
         out.accept(HostileRegistry.GLOWING_GHOUL_SPAWN_EGG.get());
         out.accept(HostileRegistry.BRUTE_SPAWN_EGG.get());
+        out.accept(HostileRegistry.BEHEMOTH_SPAWN_EGG.get());
         out.accept(HostileRegistry.MUTATED_COW_SPAWN_EGG.get());
         out.accept(HostileRegistry.MUTATED_PIG_SPAWN_EGG.get());
         out.accept(HostileRegistry.MUTATED_CHICKEN_SPAWN_EGG.get());

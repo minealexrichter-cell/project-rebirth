@@ -1,15 +1,19 @@
 {
   "icon": "projectrebirth:respirator",
-  "x": -1,
-  "y": 1,
+  "x": 1,
+  "y": 4,
   "parents": [
     "hostile_world"
   ],
   "pages": [
     {
+      "type": "text",
+      "text": "codex.projectrebirth.protection.p1"
+    },
+    {
       "type": "item",
       "value": "projectrebirth:respirator",
-      "text": "codex.projectrebirth.protection.p1"
+      "text": "codex.projectrebirth.protection.p2"
     },
     {
       "type": "recipe",
@@ -18,10 +22,6 @@
     {
       "type": "recipe",
       "value": "projectrebirth:filter",
-      "text": "codex.projectrebirth.protection.p3"
-    },
-    {
-      "type": "text",
       "text": "codex.projectrebirth.protection.p4"
     },
     {
@@ -39,6 +39,10 @@
     {
       "type": "recipe",
       "value": "projectrebirth:heavy_suit"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.protection.p9"
     }
   ]
 }

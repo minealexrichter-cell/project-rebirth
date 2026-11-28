@@ -1,0 +1,11 @@
+{
+  "icon": "projectrebirth:archive_last_transmission",
+  "x": 0,
+  "y": 3,
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.archive_last_transmission.p1"
+    }
+  ]
+}

@@ -8,6 +8,27 @@
       "seconds": 60,
       "cost": 8,
       "module": "projectrebirth:mind_factory_line"
+    },
+    {
+      "entity": "projectrebirth:mind_rattler",
+      "cap": 4,
+      "seconds": 50,
+      "cost": 12,
+      "module": "projectrebirth:mind_factory_line"
+    },
+    {
+      "entity": "projectrebirth:mind_archer",
+      "cap": 2,
+      "seconds": 75,
+      "cost": 16,
+      "module": "projectrebirth:mind_factory_line"
+    },
+    {
+      "entity": "projectrebirth:mind_crossbow",
+      "cap": 2,
+      "seconds": 85,
+      "cost": 18,
+      "module": "projectrebirth:mind_factory_line"
     }
   ]
 }

@@ -30,6 +30,7 @@ public class MechRocketEntity extends Entity implements software.bernie.geckolib
     /** 1.7.0: a rocket of a player's turret has its own blast (power above 0); the mech's takes the mech's config. */
     private float power = -1.0f;
     private boolean breaks;
+    private boolean ignites;
 
     public MechRocketEntity(EntityType<? extends MechRocketEntity> type, Level level) {
         super(type, level);
@@ -50,6 +51,11 @@ public class MechRocketEntity extends Entity implements software.bernie.geckolib
         this(level, owner, start, end, flight);
         this.power = power;
         this.breaks = breaks;
+    }
+
+    public MechRocketEntity(Level level, LivingEntity owner, Vec3 start, Vec3 end, int flight, float power, boolean breaks, boolean ignites) {
+        this(level, owner, start, end, flight, power, breaks);
+        this.ignites = ignites;
     }
 
     @Override
@@ -99,7 +105,8 @@ public class MechRocketEntity extends Entity implements software.bernie.geckolib
                 return;
             }
             Entity hit = level().getEntities(this, getBoundingBox().expandTowards(motion).inflate(0.3),
-                    e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && (power > 0.0f ? mayHit(e) : !Gunnery.isMechanism(e)))
+                    e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && !RemainsEntity.isWreck(e)
+                            && (power > 0.0f ? mayHit(e) : !Gunnery.isMechanism(e)))
                     .stream().findFirst().orElse(null);
             if (hit != null) {
                 burst(hit.position());
@@ -117,6 +124,9 @@ public class MechRocketEntity extends Entity implements software.bernie.geckolib
     /** A rocket of a player's machine bursts on the way only on what that machine may attack. */
     private boolean mayHit(Entity e) {
         Entity shooter = owner != null && level() instanceof net.minecraft.server.level.ServerLevel server ? server.getEntity(owner) : null;
+        if (shooter instanceof com.projectrebirth.machinemind.MindUnit) {
+            return e != shooter && !(e instanceof com.projectrebirth.machinemind.MindUnit);
+        }
         return shooter instanceof com.projectrebirth.garrison.GarrisonMachine machine && com.projectrebirth.garrison.TargetRules.mayAttack(machine, e);
     }
 
@@ -126,7 +136,7 @@ public class MechRocketEntity extends Entity implements software.bernie.geckolib
         boolean own = this.power > 0.0f;
         boolean breaks = own ? this.breaks : RebirthConfig.SERVER_SPEC.isLoaded() && RebirthConfig.MECH_ROCKETS_BREAK.get();
         float power = own ? this.power : RebirthConfig.SERVER_SPEC.isLoaded() ? RebirthConfig.MECH_ROCKET_POWER.get().floatValue() : 2.0f;
-        level().explode(source, at.x, at.y, at.z, power, breaks ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE);
+        level().explode(source, at.x, at.y, at.z, power, ignites, breaks ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE);
     }
 
     @Override

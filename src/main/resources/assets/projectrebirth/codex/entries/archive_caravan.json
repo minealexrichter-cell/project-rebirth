@@ -1,0 +1,11 @@
+{
+  "icon": "projectrebirth:archive_caravan",
+  "x": 0,
+  "y": 2,
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.archive_caravan.p1"
+    }
+  ]
+}

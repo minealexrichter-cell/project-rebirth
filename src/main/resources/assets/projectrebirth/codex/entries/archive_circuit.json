@@ -1,0 +1,11 @@
+{
+  "icon": "projectrebirth:archive_circuit",
+  "x": 2,
+  "y": 0,
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.archive_circuit.p1"
+    }
+  ]
+}

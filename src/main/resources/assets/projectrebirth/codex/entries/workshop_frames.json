@@ -1,0 +1,29 @@
+{
+  "icon": "projectrebirth:energy_port",
+  "x": -2,
+  "y": -1,
+  "parents": [
+    "multiblocks"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.workshop_frames.p1"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:welding_manipulator",
+      "text": "codex.projectrebirth.workshop_frames.p2"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:gripper_manipulator",
+      "text": "codex.projectrebirth.workshop_frames.p3"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:screwdriver_manipulator",
+      "text": "codex.projectrebirth.workshop_frames.p4"
+    }
+  ]
+}

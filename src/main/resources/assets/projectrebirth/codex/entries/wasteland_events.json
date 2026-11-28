@@ -1,0 +1,22 @@
+{
+  "icon": "minecraft:bell",
+  "x": -3,
+  "y": 6,
+  "parents": [
+    "wasteland_stages"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.wasteland_events.p1"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.wasteland_events.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.wasteland_events.p3"
+    }
+  ]
+}

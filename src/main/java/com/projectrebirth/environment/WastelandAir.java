@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 1.9.0, block B: the air of the Wasteland. Outside a sealed room a human gathers toxins everywhere, on top of the ordinary
  * background and of catastrophes: by the biome (the field {@code wasteland} of its environment profile), the stage of the
- * Wasteland and the preset; less under a roof, much less underground, more in the open at night (the toxic fog by the ground).
+ * Wasteland and the preset; less under a roof, much less underground, more in the open at night.
  * While a person breathes this air the body does not clear its toxins and dose by itself ([wasteland.air] exposedClearance).
  * Deep underground the rock gives off radiation. Protective gear keeps part of it off: the head piece while its filter lasts
  * (and the filter is used up by this air), the rest of a suit through the skin.

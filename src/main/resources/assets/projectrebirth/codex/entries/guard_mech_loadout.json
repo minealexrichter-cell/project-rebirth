@@ -1,0 +1,26 @@
+{
+  "icon": "projectrebirth:guard_mech",
+  "x": 14,
+  "y": 1,
+  "parents": [
+    "guard_mech"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.guard_mech_loadout.p1"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:mech_armor_hull"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.guard_mech_loadout.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.guard_mech_loadout.p4"
+    }
+  ]
+}

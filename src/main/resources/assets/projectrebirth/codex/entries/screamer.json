@@ -11,17 +11,21 @@
       "text": "codex.projectrebirth.screamer.p1"
     },
     {
-      "type": "entity",
-      "value": "projectrebirth:screamer",
+      "type": "note",
       "text": "codex.projectrebirth.screamer.p2"
     },
     {
-      "type": "note",
+      "type": "entity",
+      "value": "projectrebirth:screamer",
       "text": "codex.projectrebirth.screamer.p3"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.screamer.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.screamer.p5"
     }
   ]
 }

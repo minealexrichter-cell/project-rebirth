@@ -14,6 +14,10 @@
     {
       "type": "note",
       "text": "codex.projectrebirth.machines_environment.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.machines_environment.p3"
     }
   ]
 }

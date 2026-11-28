@@ -5,14 +5,12 @@ import com.projectrebirth.ProjectRebirth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -60,8 +58,7 @@ public final class MindRegistry {
     public static final DeferredBlock<Block> FLOODLIGHT = BLOCKS.registerSimpleBlock("mind_floodlight", metal(2.5f, 15));
     public static final DeferredBlock<GeneratorBlock> GENERATOR = BLOCKS.registerBlock("mind_generator", GeneratorBlock::new, metal(4.0f, 9));
     public static final DeferredBlock<IronBarsBlock> FENCE = BLOCKS.registerBlock("mind_fence", IronBarsBlock::new, metal(4.0f, 0).noOcclusion());
-    public static final DeferredBlock<FenceGateBlock> GATE = BLOCKS.registerBlock("mind_gate",
-            p -> new FenceGateBlock(java.util.Optional.empty(), p, java.util.Optional.of(SoundEvents.IRON_DOOR_OPEN), java.util.Optional.of(SoundEvents.IRON_DOOR_CLOSE)),
+    public static final DeferredBlock<MindGateBlock> GATE = BLOCKS.registerBlock("mind_gate", MindGateBlock::new,
             metal(4.0f, 0).noOcclusion().forceSolidOn());
 
     public static final DeferredItem<BlockItem> COMPUTER_ITEM = ITEMS.registerSimpleBlockItem(COMPUTER);
@@ -88,6 +85,50 @@ public final class MindRegistry {
                     .clientTrackingRange(10).build("mind_drone"));
     public static final DeferredItem<Item> DRONE_SPAWN_EGG = ITEMS.register("mind_drone_spawn_egg",
             () -> new DeferredSpawnEggItem(DRONE, 0x23262B, 0xFF2A1F, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MindRattlerEntity>> RATTLER = ENTITY_TYPES.register("mind_rattler",
+            () -> EntityType.Builder.<MindRattlerEntity>of(MindRattlerEntity::new, MobCategory.MONSTER).sized(0.65f, 1.94f)
+                    .clientTrackingRange(10).build("mind_rattler"));
+    public static final DeferredItem<Item> RATTLER_SPAWN_EGG = ITEMS.register("mind_rattler_spawn_egg",
+            () -> new DeferredSpawnEggItem(RATTLER, 0x23262B, 0xFF2A1F, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MindReaperEntity>> REAPER = ENTITY_TYPES.register("mind_reaper",
+            () -> EntityType.Builder.<MindReaperEntity>of(MindReaperEntity::new, MobCategory.MONSTER)
+                    .sized(1.05f, 2.34f).clientTrackingRange(10).build("mind_reaper"));
+    public static final DeferredItem<Item> REAPER_SPAWN_EGG = ITEMS.register("mind_reaper_spawn_egg",
+            () -> new DeferredSpawnEggItem(REAPER, 0x23262B, 0xFF2A1F, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MindSiegeEntity>> SIEGE_CRAB = siege("mind_siege_crab", false, 3.2f, 2.65f);
+    public static final DeferredHolder<EntityType<?>, EntityType<MindSiegeEntity>> CALAMITY = siege("mind_calamity", true, 15.0f, 10.0f);
+    public static final DeferredItem<Item> CRAB_EGG = ITEMS.register("mind_siege_crab_spawn_egg",
+            () -> new DeferredSpawnEggItem(SIEGE_CRAB, 0x201b24, 0xd42c37, new Item.Properties()));
+    public static final DeferredItem<Item> CALAMITY_EGG = ITEMS.register("mind_calamity_spawn_egg",
+            () -> new DeferredSpawnEggItem(CALAMITY, 0x211820, 0xff352b, new Item.Properties()));
+
+    private static DeferredHolder<EntityType<?>, EntityType<MindSiegeEntity>> siege(String id, boolean boss, float width, float height) {
+        return ENTITY_TYPES.register(id, () -> EntityType.Builder.<MindSiegeEntity>of(
+                (type, level) -> new MindSiegeEntity(type, level, boss), MobCategory.MONSTER)
+                .sized(width, height).clientTrackingRange(12).fireImmune().build(id));
+    }
+
+    public record RangedRegistration(DeferredHolder<EntityType<?>, EntityType<MindRangedEntity>> entity, DeferredItem<Item> egg) {}
+
+    public static final java.util.List<RangedRegistration> RANGED = java.util.Arrays.stream(MindRangedKind.values()).map(kind -> {
+        var entity = ENTITY_TYPES.register(kind.id(), () -> EntityType.Builder.<MindRangedEntity>of(
+                (type, level) -> new MindRangedEntity(type, level, kind), MobCategory.MONSTER)
+                .sized(switch (kind) {
+                    case GATLING -> 1.20f;
+                    case STRIDER -> 1.62f;
+                    default -> 0.65f;
+                }, switch (kind) {
+                    case GATLING -> 2.20f;
+                    case STRIDER -> 2.48f;
+                    default -> 1.94f;
+                }).clientTrackingRange(10).build(kind.id()));
+        var egg = ITEMS.<Item>register(kind.id() + "_spawn_egg",
+                () -> new DeferredSpawnEggItem(entity, 0x23262B, 0xFF2A1F, new Item.Properties()));
+        return new RangedRegistration(entity, egg);
+    }).toList();
 
     private MindRegistry() {
     }
@@ -124,6 +165,11 @@ public final class MindRegistry {
 
     private static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(DRONE.get(), MindDroneEntity.createAttributes().build());
+        event.put(RATTLER.get(), MindRattlerEntity.createAttributes().build());
+        event.put(SIEGE_CRAB.get(), MindRattlerEntity.createAttributes().build());
+        event.put(CALAMITY.get(), MindRattlerEntity.createAttributes().build());
+        event.put(REAPER.get(), MindRattlerEntity.createAttributes().build());
+        RANGED.forEach(robot -> event.put(robot.entity().get(), MindRattlerEntity.createAttributes().build()));
     }
 
     private static void registerData(DataPackRegistryEvent.NewRegistry event) {

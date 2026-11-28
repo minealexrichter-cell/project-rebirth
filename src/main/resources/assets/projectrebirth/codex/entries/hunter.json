@@ -11,17 +11,21 @@
       "text": "codex.projectrebirth.hunter.p1"
     },
     {
-      "type": "entity",
-      "value": "projectrebirth:hunter",
+      "type": "note",
       "text": "codex.projectrebirth.hunter.p2"
     },
     {
-      "type": "note",
+      "type": "entity",
+      "value": "projectrebirth:hunter",
       "text": "codex.projectrebirth.hunter.p3"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.hunter.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.hunter.p5"
     }
   ]
 }

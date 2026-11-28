@@ -79,6 +79,8 @@ public class ShelterPanelScreen extends UiMachineScreen<ShelterPanelMenu> {
         }
         // rooms
         UiPanels.label(graphics, tr("label.rooms"), x + 8, y + 62, 200);
+        text(graphics, Component.translatable("wasteland.projectrebirth.noise", menu.get(ShelterControlPanelBlockEntity.DATA_NOISE)),
+                x + 119, y + 62, 98, UiColors.TEXT_SECONDARY);
         int rooms = menu.get(ShelterControlPanelBlockEntity.DATA_ROOMS);
         int listY = y + 73;
         UiPanels.screen(graphics, x + 7, listY, W - 14, 4 * CARD_H + 4);

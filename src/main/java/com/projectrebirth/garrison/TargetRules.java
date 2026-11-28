@@ -9,6 +9,7 @@ import com.projectrebirth.config.RebirthConfig;
 import com.projectrebirth.factions.Faction;
 import com.projectrebirth.factions.FactionData;
 import com.projectrebirth.factions.FactionService;
+import com.projectrebirth.hostile.RemainsEntity;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
@@ -40,7 +41,7 @@ public final class TargetRules {
     public static boolean mayAttack(GarrisonMachine machine, @Nullable Entity target) {
         Entity self = machine.asEntity();
         MinecraftServer server = self.getServer();
-        if (server == null || target == null || target == self || !target.isAlive() || !(target instanceof LivingEntity)) {
+        if (server == null || !(target instanceof LivingEntity) || target == self || !target.isAlive() || RemainsEntity.isWreck(target)) {
             return false;
         }
         if (target instanceof Player player && (player.isCreative() || player.isSpectator())) {

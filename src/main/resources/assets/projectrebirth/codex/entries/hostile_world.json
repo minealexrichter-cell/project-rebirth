@@ -1,23 +1,27 @@
 {
   "icon": "minecraft:dead_bush",
-  "x": -3,
-  "y": 0,
+  "x": -2,
+  "y": 4,
   "pages": [
     {
       "type": "text",
       "text": "codex.projectrebirth.hostile_world.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.hostile_world.p2"
     },
     {
-      "type": "note",
+      "type": "text",
       "text": "codex.projectrebirth.hostile_world.p3"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.hostile_world.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.hostile_world.p5"
     }
   ]
 }

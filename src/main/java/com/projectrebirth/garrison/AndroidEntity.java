@@ -241,6 +241,16 @@ public class AndroidEntity extends ArtificialBodyEntity implements GarrisonMachi
         return MachineCore.State.byId(entityData.get(STATE));
     }
 
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return shownState() != MachineCore.State.WRECK && super.canBeSeenAsEnemy();
+    }
+
+    @Override
+    public boolean canBeHitByProjectile() {
+        return shownState() != MachineCore.State.WRECK && super.canBeHitByProjectile();
+    }
+
     public Optional<UUID> shownOwner() {
         return entityData.get(OWNER);
     }
@@ -505,6 +515,9 @@ public class AndroidEntity extends ArtificialBodyEntity implements GarrisonMachi
     public void remove(RemovalReason reason) {
         if (reason.shouldDestroy() && level() instanceof ServerLevel server) {
             MachineRegistry.get(server.getServer()).remove(getUUID());
+            WorkSites sites = WorkSites.get(server.getServer());
+            sites.finishMine(getUUID());
+            sites.set(getUUID(), null);
             if (!packing) {
                 ConsoleLink.lost(this, core());
             }

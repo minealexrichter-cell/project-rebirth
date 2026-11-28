@@ -11,27 +11,31 @@
       "text": "codex.projectrebirth.mutated_animals.p1"
     },
     {
-      "type": "entity",
-      "value": "projectrebirth:mutated_cow",
+      "type": "note",
       "text": "codex.projectrebirth.mutated_animals.p2"
     },
     {
       "type": "entity",
-      "value": "projectrebirth:mutated_pig",
+      "value": "projectrebirth:mutated_cow",
       "text": "codex.projectrebirth.mutated_animals.p3"
     },
     {
       "type": "entity",
-      "value": "projectrebirth:mutated_chicken",
+      "value": "projectrebirth:mutated_pig",
       "text": "codex.projectrebirth.mutated_animals.p4"
     },
     {
-      "type": "note",
+      "type": "entity",
+      "value": "projectrebirth:mutated_chicken",
       "text": "codex.projectrebirth.mutated_animals.p5"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.mutated_animals.p6"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mutated_animals.p7"
     }
   ]
 }

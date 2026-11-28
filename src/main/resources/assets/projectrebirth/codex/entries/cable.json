@@ -7,18 +7,22 @@
   ],
   "pages": [
     {
-      "type": "item",
-      "value": "projectrebirth:cable",
+      "type": "text",
       "text": "codex.projectrebirth.cable.p1"
     },
     {
-      "type": "recipe",
+      "type": "item",
       "value": "projectrebirth:cable",
       "text": "codex.projectrebirth.cable.p2"
     },
     {
-      "type": "text",
+      "type": "recipe",
+      "value": "projectrebirth:cable",
       "text": "codex.projectrebirth.cable.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.cable.p4"
     }
   ]
 }

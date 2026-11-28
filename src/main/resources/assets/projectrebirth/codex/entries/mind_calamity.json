@@ -1,0 +1,23 @@
+{
+  "icon": "projectrebirth:mind_calamity_spawn_egg",
+  "x": 11,
+  "y": 5,
+  "parents": [
+    "mind_strider"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_calamity.p1"
+    },
+    {
+      "type": "entity",
+      "value": "projectrebirth:mind_calamity",
+      "text": "codex.projectrebirth.mind_calamity.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.fact.mind_calamity"
+    }
+  ]
+}

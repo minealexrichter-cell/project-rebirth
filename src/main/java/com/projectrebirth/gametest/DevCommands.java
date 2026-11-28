@@ -128,6 +128,24 @@ public final class DevCommands {
         root.then(Commands.literal("use")
                 .then(Commands.argument("pos", BlockPosArgument.blockPos())
                         .executes(DevCommands::use)));
+        root.then(Commands.literal("route_test")
+                .then(Commands.literal("build").then(Commands.argument("origin", BlockPosArgument.blockPos())
+                        .executes(ctx -> AndroidRouteCourse.build(player(ctx), BlockPosArgument.getLoadedBlockPos(ctx, "origin")))))
+                .then(Commands.literal("status").then(Commands.argument("origin", BlockPosArgument.blockPos())
+                        .executes(ctx -> AndroidRouteCourse.status(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "origin"))))));
+        root.then(Commands.literal("mine_sites").executes(ctx -> {
+            var source = ctx.getSource();
+            var sites = com.projectrebirth.garrison.WorkSites.get(source.getServer()).all();
+            sites.forEach((id, site) -> {
+                if (site.kind().equals("mine") && site.dimension().equals(source.getLevel().dimension())) {
+                    var entity = source.getLevel().getEntity(id);
+                    String worker = entity == null ? "unloaded" : entity.blockPosition().toShortString();
+                    source.sendSuccess(() -> Component.literal("Mine " + site.pos().toShortString() + ", width " + site.size()
+                            + ", layers " + site.progress() + ", worker " + worker), false);
+                }
+            });
+            return sites.size();
+        }));
         event.getDispatcher().register(root);
     }
 

@@ -121,6 +121,11 @@ public class MindDroneEntity extends PathfinderMob implements Enemy, GeoEntity, 
     }
 
     @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return !(source.getEntity() instanceof MindUnit) && super.hurt(source, amount);
+    }
+
+    @Override
     public void shutDown() {
         if (isAlive() && level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.3, getZ(), 8, 0.2, 0.2, 0.2, 0.02);
@@ -378,6 +383,11 @@ public class MindDroneEntity extends PathfinderMob implements Enemy, GeoEntity, 
             brain.noteDamage(server);
         }
         super.die(source);
+        if (!level().isClientSide && !isRemoved()) {
+            com.projectrebirth.hostile.RemainsEntity.leave(this, com.projectrebirth.hostile.RemainsEntity.Kind.MIND_DRONE);
+            dropExperience(source.getEntity());
+            discard();
+        }
     }
 
     // ------------------------------------------------------------------ the rest

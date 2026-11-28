@@ -8,12 +8,12 @@
   ],
   "pages": [
     {
-      "type": "entity",
-      "value": "projectrebirth:small_robot",
+      "type": "text",
       "text": "codex.projectrebirth.small_robot.p1"
     },
     {
-      "type": "text",
+      "type": "entity",
+      "value": "projectrebirth:small_robot",
       "text": "codex.projectrebirth.small_robot.p2"
     },
     {
@@ -27,6 +27,10 @@
     {
       "type": "text",
       "text": "codex.projectrebirth.small_robot.p5"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.small_robot.p6"
     }
   ]
 }

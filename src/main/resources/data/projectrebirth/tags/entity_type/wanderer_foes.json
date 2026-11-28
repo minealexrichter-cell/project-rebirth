@@ -1,6 +1,16 @@
 {
   "replace": false,
   "values": [
-    "projectrebirth:mind_drone"
+    "projectrebirth:mind_drone",
+    "projectrebirth:mind_rattler",
+    "projectrebirth:mind_archer",
+    "projectrebirth:mind_crossbow",
+    "projectrebirth:mind_rifleman",
+    "projectrebirth:mind_automatic",
+    "projectrebirth:mind_gatling",
+    "projectrebirth:mind_reaper",
+    "projectrebirth:mind_strider",
+    "projectrebirth:mind_siege_crab",
+    "projectrebirth:mind_calamity"
   ]
 }

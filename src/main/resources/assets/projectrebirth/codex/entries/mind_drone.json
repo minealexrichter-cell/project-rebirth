@@ -1,0 +1,19 @@
+{
+  "icon": "projectrebirth:mind_drone_spawn_egg",
+  "x": 5,
+  "y": 5,
+  "parents": [
+    "mind_stages"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_drone.p1"
+    },
+    {
+      "type": "entity",
+      "value": "projectrebirth:mind_drone",
+      "text": "codex.projectrebirth.mind_drone.p2"
+    }
+  ]
+}

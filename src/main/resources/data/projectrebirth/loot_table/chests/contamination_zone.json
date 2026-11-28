@@ -213,6 +213,28 @@
           ]
         }
       ]
+    },
+    {
+      "name": "projectrebirth_archive",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_ghoul",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_letter",
+          "weight": 4
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.62
+        }
+      ]
     }
   ]
 }

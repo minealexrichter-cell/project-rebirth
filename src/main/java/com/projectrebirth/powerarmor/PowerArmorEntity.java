@@ -324,6 +324,16 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
         return entityData.get(STATE) == STATE_WRECKED;
     }
 
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return !isWrecked() && super.canBeSeenAsEnemy();
+    }
+
+    @Override
+    public boolean canBeHitByProjectile() {
+        return !isWrecked() && super.canBeHitByProjectile();
+    }
+
     // ---------------------------------------------------------------- the opening shell (1.5.2)
 
     public byte shellState() {

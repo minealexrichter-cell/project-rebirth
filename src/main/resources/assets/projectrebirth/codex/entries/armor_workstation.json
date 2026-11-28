@@ -7,19 +7,23 @@
   ],
   "pages": [
     {
-      "type": "block",
-      "value": "projectrebirth:armor_workstation",
+      "type": "text",
       "text": "codex.projectrebirth.armor_workstation.p1"
     },
     {
-      "type": "recipe",
+      "type": "block",
       "value": "projectrebirth:armor_workstation",
       "text": "codex.projectrebirth.armor_workstation.p2"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:armor_plate",
+      "value": "projectrebirth:armor_workstation",
       "text": "codex.projectrebirth.armor_workstation.p3"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:armor_plate",
+      "text": "codex.projectrebirth.armor_workstation.p4"
     }
   ]
 }

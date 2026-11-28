@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 
 import com.projectrebirth.ProjectRebirth;
 import com.projectrebirth.codex.CodexBook;
+import com.projectrebirth.codex.CodexArchive;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -57,13 +58,14 @@ public class CodexScreen extends Screen {
     private static int spread;
     private static final Map<String, int[]> PAN = new HashMap<>();
 
-    private final List<CodexBook.Category> categories = CodexBook.categories();
+    private static int archiveMask;
+    private final List<CodexBook.Category> categories;
     private int left;
     private int top;
     private int bookWidth;
     private int bookHeight;
     private boolean dragging;
-    private List<CodexPages.Layout> layout = List.of();
+    private List<CodexPages.Sheet> layout = List.of();
     @Nullable
     private ItemStack hoveredStack;
     @Nullable
@@ -80,6 +82,7 @@ public class CodexScreen extends Screen {
     private CodexScreen(@Nullable net.minecraft.client.gui.screens.Screen parent) {
         super(Component.translatable("item.projectrebirth.rebirth_codex"));
         this.parent = parent;
+        categories = CodexBook.categoriesForArchive(archiveMask);
         if (category == null || categories.stream().noneMatch(c -> c.id().equals(category))) {
             category = categories.isEmpty() ? "" : categories.get(0).id();
         }
@@ -93,7 +96,7 @@ public class CodexScreen extends Screen {
         top = (height - bookHeight) / 2 + 3;
         if (openEntry != null) {
             CodexBook.Entry entry = CodexBook.entries().get(openEntry);
-            if (entry == null) {
+            if (entry == null || !CodexArchive.visible(entry.id(), archiveMask)) {
                 openEntry = null;
             } else {
                 layout = CodexPages.layout(font, entry, pageWidth(), pageHeight());
@@ -109,13 +112,38 @@ public class CodexScreen extends Screen {
     public static CodexScreen openFrom(net.minecraft.client.gui.screens.Screen parent, String entryId) {
         CodexScreen screen = new CodexScreen(parent);
         CodexBook.Entry entry = CodexBook.entries().get(entryId);
-        if (entry != null) {
+        if (entry != null && CodexArchive.visible(entry.id(), archiveMask)) {
             category = entry.category();
             openEntry = entry.id();
             spread = 0;
             CodexReadState.markRead(entry.id());
         }
         return screen;
+    }
+
+    public static void setArchiveMask(int mask) {
+        if (archiveMask != mask) PAN.remove("archive");
+        archiveMask = mask;
+    }
+
+    /** Development UI check uses the exact wrapping and packing of a visible spread. */
+    public List<String> auditBook() {
+        List<String> errors = new ArrayList<>();
+        for (var entry : CodexBook.entries().values()) {
+            var pages = CodexPages.layout(font, entry, pageWidth(), pageHeight());
+            if (pages.size() > 4) errors.add(entry.id() + ": " + pages.size() + " pages");
+            for (int i = 0; i < pages.size(); i++) {
+                var sheet = pages.get(i);
+                int height = sheet.blocks().stream().mapToInt(CodexPages.Layout::drawnHeight).sum() + 3 * (sheet.blocks().size() - 1);
+                int width = (int) (pageWidth() / sheet.zoom());
+                if (height * sheet.zoom() > pageHeight() + 0.1f
+                        || sheet.blocks().stream().anyMatch(block -> block.lines().stream().anyMatch(line -> font.width(line) > width)
+                        || block.trailingNote().stream().anyMatch(line -> font.width(line) > width - 6))) {
+                    errors.add(entry.id() + ": page " + (i + 1) + " exceeds its bounds");
+                }
+            }
+        }
+        return errors;
     }
 
     @Override
@@ -393,10 +421,11 @@ public class CodexScreen extends Screen {
     }
 
     private int tabY(int index) {
-        // the keys keep a gap of 3 while they fit; with many categories or a short device they move closer together
-        int step = categories.size() < 2 ? KEY_H + 3
-                : Mth.clamp((bookHeight - TOP - 12 - KEY_H) / (categories.size() - 1), KEY_H - 2, KEY_H + 3);
-        return top + TOP + index * step;
+        return top + TOP + index * (tabHeight() + 2);
+    }
+
+    private int tabHeight() {
+        return Math.min(KEY_H, (bookHeight - TOP - 10) / Math.max(1, categories.size()) - 2);
     }
 
     private int tabX() {
@@ -410,18 +439,24 @@ public class CodexScreen extends Screen {
             boolean active = tab.id().equals(category);
             int x = tabX();
             int y = tabY(i);
-            boolean over = inside(mouseX, mouseY, x, y, KEY_W, KEY_H);
-            graphics.fill(x - 1, y - 1, x + KEY_W + 1, y + KEY_H + 1, 0xFF0B0C0D);
+            int h = tabHeight();
+            boolean over = inside(mouseX, mouseY, x, y, KEY_W, h);
+            graphics.fill(x - 1, y - 1, x + KEY_W + 1, y + h + 1, 0xFF0B0C0D);
             com.projectrebirth.client.ui.UiSprites.draw(graphics, active ? com.projectrebirth.client.ui.UiSprites.BUTTON_PRESSED
-                    : over ? com.projectrebirth.client.ui.UiSprites.BUTTON_HOVER : com.projectrebirth.client.ui.UiSprites.BUTTON, x, y, KEY_W, KEY_H);
-            graphics.renderItem(stackOf(tab.icon()), x + 5, y + 3 + (active ? 1 : 0));
+                    : over ? com.projectrebirth.client.ui.UiSprites.BUTTON_HOVER : com.projectrebirth.client.ui.UiSprites.BUTTON, x, y, KEY_W, h);
+            graphics.pose().pushPose();
+            graphics.pose().translate(x + (KEY_W - Math.min(16, h - 2)) / 2f, y + (h - Math.min(16, h - 2)) / 2f, 0);
+            float iconScale = Math.min(1, (h - 2) / 16f);
+            graphics.pose().scale(iconScale, iconScale, 1);
+            graphics.renderItem(stackOf(tab.icon()), 0, 0);
+            graphics.pose().popPose();
             // the key's lamp: amber when chosen, blinking when something in it is unread
             boolean unread = CodexReadState.anyUnread(tab);
             boolean blink = (net.minecraft.Util.getMillis() / 500) % 2 == 0 || com.projectrebirth.client.ui.UiSounds.reducedMotion();
             int lamp = active ? com.projectrebirth.client.ui.UiColors.AMBER : unread && blink ? 0xFFFF8A7A : 0xFF2A2E2B;
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 200);
-            graphics.fill(x - 4, y + KEY_H / 2 - 2, x - 1, y + KEY_H / 2 + 2, lamp);
+            graphics.fill(x - 4, y + h / 2 - 2, x - 1, y + h / 2 + 2, lamp);
             graphics.pose().popPose();
             if (over) {
                 hoveredText = Component.translatable(tab.titleKey());
@@ -513,7 +548,7 @@ public class CodexScreen extends Screen {
         for (int side = 0; side < 2; side++) {
             int index = spread * 2 + side;
             if (index < layout.size()) {
-                CodexPages.draw(this, graphics, font, layout.get(index), pageLeft(side), innerTop() + 6, pageWidth(), pageHeight(), mouseX, mouseY, partialTick);
+                CodexPages.drawSheet(this, graphics, font, layout.get(index), pageLeft(side), innerTop() + 6, pageWidth(), mouseX, mouseY, partialTick);
                 Component number = Component.literal(String.valueOf(index + 1));
                 int numberX = side == 0 ? pageLeft(0) : pageLeft(1) + pageWidth() - font.width(number);
                 graphics.drawString(font, number, numberX, innerTop() + innerHeight() - 10, com.projectrebirth.client.ui.UiColors.TEXT_DIM, false);
@@ -560,7 +595,7 @@ public class CodexScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         for (int i = 0; i < categories.size(); i++) {
-            if (inside(mouseX, mouseY, tabX(), tabY(i), KEY_W, KEY_H)) {
+            if (inside(mouseX, mouseY, tabX(), tabY(i), KEY_W, tabHeight())) {
                 category = categories.get(i).id();
                 open(null);
                 com.projectrebirth.client.ui.UiSounds.CLICK.play();
@@ -650,11 +685,6 @@ public class CodexScreen extends Screen {
             }
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
-    }
-
-    /** For tests and the first page: the layout pages of the open entry. */
-    List<CodexPages.Layout> layout() {
-        return new ArrayList<>(layout);
     }
 
     static List<FormattedCharSequence> split(net.minecraft.client.gui.Font font, Component text, int width) {

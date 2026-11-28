@@ -64,7 +64,8 @@ public final class MutantSpawner {
         }
         Mutations.second(level, player, interval / 20);
         int stage = Wasteland.stage(level);
-        if (level.random.nextDouble() >= RebirthConfig.MUTANTS_CHANCE.get() * stageFactor(stage)) {
+        if (level.random.nextDouble() >= RebirthConfig.MUTANTS_CHANCE.get() * stageFactor(stage)
+                * com.projectrebirth.environment.LocalEvents.tide(level, player.blockPosition())) {
             return;
         }
         trySpawn(level, player.blockPosition(), level.random);
@@ -148,7 +149,8 @@ public final class MutantSpawner {
     public static int trySpawn(ServerLevel level, BlockPos around, RandomSource random) {
         AABB near = new AABB(around).inflate(NEAR);
         int stage = Wasteland.stage(level);
-        int nearCap = Math.round(RebirthConfig.MUTANTS_CAP.get() * stageFactor(stage));
+        int nearCap = (int) Math.round(RebirthConfig.MUTANTS_CAP.get() * stageFactor(stage)
+                * com.projectrebirth.environment.LocalEvents.tide(level, around));
         if (population(level, near) >= nearCap || inWorld(level) >= RebirthConfig.MUTANTS_WORLD_CAP.get()) {
             return 0;
         }
@@ -189,6 +191,7 @@ public final class MutantSpawner {
                 if (entity != null) {
                     entity.setYRot(random.nextFloat() * 360.0f);
                     level.addFreshEntityWithPassengers(entity);
+                    com.projectrebirth.environment.LocalEvents.strengthen(level, entity);
                     spawned++;
                 }
             }

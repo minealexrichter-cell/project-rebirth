@@ -19,6 +19,10 @@
       "type": "recipe",
       "value": "projectrebirth:dock_worker_power_armor",
       "text": "codex.projectrebirth.variants.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.variants.p4"
     }
   ]
 }

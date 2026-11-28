@@ -11,16 +11,20 @@
       "text": "codex.projectrebirth.acid_rain.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.acid_rain.p2"
     },
     {
-      "type": "note",
+      "type": "text",
       "text": "codex.projectrebirth.acid_rain.p3"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.acid_rain.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.acid_rain.p5"
     }
   ]
 }

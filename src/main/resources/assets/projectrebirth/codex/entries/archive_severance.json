@@ -1,0 +1,11 @@
+{
+  "icon": "projectrebirth:archive_severance",
+  "x": 3,
+  "y": 0,
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.archive_severance.p1"
+    }
+  ]
+}

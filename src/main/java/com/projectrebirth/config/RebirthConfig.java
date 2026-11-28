@@ -321,6 +321,8 @@ public final class RebirthConfig {
     public static final ModConfigSpec.IntValue STORAGE_SLOTS;
     public static final ModConfigSpec.IntValue STORAGE_RANGE;
     public static final ModConfigSpec.BooleanValue WORK_AUTO;
+    public static final ModConfigSpec.BooleanValue WORK_BUILD_PATH;
+    public static final ModConfigSpec.BooleanValue WORK_RECOVERY;
     public static final ModConfigSpec.IntValue WORK_SEARCH_RADIUS;
     public static final ModConfigSpec.IntValue MINE_DEPTH;
     public static final ModConfigSpec.IntValue MINE_BASE_DISTANCE;
@@ -1372,7 +1374,7 @@ public final class RebirthConfig {
         WORK_ORE_BLOCKS = builder.comment("Blocks the miner keeps in the 'ores only' work besides the tag c:ores").defineListAllowEmpty("oreBlocks",
                 java.util.List.of("minecraft:obsidian", "minecraft:crying_obsidian", "minecraft:amethyst_cluster", "minecraft:raw_iron_block",
                         "minecraft:raw_copper_block", "minecraft:raw_gold_block"), () -> "minecraft:obsidian", o -> o instanceof String);
-        WORK_FILLER_BLOCKS = builder.comment("Blocks of its gear the miner plugs water and lava with and builds its stair of (it keeps a stack of them);", "1.8.0: a block that falls (sand, gravel, concrete powder...) is never used, even when it is named here").defineListAllowEmpty("fillerBlocks",
+        WORK_FILLER_BLOCKS = builder.comment("Blocks workers use to build paths and miners use to plug fluids and build stairs.", "Falling blocks are never used.").defineListAllowEmpty("fillerBlocks",
                 java.util.List.of("minecraft:cobblestone", "minecraft:cobbled_deepslate", "minecraft:dirt", "minecraft:netherrack", "minecraft:stone",
                         "minecraft:deepslate", "minecraft:andesite", "minecraft:diorite", "minecraft:granite", "minecraft:tuff"), () -> "minecraft:cobblestone",
                 o -> o instanceof String);
@@ -1380,6 +1382,10 @@ public final class RebirthConfig {
         WORK_AUTO = builder.comment("1.8.0: a work order without an area: the android finds its work itself (a mine out of the base, natural trees,",
                 "the fields of its faction) and hands in at the nearest storage of its faction; an area and a chest from the tablet come first")
                 .define("findWorkItself", true);
+        WORK_BUILD_PATH = builder.comment("Whether work androids can remove obstacles and place fillers when they cannot walk to a work destination.")
+                .define("buildPath", true);
+        WORK_RECOVERY = builder.comment("Whether trapped work androids may move to nearby safe ground as a last resort.")
+                .define("escapeTraps", true);
         WORK_SEARCH_RADIUS = builder.comment("1.8.0: blocks round the storage (or the android) in which a lumberjack and a farmer look for work (a console may set less)")
                 .defineInRange("searchRadius", 32, 8, 96);
         STORAGE_RANGE = builder.comment("1.8.0: blocks in which a work android looks for a storage of its faction").defineInRange("storageRange", 128, 8, 512);

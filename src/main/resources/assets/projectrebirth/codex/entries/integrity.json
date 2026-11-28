@@ -11,17 +11,21 @@
       "text": "codex.projectrebirth.integrity.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.integrity.p2"
+    },
+    {
       "type": "item",
       "value": "projectrebirth:repair_wrench",
-      "text": "codex.projectrebirth.integrity.p2"
+      "text": "codex.projectrebirth.integrity.p3"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:repair_wrench"
     },
     {
-      "type": "note",
-      "text": "codex.projectrebirth.integrity.p4"
+      "type": "text",
+      "text": "codex.projectrebirth.integrity.p5"
     }
   ]
 }

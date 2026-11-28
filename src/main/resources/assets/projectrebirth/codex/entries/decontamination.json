@@ -11,9 +11,13 @@
       "text": "codex.projectrebirth.decontamination.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.decontamination.p2"
+    },
+    {
       "type": "block",
       "value": "projectrebirth:decontamination_chamber",
-      "text": "codex.projectrebirth.decontamination.p2"
+      "text": "codex.projectrebirth.decontamination.p3"
     },
     {
       "type": "recipe",
@@ -22,11 +26,11 @@
     {
       "type": "recipe",
       "value": "projectrebirth:decontamination_solution",
-      "text": "codex.projectrebirth.decontamination.p4"
+      "text": "codex.projectrebirth.decontamination.p5"
     },
     {
-      "type": "note",
-      "text": "codex.projectrebirth.decontamination.p5"
+      "type": "text",
+      "text": "codex.projectrebirth.decontamination.p6"
     }
   ]
 }

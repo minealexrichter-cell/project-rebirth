@@ -444,6 +444,61 @@ category('environment', P + 'respirator', 'Hostile Environment', 'Враждеб
         text('REFERENCE\n\nA stage takes 2.5 days of the world while the base stands and nobody hurts it, and is at most one above the stage of the Wasteland. Time without players counts: it is made up for when the place is loaded again.',
             'СПРАВКА\n\nСтадия занимает 2,5 дня мира, пока база цела и её не трогают, и не выше стадии Пустоши больше чем на одну. Время без игроков идёт: оно навёрстывается, когда место снова загружено.')
     ]),
+    entry('mind_rattler', P + 'mind_rattler_spawn_egg', 5, 4, ['mind_stages'], 'Rattler', 'Костяк', [
+        text('ARCHIVIST · RATTLER\n\nAn open frame with blade arms rolls off the first assembly line. Its thin limbs need little metal, so a young node can build several.',
+            'АРХИВАРИУС · КОСТЯК\n\nС первой сборочной линии сходит открытый каркас с руками-клинками. На тонкие конечности уходит мало металла, поэтому молодой узел может собрать несколько машин.'),
+        entity(P + 'mind_rattler', 'A stage I melee robot.', 'Робот ближнего боя первой стадии.'),
+        text('REFERENCE\n\nThe Rattler closes in to strike. It passes other machines of the Mind and shuts down if its node is destroyed.',
+            'СПРАВКА\n\nКостяк сближается для удара, пропускает другие машины разума и отключается при уничтожении своего узла.')
+    ]),
+    entry('mind_drone', P + 'mind_drone_spawn_egg', 5, 5, ['mind_stages'], "Work Drone", "Рабочий дрон", [
+        entity(P + 'mind_drone', "Gathers materials, builds and repairs the node. It flees from danger.", "Добывает материалы, строит и чинит узел. При угрозе улетает.")
+    ]),
+    entry('mind_archer', P + 'mind_archer_spawn_egg', 6, 5, ['mind_stages'], "Archer", "Лучник", [
+        entity(P + 'mind_archer', "Stage I. Shoots arrows and backs away when approached.", "Стадия I. Стреляет из лука и отходит при сближении.")
+    ]),
+    entry('mind_crossbow', P + 'mind_crossbow_spawn_egg', 7, 5, ['mind_stages'], "Crossbowman", "Арбалетчик", [
+        entity(P + 'mind_crossbow', "Stage I. Shoots faster bolts with a longer reload and backs away when approached.", "Стадия I. Выпускает более быстрые стрелы, дольше перезаряжается и отходит при сближении.")
+    ]),
+    entry('mind_rifleman', P + 'mind_rifleman_spawn_egg', 7, 4, ['mind_stages'], "Rifleman", "Стрелок", [
+        entity(P + 'mind_rifleman', "Stage II. Fires precise single shots and backs away while shooting.", "Стадия II. Стреляет одиночными. Вблизи пятится и продолжает огонь.")
+    ]),
+    entry('mind_automatic', P + 'mind_automatic_spawn_egg', 8, 4, ['mind_stages'], "Automatic Rifleman", "Автоматчик", [
+        entity(P + 'mind_automatic', "Stage III. Keeps enemies under fire with repeated bursts.", "Стадия III. Ведёт огонь очередями и не даёт противнику приблизиться.")
+    ]),
+    entry('mind_gatling', P + 'mind_gatling_spawn_egg', 9, 4, ['mind_stages'], "Gatling Heavy", "Гатлинг-тяжеловес", [
+        entity(P + 'mind_gatling', "Stage IV. Advances while firing. Uses a red blade at close range.", "Стадия IV. Наступает под огнём. Вблизи бьёт красным клинком.")
+    ]),
+    entry('mind_reaper', P + 'mind_reaper_spawn_egg', 8, 5, ['mind_stages'], 'Reaper', 'Жнец', [
+        entity(P + 'mind_reaper', 'Stage III. Charges in and strikes with four blades, including a full spin.',
+            'Стадия III. Сближается рывком. В бою рубит, колет и атакует с разворотом на полный круг.')
+    ]),
+    entry('mind_strider', P + 'mind_strider_spawn_egg', 9, 5, ['mind_stages'], 'Strider', 'Ходок', [
+        entity(P + 'mind_strider', 'Stage III. Flanks its target while firing twin autocannons.',
+            'Стадия III. Заходит сбоку и стреляет из двух автопушек.')
+    ]),
+    entry('mind_siege_crab', P + 'mind_siege_crab_spawn_egg', 10, 5, ['mind_strider'], 'Siege Crab', 'Осадный краб', [
+        entity(P + 'mind_siege_crab', "Stage IV. Lobs mortar shells over cover and uses a flamethrower up close.", "Стадия IV. Бьёт миномётом поверх укрытий, вблизи использует огнемёт.")
+    ]),
+    entry('mind_calamity', P + 'mind_calamity_spawn_egg', 11, 5, ['mind_strider'], 'Calamity', 'Бедствие', [
+        entity(P + 'mind_calamity', "Stage V. One per node. The warning beam fixes the main cannon’s line before the shot.", "Стадия V. Один на узел. Предупреждающий луч показывает линию главного выстрела.")
+    ]),
+    entry('wasteland_events', 'minecraft:bell', -3, 6, ['wasteland_stages'], 'Wasteland Events', 'События Пустоши', [
+        text('ARCHIVIST · FIELD REPORTS\n\nThe siren is local. Listen for the direction: migrating packs cross the region and show up on monitoring maps. After a radiation burst, more mutants appear nearby. The new specimens are stronger and glow for a while.',
+            'АРХИВАРИУС · ПОЛЕВЫЕ СВОДКИ\n\nЭта сирена слышна только поблизости. Слушай, с какой стороны опасность. Стаи проходят через местность и отмечаются на карте мониторинга. После радиационного выброса поблизости появляется больше мутантов. Новые особи сильнее и некоторое время светятся.'),
+        text('The rebirthMutantEvents game rule controls these events.', 'Локальные события управляются правилом rebirthMutantEvents.')
+    ]),
+    entry('base_noise', 'minecraft:note_block', -4, 7, ['wasteland_events'], 'Base Noise', 'Шум базы', [
+        text('Generators, working stations, multiblocks, garrison machines, gunfire and explosions raise the noise reading. A shelter panel and a console show it. Sustained noise draws two to four waves from different sides. The Wasteland stage and the noise determine the strength of the attack.',
+            'Генераторы, работающие станции, мультиблоки, гарнизон, стрельба и взрывы повышают шум. Его показывают панель убежища и пульт. Продолжительный шум привлекает от двух до четырёх волн с разных сторон. Сила атаки зависит от стадии Пустоши и шума.'),
+        text('By default waves only attack occupied bases. The console reports the approach and can order the garrison to guard or shelter. Nearby wanderers join the defence. Supplies drop at the site after the last wave is defeated.',
+            'По умолчанию волны идут только к базам с игроками поблизости. Пульт сообщает сторону подхода и может приказать гарнизону охранять базу или укрыться. Странники поблизости помогают в обороне. После отражения последней волны на месте остаётся добыча.')
+    ]),
+    entry('behemoth', P + 'radioactive_bone', -2, 7, ['wasteland_events'], 'Butcher', 'Мясник', [
+        entity(P + 'behemoth', 'A rare roaming giant from stage III. Its footsteps shake the ground. It can topple trees in its path. At half health it spreads its arms and roars. Be ready for a leaping strike and a fast backhand.',
+            'Редкий бродячий гигант со стадии III. От шагов дрожит земля. Может свалить дерево на пути. Потеряв половину здоровья, разводит руки и ревёт. Затем атакует в прыжке и бьёт наотмашь.'),
+        text('A boss bar appears nearby. Defeating the creature yields rare mutant materials.', 'Поблизости появляется полоса здоровья босса. За победу можно получить редкие материалы мутантов.')
+    ]),
     entry('contaminated_food', 'minecraft:carrot', -5, 2, ['human_body'], 'Contaminated Food', 'Заражённая еда', [
         text('ARCHIVIST · CONTAMINATED FOOD\n\nA harvest under the open sky takes in what falls with precipitation. The tissue of animals from contaminated zones holds remains of the agent. Eating such food raises the toxic load.',
             'АРХИВАРИУС · ЗАРАЖЁННАЯ ПИЩА\n\nУрожай под открытым небом впитывает то, что выпадает с осадками. Ткани животных из заражённых зон содержат остатки агента. Употребление такой пищи повышает токсическую нагрузку.'),
@@ -908,6 +963,8 @@ category('garrison', P + 'body_workshop_controller', 'Garrison', 'Гарнизо
         text('A work android is an android with the work module: it mines, fells trees or farms. The work is chosen at the console and changes without taking the android apart.\n\nChoose the work at the console or on the tactical tablet (dig, chop, farm, ore) and give the order Work: since 1.8 the android finds its work and storage itself (see below). When the server turns that off, the order waits for right-clicks on two corners of the area and the chest it hands in at. It works as fast as you would with the same tool, times the work speed of its body class.',
             'Рабочий андроид — андроид с рабочим модулем: он копает, рубит лес или ведёт ферму. Работа выбирается на пульте и меняется без пересборки.\n\nВыберите работу на пульте или тактическом планшете (копать, рубить, ферма, руда) и дайте приказ «Работа»: с 1.8 андроид сам находит работу и хранилище (ниже). Если на сервере это выключено, приказ ждёт ПКМ по двум углам области и по сундуку сдачи. Он работает так же быстро, как вы с тем же инструментом, с поправкой на класс тела.'),
         recipe(P + 'workshop_android_work_basic_robot_body'),
+        text('When a work route is blocked, the android clears obstacles and uses carried cobblestone or other stable blocks for steps and bridges. It respects protected blocks and the console’s off-limits zones. Supply fillers at the hand-in container.',
+            'Если путь к работе перекрыт, андроид расчищает проход и строит ступени или мостики из булыжника и других прочных блоков в своём инвентаре. Он соблюдает защиту блоков и зоны «не трогать» на пульте. Материалы для опор можно положить в сундук сдачи.'),
         text('What it gets goes into its gear. When the gear is full, or the work is done, it carries it to the chest and keeps a few seeds, saplings or plugging blocks. Low on charge it goes to a charging pad and then goes on.\n\nIt never breaks containers, the machines of the mod, capsules, shelter doors and hatches, the faction core, nor anything on land its owner may not use. Attacked, it runs to its chest and the console hears of the fight. It does not fight.',
             'Добыча идёт в снаряжение. Когда оно полно или работа закончена, андроид относит всё в сундук и оставляет себе немного семян, саженцев или блоков для заделки. При низком заряде идёт к зарядной платформе, потом продолжает.\n\nОн никогда не ломает контейнеры, машины мода, капсулы, двери и люки убежища, ядро фракции и ничего на земле, где его владельцу нельзя. Если на него напали, он бежит к сундуку, а пульт узнаёт о бое. Сам он не дерётся.'),
         text('Miner: up to 16 by 16 blocks and 64 deep. It takes the area layer by layer from the top and leaves a spiral stair along the wall to climb out. It needs a pickaxe in hand; when it breaks, the android takes a new one from the chest or reports "no tool". With a shovel in its gear too it digs dirt, sand and gravel with the shovel and stone with the pickaxe (a shovel it takes from the chest as well). Water and lava are plugged with cobblestone or other stone from its gear: first where they would come in through the wall or over the edge (their spring, when it can get to it), then the springs in the area, which it digs out again later; running water dries up by itself. Without stone it fetches some from the chest.\n\nThe work "miner: ores only" mines the whole area too, but keeps only ores and the valuable blocks of the config: the stone stays behind as nothing.',
@@ -918,8 +975,8 @@ category('garrison', P + 'body_workshop_controller', 'Garrison', 'Гарнизо
             'Фермер: область до 32 на 32 блока. Собирает только созревшее: пшеницу, морковь, картофель, свёклу, незерский нарост, какао, сладкие ягоды, арбузы и тыквы (стебель остаётся), сахарный тростник и бамбук (нижний блок остаётся). Пересаживает из собранного и засевает пустые грядки. Новую землю не вспахивает, животных не трогает, грядки не вытаптывает.'),
         text('Its reports at the console: the work is done or there is nothing to do (in the log only), no tool, the chest is full or out of reach, no charge, attacked.',
             'Сообщения на пульте: работа закончена или нечего делать (только в журнале), нет инструмента, сундук полон или недоступен, нет заряда, атакован.'),
-        text('Since 1.8 a work android needs no area: give the order «Work» with no area marked, and it finds its work itself. A miner digs its own quarry off the base (out of your faction’s land and at least 48 blocks from its core, shelters and storages, on dry ground, in no ruin): a quarry: a whole chunk (16 by 16) dug layer by layer down to Y -54, with a spiral stair along its wall. It plugs water and lava only with blocks that never fall (cobblestone, deepslate). Every fourth layer it sets a torch on the stair if it has any; after a restart it goes on from the layer it got to; a quarry dug out, it finds a new place. A lumberjack fells natural trees round the storage and plants saplings where they stood (an axe and saplings it takes from the storage), a farmer works the fields of your faction round it. On the console map you see the mine, the forest and the fields; Ctrl + right drag marks a zone «do not touch» (Ctrl + right click takes it away); the radius of the search is set beside the kind of work. An area marked with the tablet or the map always comes first.',
-            'С 1.8 рабочему андроиду не нужна область: дайте приказ «Работа» без отмеченной области, и он сам найдёт работу. Шахтёр копает свой карьер вне базы (вне земли вашей фракции и не ближе 48 блоков к её ядру, убежищам и хранилищам, на сухой земле, не в руинах): карьер: целый чанк (16 на 16) слой за слоем до Y -54, с винтовой лестницей вдоль стены. Воду и лаву заделывает только блоками, которые не падают (булыжник, глубинный сланец). Каждые четыре слоя ставит на лестницу факел, если они есть; после перезапуска продолжает с того слоя, где остановился; выкопав карьер, ищет новое место. Лесоруб рубит естественные деревья вокруг хранилища и сажает на их место саженцы (топор и саженцы берёт из хранилища), фермер работает на полях вашей фракции вокруг него. На карте пульта видно шахту, лес и поля; Ctrl + протянуть ПКМ — зона «не трогать» (Ctrl + ПКМ по ней убирает); радиус поиска — рядом с видом работы. Область, отмеченная планшетом или на карте, всегда главнее.')
+        text('Since 1.8 a work android needs no area: give the order «Work» with no area marked, and it finds its work itself. A miner digs its own quarry off the base (out of your faction’s land and at least 48 blocks from its core, shelters and storages, on dry ground, in no ruin): a 16 by 16 quarry by default, dug layer by layer down to Y -54 with a spiral stair along its wall. Leave at least one block between quarries. It plugs water and lava only with blocks that never fall (cobblestone, deepslate). Every fourth layer it sets a torch on the stair if it has any; after a restart it goes on from the layer it got to; a quarry dug out, it finds a new place. A lumberjack fells natural trees round the storage and plants saplings where they stood (an axe and saplings it takes from the storage), a farmer works the fields of your faction round it. On the console map you see the mine, the forest and the fields; Ctrl + right drag marks a zone «do not touch» (Ctrl + right click takes it away); the radius of the search is set beside the kind of work. An area marked with the tablet or the map always comes first.',
+            'С 1.8 рабочему андроиду не нужна область: дайте приказ «Работа» без отмеченной области, и он сам найдёт работу. Шахтёр копает свой карьер вне базы (вне земли вашей фракции и не ближе 48 блоков к её ядру, убежищам и хранилищам, на сухой земле, не в руинах): карьер по умолчанию 16 на 16 блоков, слой за слоем до Y -54, с винтовой лестницей вдоль стены. Между карьерами остаётся хотя бы один блок. Воду и лаву заделывает только блоками, которые не падают (булыжник, глубинный сланец). Каждые четыре слоя ставит на лестницу факел, если они есть; после перезапуска продолжает с того слоя, где остановился; выкопав карьер, ищет новое место. Лесоруб рубит естественные деревья вокруг хранилища и сажает на их место саженцы (топор и саженцы берёт из хранилища), фермер работает на полях вашей фракции вокруг него. На карте пульта видно шахту, лес и поля; Ctrl + протянуть ПКМ — зона «не трогать» (Ctrl + ПКМ по ней убирает); радиус поиска — рядом с видом работы. Область, отмеченная планшетом или на карте, всегда главнее.')
     ]),
     entry('storage', P + 'storage_controller', 12, -5, ['work_android', 'multiblocks'], 'Storage', 'Хранилище', [
         text('The storage is one big store for your faction: 256 slots of a stack each. It is a multiblock of 4 by 4 and 3 high: two rows of storage racks, two high, on both sides of an aisle, assembly frames and the controller in front, two cargo ports for hoppers and pipes, carbon roof panels on top. It needs no energy. Built whole, it becomes a hall with windows and a hip roof: on the shelves stand some of what each rack keeps, and a manipulator over the aisle carries goods from rack to rack.',
@@ -991,6 +1048,116 @@ category('garrison', P + 'body_workshop_controller', 'Garrison', 'Гарнизо
 
 // ================================================================ output
 
+const archive = require('./archive');
+const field = new Map(fs.readFileSync(path.join(__dirname, 'field_context.tsv'), 'utf8').split(/\r?\n/)
+    .filter(line => line && !line.startsWith('#')).map(line => {
+        const [id, en, ru] = line.split('|');
+        return [id, [en, ru]];
+    }));
+const atmosphere = CATEGORIES.find(group => group.id === 'environment');
+const basics = CATEGORIES.find(group => group.id === 'basics');
+const mind = atmosphere.entries.filter(e => e.id === 'machine_mind' || e.id.startsWith('mind_'));
+const survival = new Set(['hostile_world', 'human_body', 'protection', 'contaminated_food', 'polluted_water']);
+const fieldSurvival = atmosphere.entries.filter(e => survival.has(e.id));
+atmosphere.entries = atmosphere.entries.filter(e => !mind.includes(e) && !survival.has(e.id));
+for (const [i, record] of fieldSurvival.entries()) {
+    record.x = i - 2;
+    record.y = 4;
+    basics.entries.push(record);
+}
+category('machine_mind', P + 'mind_chip', 'Machine Mind', 'Машинный разум', mind);
+category('archive', 'minecraft:written_book', 'Archive', 'Архив', archive.map(([id, enTitle, ruTitle, enBody, ruBody], i) =>
+    entry(id, P + id, i % 4, Math.floor(i / 4), [], enTitle, ruTitle, [text(enBody, ruBody)])));
+
+const order = ['basics', 'shelter', 'technology', 'energy', 'bodies', 'armor', 'factions', 'garrison', 'environment', 'machine_mind', 'archive'];
+CATEGORIES.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+const facts = {
+    path: ['Base minimum calm before a catastrophe: %s min.', 'Базовый минимальный интервал до катастрофы: %s мин.'],
+    wasteland_stages: ['Base stage dates: II from day %s, III from day %s, IV from day %s. The preset changes their timing.',
+        'Базовые сроки: II с дня %s, III с дня %s, IV с дня %s. Набор сложности меняет темп.'],
+    machine_mind: ['Minimum distance from world center: %s blocks. Maximum awakened nodes: %s.',
+        'Минимальное расстояние от центра мира: %s блоков. Максимум пробудившихся узлов: %s.'],
+    mind_node: ['Delays in minutes: destroyed factory module %s, generator %s, drone %s.',
+        'Задержка в минутах: уничтоженный модуль %s, генератор %s, дрон %s.'],
+    mind_stages: ['Undamaged stage: %s game days. Maximum ahead of the Wasteland: %s stages.',
+        'Стадия без повреждений: %s игровых суток. Опережение Пустоши: не больше %s стадий.'],
+    base_noise: ['Noise threshold %s. Warning %s s. Interval between waves %s s.',
+        'Порог шума %s. Предупреждение за %s с. Интервал между волнами %s с.'],
+    behemoth: ['Health %s. Base strike damage %s.', 'Здоровье %s. Базовый урон удара %s.'],
+    mind_siege_crab: ['Health %s. Base flamer damage %s.', 'Здоровье %s. Базовый урон огнемёта %s.'],
+    mind_calamity: ['Health %s. Base cannon damage %s. Charge %s s.',
+        'Здоровье %s. Базовый урон пушки %s. Зарядка %s с.'],
+    trade: ['Offers per group: %s–%s.', 'Предложений у группы: %s–%s.'],
+    human_body: ['Toxic load thresholds: nausea %s, weakness %s, damage %s.',
+        'Пороги токсинов: тошнота %s, слабость %s, урон %s.']
+};
+const manuals = {
+    multiblocks: [
+        ['workshop_frames', 'Workshop Frames', 'Каркасы цехов', -2, -1, 3, 0,
+            'The shell and load-bearing members can be fabricated separately.',
+            'Обшивку и несущие элементы изготавливают отдельно.'],
+        ['workshop_tools', 'Workshop Manipulators', 'Манипуляторы цехов', -2, 1, 3, 0,
+            'The Union used a dedicated tool head for each assembly operation.',
+            'Для каждой операции сборки в цехах Союза предусмотрен отдельный инструмент.']
+    ],
+    heavy_dock: [
+        ['heavy_dock_parts', 'Dock Components', 'Детали тяжёлого дока', 3, 3, 6, 0,
+            'The following patterns cover armor shells and dock production.',
+            'Здесь приведены схемы бронекорпусов и сборочных операций дока.']
+    ],
+    console: [
+        ['console_duties', 'Console Duty Log', 'Журнал дежурного пульта', 8, 2, 0, 2,
+            'An operator records alerts and decisions before handing over the console.',
+            'Перед сдачей смены оператор записывает тревоги и принятые решения.']
+    ],
+    work_android: [
+        ['work_android_supply', 'Work Orders and Supply', 'Работы и снабжение', 8, -5, 0, 4,
+            'Work units must be supplied with tools and must be able to hand over their output.',
+            'Рабочему подразделению нужны инструменты и доступ к месту сдачи материалов.']
+    ],
+    defence_turrets: [
+        ['turret_armament', 'Turret Armament', 'Вооружение турелей', 14, -3, 3, 3,
+            'Each mount requires ammunition of the correct type and enough power to maintain its firing cycle.',
+            'Для каждого крепления нужны боеприпасы соответствующего типа и питание на весь цикл огня.']
+    ],
+    guard_mech: [
+        ['guard_mech_loadout', 'Guard Mech Loadout', 'Оснащение меха охраны', 14, 1, 1, 2,
+            'The dock can reconfigure the mech for a new task. Check the stores before sending it back out.',
+            'Док позволяет переоснастить мех под другую задачу. Перед выходом проверьте запасы.']
+    ]
+};
+
+for (const group of CATEGORIES) {
+    if (group.id === 'archive') continue;
+    for (const record of [...group.entries]) {
+        const version = field.get(record.id);
+        if (!version || version.some(s => !s)) throw new Error('Missing field context for ' + record.id);
+        const [enContext, ruContext] = version;
+        const normalize = value => value
+            ?.replace(/^(?:ARCHIVIST|АРХИВАРИУС) · [^\n]+\n\n/, '')
+            .replace(/^(?:REFERENCE|СПРАВКА)\n\n/, '')
+            .replace(/(?:Project: Rebirth mod|the mod)/gi, 'the Project');
+        const mechanical = record.pages
+            .map(([kind, value, en, ru]) => [kind, value, normalize(en), normalize(ru)]);
+        const notes = mechanical.filter(p => p[0] === 'note');
+        const illustrated = mechanical.filter(p => p[1] != null);
+        const reference = mechanical.filter(p => p[0] === 'text');
+        for (const [id, en, ru, x, y, plates, sections, manualEn, manualRu] of manuals[record.id] || []) {
+            const images = plates > 0 ? illustrated.splice(-plates) : [];
+            const details = sections > 0 ? reference.splice(-sections) : [];
+            if (details.length > 0) details[0] = text('REFERENCE\n\n' + details[0][2], 'СПРАВКА\n\n' + details[0][3]);
+            group.entries.push(entry(id, record.icon, x, y, [record.id], en, ru,
+                [text('ARCHIVIST · PDA-7\n\n' + manualEn, 'АРХИВАРИУС · КПК-7\n\n' + manualRu), ...images, ...details]));
+        }
+        if (reference.length > 0) {
+            reference[0] = text('REFERENCE\n\n' + reference[0][2], 'СПРАВКА\n\n' + reference[0][3]);
+        }
+        record.pages = [text('ARCHIVIST · PDA-7\n\n' + enContext, 'АРХИВАРИУС · КПК-7\n\n' + ruContext),
+            ...notes, ...illustrated, ...reference];
+        if (facts[record.id]) record.pages.push(['text', null, ...facts[record.id], 'codex.projectrebirth.fact.' + record.id]);
+    }
+}
+
 function langPage(entryId, index) {
     return 'codex.projectrebirth.' + entryId + '.p' + (index + 1);
 }
@@ -1001,9 +1168,20 @@ function writeJson(file, value) {
 }
 
 const en = {}, ru = {};
+for (const [id, enTitle, ruTitle] of archive) {
+    en['item.projectrebirth.' + id] = enTitle;
+    ru['item.projectrebirth.' + id] = ruTitle;
+    writeJson(ROOT + 'models/item/' + id + '.json', {parent:'minecraft:item/generated',
+        textures:{layer0:id === 'archive_caravan' || id === 'archive_circuit' ? 'minecraft:item/written_book' : 'minecraft:item/paper'}});
+}
+en['message.projectrebirth.archive_added'] = 'Added to the PDA-7 Archive: %s';
+ru['message.projectrebirth.archive_added'] = 'Добавлено в архив КПК-7: %s';
+en['message.projectrebirth.archive_known'] = 'Already in the PDA-7 Archive: %s';
+ru['message.projectrebirth.archive_known'] = 'Уже есть в архиве КПК-7: %s';
+en['codex.projectrebirth.pda_brand'] = 'REBIRTH · PDA-7';
+ru['codex.projectrebirth.pda_brand'] = 'КПК-7 «Перерождение»';
 const entriesDir = ROOT + 'codex/entries/';
 fs.mkdirSync(entriesDir, {recursive: true});
-for (const f of fs.readdirSync(entriesDir)) fs.unlinkSync(entriesDir + f);
 const index = {categories: []};
 const seen = new Set();
 for (const c of CATEGORIES) {
@@ -1015,11 +1193,11 @@ for (const c of CATEGORIES) {
         seen.add(e.id);
         en['codex.projectrebirth.entry.' + e.id] = e.en;
         ru['codex.projectrebirth.entry.' + e.id] = e.ru;
-        const pages = e.pages.map(([type, value, enText, ruText], i) => {
+        const pages = e.pages.map(([type, value, enText, ruText, textKey], i) => {
             const page = {type};
             if (value) page.value = value;
             if (enText) {
-                const key = langPage(e.id, i);
+                const key = textKey || langPage(e.id, i);
                 page.text = key;
                 en[key] = enText;
                 ru[key] = ruText;

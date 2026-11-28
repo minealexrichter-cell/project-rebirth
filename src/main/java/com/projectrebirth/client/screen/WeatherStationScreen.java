@@ -129,7 +129,12 @@ public class WeatherStationScreen extends UiMachineScreen<WeatherStationMenu> {
                 x + W - 7 - (x + WeatherStationMenu.MODULE_X + 23), UiColors.TEXT_SECONDARY);
         energy.draw(this, graphics, rx, y + 66, rw, 26, menu.energy(), menu.energyCapacity());
         badge(graphics, tone, key("badge." + state), rx, y + 104, rw);
-        plate(graphics, tone == UiSprites.Tone.OK ? UiSprites.Tone.INFO : tone, plate, x + 7, y + 126, W - 14);
+        int raid = menu.get(WeatherStationBlockEntity.DATA_RAID_DIRECTION);
+        if (raid != 0) {
+            plate(graphics, UiSprites.Tone.WARNING, com.projectrebirth.machinemind.MindRaids.warningText(raid), x + 7, y + 126, W - 14);
+        } else {
+            plate(graphics, tone == UiSprites.Tone.OK ? UiSprites.Tone.INFO : tone, plate, x + 7, y + 126, W - 14);
+        }
 
         // inventory and history
         inventory(graphics, x + WeatherStationMenu.INVENTORY_X, y + WeatherStationMenu.INVENTORY_Y);

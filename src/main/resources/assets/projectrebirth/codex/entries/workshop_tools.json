@@ -1,0 +1,29 @@
+{
+  "icon": "projectrebirth:energy_port",
+  "x": -2,
+  "y": 1,
+  "parents": [
+    "multiblocks"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.workshop_tools.p1"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:assembly_frame",
+      "text": "codex.projectrebirth.workshop_tools.p2"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:heavy_frame",
+      "text": "codex.projectrebirth.workshop_tools.p3"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:crane_beam",
+      "text": "codex.projectrebirth.workshop_tools.p4"
+    }
+  ]
+}

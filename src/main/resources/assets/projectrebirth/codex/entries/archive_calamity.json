@@ -1,0 +1,11 @@
+{
+  "icon": "projectrebirth:archive_calamity",
+  "x": 1,
+  "y": 2,
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.archive_calamity.p1"
+    }
+  ]
+}

@@ -7,18 +7,22 @@
   ],
   "pages": [
     {
+      "type": "text",
+      "text": "codex.projectrebirth.solar_panel.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.solar_panel.p2"
+    },
+    {
       "type": "block",
       "value": "projectrebirth:solar_panel",
-      "text": "codex.projectrebirth.solar_panel.p1"
+      "text": "codex.projectrebirth.solar_panel.p3"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:solar_panel",
-      "text": "codex.projectrebirth.solar_panel.p2"
-    },
-    {
-      "type": "note",
-      "text": "codex.projectrebirth.solar_panel.p3"
+      "text": "codex.projectrebirth.solar_panel.p4"
     }
   ]
 }

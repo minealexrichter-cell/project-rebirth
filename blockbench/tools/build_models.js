@@ -2125,12 +2125,12 @@
             throw new Error('Activate a GeckoLib project first');
         }
         clearProject();
-        Project.name = id;
+        Project.name = spec.projectName || id;
         Project.model_identifier = id;
         Project.geckolib_modid = 'projectrebirth';
         Project.geckolib_model_type = spec.weapon ? 'Item' : spec.block ? 'Block' : 'Entity';
         Project.box_uv = true;
-        Project.visible_box = spec.res === 128 ? [3.5, 4, 2] : [2, 3, 1.5];
+        Project.visible_box = spec.visibleBox || (spec.res === 128 ? [3.5, 4, 2] : [2, 3, 1.5]);
 
         if (spec.separateFaces) {
             separateFaces(spec);
@@ -2153,7 +2153,15 @@
         if (holes.length && !KNOWN_HOLES.has(id)) {
             throw new Error(holes.length + ' faces show holes in the texture (make the sizes whole, thin parts by inflate): ' + holes.slice(0, 10).join('; '));
         }
-        const texture = new Texture({name: id + '.png'}).fromDataURL(canvas.toDataURL('image/png')).add(false);
+        let image = canvas;
+        if (spec.outputTextureSize) {
+            image = document.createElement('canvas');
+            image.width = image.height = spec.outputTextureSize;
+            const ctx = image.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(canvas, 0, 0, image.width, image.height);
+        }
+        const texture = new Texture({name: id + '.png'}).fromDataURL(image.toDataURL('image/png')).add(false);
 
         const groups = {};
         for (const b of jointedBones(spec)) {
@@ -2195,7 +2203,7 @@
         const data = texture.canvas || texture.img;
         const write = (path, canvas) => fs.writeFileSync(path, Buffer.from(canvas.toDataURL('image/png').split(',')[1], 'base64'));
         const source = document.createElement('canvas');
-        const size = spec.texRes || spec.res;
+        const size = spec.outputTextureSize || spec.texRes || spec.res;
         source.width = source.height = size;
         source.getContext('2d').drawImage(data, 0, 0, size, size);
         write(ASSETS + (spec.weapon ? 'textures/item/weapon/' : spec.block ? 'textures/block/' : 'textures/entity/') + id + '.png', source);
@@ -4611,6 +4619,1182 @@
                     arm: {r: loopOf(1, t => [R2(-20 + 12 * sin(2 * t)), R2(10 * sin(3 * t)), 0])}, finger_l: {r: loopOf(1, t => [0, 0, R2(-15 + 15 * sin(4 * t))])}, finger_r: {r: loopOf(1, t => [0, 0, R2(15 - 15 * sin(4 * t))])}})}};
         })()};
     })();
+
+    // The assembly line's blade frame.
+    (() => {
+        const metal = {c: '#363b43', n: 0.08};
+        const joint = {c: '#1b1d22', n: 0.05};
+        const blade = {c: '#676e79', n: 0.06};
+        const bone = (name, parent, pivot, cubes) => ({name, parent, pivot, cubes});
+        const arm = (side, x) => bone('arm_' + side, 'body', [x, 24, 0], [
+            C([x - 1, 16, -1], [2, 8, 2], metal),
+            C([x - 1.5, 15, -1.5], [3, 3, 3], joint),
+            C([x - 0.5, 9, -1.75], [1, 8, 3], blade),
+            C([x - 0.5, 7, -1.75], [1, 3, 1], blade)
+        ]);
+        const leg = (side, x) => bone('leg_' + side, 'root', [x, 14, 0], [
+            C([x - 1, 3, -1], [2, 11, 2], metal),
+            C([x - 1.5, 6, -1.5], [3, 3, 3], joint),
+            C([x - 1.5, 0, -2.5], [3, 3, 4], joint)
+        ]);
+        const walk = sign => ({r: looped(0.8, STEP_TIME, t => [Math.round(sign * 28 * Math.sin(t * 2 * Math.PI)), 0, 0])});
+        SPECS.mind_rattler = {
+            res: 64, seed: 2010, noCoplanarFaces: true, separateFaces: true,
+            bones: [
+                bone('root', undefined, [0, 0, 0], []),
+                bone('body', 'root', [0, 14, 0], [
+                    C([-3, 12, -1.5], [6, 3, 3], joint),
+                    C([-1, 15, -1], [2, 8, 2], blade),
+                    C([-4, 20, -2], [8, 5, 4], {c: '#272a31', f: [[1, 2, 6, 1, '#ff2a1f']]}),
+                    C([-1, 25, -1], [2, 2, 2], joint)
+                ]),
+                bone('head', 'body', [0, 27, 0], [
+                    C([-2, 27, -2], [4, 4, 4], {c: '#272a31', f: [[0, 2, 4, 1, '#ff2a1f'], [1, 2, 1, 1, '#eaf4ff']]}),
+                    C([-1.5, 26, -2.5], [3, 2, 2], joint)
+                ]),
+                arm('left', -5), arm('right', 5), leg('left', -2), leg('right', 2)
+            ],
+            animations: {
+                'animation.mind_rattler.idle': {length: 2, loop: 'loop', bones: {
+                    head: {r: {'0.000': [0, -4, 0], '1.000': [0, 4, 0], '2.000': [0, -4, 0]}}
+                }},
+                'animation.mind_rattler.walk': {length: 0.8, loop: 'loop', bones: {
+                    leg_left: walk(1), leg_right: walk(-1), arm_left: walk(-0.45), arm_right: walk(0.45)
+                }},
+                'animation.mind_rattler.strike': {length: 0.45, bones: {
+                    arm_right: {r: {'0.000': [0, 0, 0], '0.100': [35, 0, -18], '0.200': [-95, 0, 20], '0.450': [0, 0, 0]}},
+                    body: {r: {'0.000': [0, 0, 0], '0.100': [0, -16, 0], '0.200': [10, 16, 0], '0.450': [0, 0, 0]}}
+                }}
+            }
+        };
+    })();
+
+    // The ranged frames retain the joint layout of the Rattler.
+    for (const [id, seed, form] of [
+        ['mind_archer', 2011, 'bow'], ['mind_crossbow', 2012, 'crossbow'],
+        ['mind_rifleman', 2013, 'rifle'], ['mind_automatic', 2014, 'automatic'], ['mind_gatling', 2015, 'gatling']
+    ]) {
+        const original = SPECS.mind_rattler;
+        const dark = {c: '#20242a', n: 0.06};
+        const steel = {c: '#474f58', n: 0.08};
+        const light = {c: '#ff2a1f', n: 0.01, edge: false};
+        const bow = form === 'bow';
+        const crossbow = form === 'crossbow';
+        const heavy = form === 'gatling';
+        const bones = structuredClone(original.bones).map(b => {
+            if (b.name.startsWith('arm_')) {
+                return {...b, cubes: b.cubes.slice(0, 2).concat(C([b.pivot[0] - 1, 12, -1], [2, 5, 2], steel))};
+            }
+            if (b.name === 'body' && heavy) {
+                return {...b, cubes: b.cubes.concat(C([-6, 21, -3], [12, 5, 6], steel), C([-4, 17, 1], [8, 9, 5], dark))};
+            }
+            return b;
+        });
+        const cubes = bow ? [
+            C([3, 15, -3], [1, 9, 2], steel), C([3, 12, -4], [1, 4, 2], dark), C([3, 23, -4], [1, 4, 2], dark),
+            C([3.25, 12, -4.25], [1, 15, 1], light, {inflate: -0.38})
+        ] : crossbow ? [
+            C([3, 14, -8], [2, 3, 8], dark), C([0, 15, -8], [8, 1, 1], steel), C([0, 15, -6], [8, 1, 1], light, {inflate: -0.25})
+        ] : [
+            C([3, 14, -7], [heavy ? 5 : 3, heavy ? 5 : 3, 8], dark),
+            ...(heavy ? [] : [C([4, 15, form === 'rifle' ? -13 : -10], [1, 1, form === 'rifle' ? 7 : 4], steel)]),
+            C([4, 17, -6], [1, 1, 2], light),
+            ...(form === 'automatic' ? [C([4, 11, -5], [2, 4, 2], steel)] : [])
+        ];
+        bones.push({name: 'weapon', parent: 'arm_right', pivot: [5, 16, -4], cubes});
+        if (heavy) {
+            bones.push({name: 'barrels', parent: 'weapon', pivot: [5.5, 16.5, -7], cubes:
+                [[4, 15], [6, 15], [4, 17], [6, 17]].map(([x, y]) => C([x, y, -13], [1, 1, 7], steel))});
+        }
+        const base = original.animations;
+        const aim = {'0.000': [0, 0, 0], '0.100': [bow ? -24 : -10, 0, 0], '0.240': [0, 0, 0]};
+        SPECS[id] = {...original, seed, res: 128, bones, animations: {
+            ['animation.' + id + '.idle']: base['animation.mind_rattler.idle'],
+            ['animation.' + id + '.walk']: base['animation.mind_rattler.walk'],
+            ...(heavy ? {['animation.' + id + '.windup']: {length: 1.6, bones: {
+                barrels: {r: {'0.000': [0, 0, 0], '0.400': [0, 0, -45], '0.800': [0, 0, -180],
+                    '1.200': [0, 0, -500], '1.600': [0, 0, -1080]}}
+            }}} : {}),
+            ['animation.' + id + '.shot']: {length: 0.24, bones: {
+                arm_right: {r: aim},
+                ...(heavy ? {barrels: {r: {'0.000': [0, 0, 0], '0.120': [0, 0, -180], '0.240': [0, 0, -360]}}} : {})
+            }}
+        }};
+    }
+
+    (() => {
+        const base = SPECS.mind_rattler;
+        const metal = {c: '#353b44', n: 0.1};
+        const edge = {c: '#636d7a', n: 0.07};
+        const red = {c: '#ff2a1f', n: 0.01, edge: false};
+        const bone = (name, parent, pivot, cubes) => ({name, parent, pivot, cubes});
+        const bladeArm = (name, x, y, z) => bone(name, 'body', [x, y, z], [
+            C([x - 1, y - 6, z - 1], [2, 7, 2], metal),
+            C([x - 1.5, y - 8, z - 1.5], [3, 3, 3], metal),
+            C([x - 0.5, y - 17, z - 2], [1, 10, 3], edge),
+            C([x - 0.5, y - 19, z - 2], [1, 3, 1], edge)
+        ]);
+        const leg = (name, x) => bone(name, 'root', [x, 18, 0], [
+            C([x - 1, 2, -1], [2, 16, 2], metal), C([x - 1.5, 6, -2], [3, 4, 3], edge),
+            C([x - 2, 0, -3], [4, 3, 5], metal)
+        ]);
+        const arms = ['arm_left', 'arm_right', 'arm_lower_left', 'arm_lower_right'];
+        const sweep = Object.fromEntries(arms.map((name, i) => {
+            const side = i % 2 ? -1 : 1;
+            return [name, {r: {'0.000': [0, 0, 0], '0.200': [-45, 0, side * 75],
+                '0.500': [-15, 0, side * 68], '0.800': [0, 0, 0]}}];
+        }));
+        SPECS.mind_reaper = {...base, seed: 2016, res: 128, bones: [
+            bone('root', undefined, [0, 0, 0], []),
+            bone('body', 'root', [0, 18, 0], [
+                C([-4, 16, -2], [8, 4, 4], metal), C([-2, 20, -1.5], [4, 10, 3], edge),
+                C([-6, 28, -2.5], [12, 5, 5], metal), C([-3, 28.5, -2.8], [6, 1, 1], red),
+                C([-4, 23, 1], [8, 9, 4], metal)
+            ]),
+            bone('head', 'body', [0, 33, 0], [
+                C([-2.5, 33, -2], [5, 4, 4], metal), C([-2, 35, -2.25], [4, 1, 1], red)
+            ]),
+            bladeArm(arms[0], -7, 31, 0), bladeArm(arms[1], 7, 31, 0),
+            bladeArm(arms[2], -5, 24, 3), bladeArm(arms[3], 5, 24, 3),
+            leg('leg_left', -3), leg('leg_right', 3)
+        ], animations: {
+            'animation.mind_reaper.idle': base.animations['animation.mind_rattler.idle'],
+            'animation.mind_reaper.walk': base.animations['animation.mind_rattler.walk'],
+            'animation.mind_reaper.sweep': {length: 0.8, bones: {...sweep,
+                body: {r: {'0.000': [0, 0, 0], '0.200': [0, -45, 0], '0.500': [0, 255, 0], '0.800': [0, 360, 0]}}
+            }},
+            'animation.mind_reaper.leap': {length: 0.55, bones: {
+                body: {r: {'0.000': [15, 0, 0], '0.150': [37, 0, 0], '0.550': [0, 0, 0]}},
+                leg_left: {r: {'0.000': [0, 0, 0], '0.150': [-42, 0, 0], '0.550': [0, 0, 0]}},
+                leg_right: {r: {'0.000': [0, 0, 0], '0.150': [37, 0, 0], '0.550': [0, 0, 0]}}
+            }}
+        }};
+    })();
+
+    // Articulation and mounts for the combat frames.
+    (() => {
+        const steel = {c: '#404852', n: 0.07};
+        const joint = {c: '#24282e', n: 0.05};
+        const red = {c: '#ff291e', n: 0.015, edge: false};
+        const bone = (name, parent, pivot, cubes = []) => ({name, parent, pivot, cubes});
+        const angle = (length, frames) => ({r: Object.fromEntries(
+            frames.map(([t, ...value]) => [(t * length).toFixed(3), value]))});
+        const wave = (length, fn) => ({r: looped(length, STEP_TIME, t => [Math.round(fn(t)), 0, 0])});
+        const sin = t => Math.sin(t * 2 * Math.PI);
+
+        const drone = SPECS.mind_drone;
+        const manipulator = drone.bones.find(b => b.name === 'arm');
+        manipulator.cubes = [C([-0.5, 1.75, -1.5], [1, 2, 1], steel)];
+        drone.bones.splice(drone.bones.indexOf(manipulator) + 1, 0,
+            bone('wrist', 'arm', [0, 2, -1], [
+                C([-0.5, 0, -1.5], [1, 2, 1], joint), C([-1, 1, -2], [2, 1, 2], steel)
+            ]));
+        for (const b of drone.bones.filter(b => b.name.startsWith('finger_'))) {
+            b.parent = 'wrist';
+        }
+        const fly = drone.animations['animation.mind_drone.fly'];
+        fly.bones.arm = wave(1, t => -39 + sin(t) * 5);
+        fly.bones.wrist = wave(1, t => 38 - sin(t) * 6);
+        const work = drone.animations['animation.mind_drone.work'];
+        work.bones.wrist = {r: looped(1, STEP_TIME, t => [Math.round(24 + sin(t * 2 + 0.25) * 34),
+            Math.round(12 * sin(t)), Math.round(7 * sin(t * 2))])};
+
+        const ids = ['mind_rattler', 'mind_archer', 'mind_crossbow', 'mind_rifleman', 'mind_automatic', 'mind_gatling', 'mind_reaper'];
+        for (const id of ids) SPECS[id].animations = structuredClone(SPECS[id].animations);
+        for (const id of ids) {
+            const spec = SPECS[id];
+            const reaper = id === 'mind_reaper';
+            const heavy = id === 'mind_gatling';
+            const armed = !reaper && !heavy && id !== 'mind_rattler';
+            spec.res = 128;
+            spec.bones = structuredClone(spec.bones).filter(b => b.name !== 'weapon' || heavy);
+            const phase = reaper ? 0.62 : heavy ? 1.12 : 0.82;
+            const walk = spec.animations['animation.' + id + '.walk'];
+            const idle = spec.animations['animation.' + id + '.idle'];
+            walk.length = phase;
+            walk.bones = {body: {p: looped(phase, STEP_TIME, t => [0, Math.round(5 * sin(t * 2)) / 10, 0]),
+                r: looped(phase, STEP_TIME, t => [reaper ? 9 : 2, Math.round(sin(t) * 4), Math.round(sin(t) * 3)])}};
+            idle.bones.body = {r: looped(2, STEP_TIME, t => [Math.round(sin(t) * 2), 0, Math.round(sin(t + 0.25) * 1.5)])};
+            for (const [side, sign] of [['left', -1], ['right', 1]]) {
+                const leg = spec.bones.find(b => b.name === 'leg_' + side);
+                const x = heavy ? 3.4 * sign : leg.pivot[0];
+                const knee = reaper ? 9 : 7;
+                const hip = leg.pivot[1];
+                const w = heavy ? 4 : 2;
+                leg.pivot[0] = x;
+                leg.cubes = [C([x - w / 2, knee, -w / 2], [w, hip - knee, w], steel)];
+                const shin = 'shin_' + side;
+                spec.bones.push(bone(shin, leg.name, [x, knee, 0], [
+                    C([x - w / 2, 2, -w / 2], [w, knee - 2, w], steel),
+                    C([x - (w + 1) / 2, knee - 1, -w / 2 - 0.6], [w + 1, 3, w + 1], joint),
+                    C([x - (w + 1) / 2, 0, -w / 2 - 1.5], [w + 1, 2, w + 2], joint)]));
+                const shifted = t => t + (sign < 0 ? 0.5 : 0);
+                walk.bones[leg.name] = wave(phase, t => (heavy ? 20 : reaper ? 35 : 27) * sin(shifted(t)));
+                walk.bones[shin] = wave(phase, t => Math.max(0, sin(shifted(t) - 0.16)) * (heavy ? 28 : 50));
+
+                const upper = spec.bones.find(b => b.name === 'arm_' + side);
+                const elbow = 'elbow_' + side;
+                if (armed) {
+                    const grip = id === 'mind_archer' ? side === 'left' : side === 'right';
+                    const handX = id === 'mind_archer' ? -2.6 + (grip ? 0 : 2) : grip ? 1.9 : 0.2;
+                    const handZ = id === 'mind_archer' ? (grip ? -8 : -4.5) : grip ? -4.5 : -8;
+                    const armX = upper.pivot[0];
+                    const elbowY = 19.5;
+                    // Forearms face forward in the rest pose, with separate fists at the grip and support point.
+                    upper.cubes = [C([armX - 1, elbowY, -1], [2, 5, 2], steel)];
+                    spec.bones.push(bone(elbow, upper.name, [armX, elbowY, 0], [
+                        C([armX - 1, elbowY - 1, handZ + 1], [2, 2, Math.round(-handZ)], steel),
+                        C([Math.min(handX, armX) - 0.5, elbowY - 0.8, handZ], [Math.max(2, Math.round(Math.abs(armX - handX))), 2, 2], joint),
+                        C([handX - 1, elbowY - 0.9, handZ - 1], [2, 2, 2], steel)
+                    ]));
+                    if (grip) {
+                        spec.bones.push(bone('held_weapon', elbow, [handX, elbowY, handZ]));
+                    }
+                    walk.bones[upper.name] = wave(phase, t => sin(shifted(t)) * 3);
+                    walk.bones[elbow] = wave(phase, t => -sin(shifted(t)) * 4);
+                } else {
+                    const xArm = reaper ? 7 * sign : heavy ? 7 * sign : upper.pivot[0];
+                    upper.pivot[0] = xArm;
+                    const y = upper.pivot[1] - (reaper ? 7 : 6);
+                    const wArm = heavy ? 4 : 2;
+                    upper.cubes = [C([xArm - wArm / 2, y, -wArm / 2], [wArm, upper.pivot[1] - y, wArm], steel)];
+                    const blade = !heavy ? [C([xArm - 0.5, y - (reaper ? 13 : 10), -2], [1, reaper ? 10 : 7, 3], steel)] : [];
+                    spec.bones.push(bone(elbow, upper.name, [xArm, y, 0], [
+                        C([xArm - wArm / 2, y - 7, -wArm / 2], [wArm, 7, wArm], joint), ...blade
+                    ]));
+                    walk.bones[upper.name] = wave(phase, t => -sin(shifted(t)) * (heavy ? 9 : 25));
+                    walk.bones[elbow] = wave(phase, t => -Math.max(0, sin(shifted(t))) * 24);
+                }
+            }
+            const prefix = 'animation.' + id + '.';
+            if (armed) {
+                const bow = id === 'mind_archer';
+                const crossbow = id === 'mind_crossbow';
+                const shot = spec.animations[prefix + 'shot'];
+                shot.bones = {
+                    body: angle(0.24, [[0, 0, 0, 0], [0.23, -5, 0, 1], [1, 0, 0, 0]]),
+                    elbow_right: angle(0.24, [[0, 0, 0, 0], [0.23, -12, -2, 0], [1, 0, 0, 0]]),
+                    elbow_left: angle(0.24, [[0, 0, 0, 0], [0.23, -9, 2, 0], [1, 0, 0, 0]])
+                };
+                const length = bow ? 0.9 : crossbow ? 1.2 : 0.8;
+                spec.animations[prefix + (bow || crossbow ? 'windup' : 'reload')] = {length, bones: {
+                    arm_left: angle(length, [[0, 0, 0, 0], [0.35, bow ? -10 : 19, 3, -5], [1, 0, 0, 0]]),
+                    elbow_left: angle(length, [[0, 0, 0, 0], [0.35, -30, -16, 7], [0.75, bow ? -7 : -15, 14, -4], [1, 0, 0, 0]]),
+                    arm_right: angle(length, [[0, 0, 0, 0], [0.4, bow ? -15 : 12, -9, 4], [1, 0, 0, 0]]),
+                    elbow_right: angle(length, [[0, 0, 0, 0], [0.4, bow ? -44 : -13, bow ? 28 : 9, 0], [1, 0, 0, 0]])
+                }};
+            } else if (heavy) {
+                const body = spec.bones.find(b => b.name === 'body');
+                body.cubes.push(C([-7, 20, -4], [14, 8, 7], steel), C([-6, 14, 1], [12, 14, 6], joint),
+                    C([-5, 24, -4.5], [10, 1, 1], red), C([-4, 15, -3], [8, 6, 5], steel));
+                for (const [x, side] of [[-9, 'left'], [4, 'right']]) {
+                    spec.bones.find(b => b.name === 'arm_' + side).cubes.push(C([x, 22, -3], [5, 6, 6], steel));
+                }
+                const weapon = spec.bones.find(b => b.name === 'weapon');
+                weapon.parent = 'elbow_right';
+                for (const b of [weapon, spec.bones.find(b => b.name === 'barrels')]) {
+                    b.pivot[0] += 1.5;
+                    for (const c of b.cubes) c.o[0] += 1.5;
+                }
+                spec.bones.push(bone('sword', 'elbow_left', [-7, 14, -2], [
+                    C([-8, 12, -3], [2, 4, 2], joint), C([-9, 11, -3], [4, 1, 2], steel),
+                    C([-7.5, 1.5, -2.5], [1, 10, 1], red), C([-7.5, 0, -2.5], [1, 2, 1], red, {inflate: -0.15})
+                ]));
+                spec.animations[prefix + 'sword'] = {length: 1.05, bones: {
+                    arm_left: angle(1.05, [[0, 0, 0, 0], [0.28, -105, 18, 55], [0.42, -48, -70, -29], [1, 0, 0, 0]]),
+                    elbow_left: angle(1.05, [[0, 0, 0, 0], [0.28, -66, 5, 0], [0.42, -12, 0, 0], [1, 0, 0, 0]]),
+                    body: angle(1.05, [[0, 0, 0, 0], [0.28, -5, 25, -4], [0.45, 12, -27, 4], [1, 0, 0, 0]])
+                }};
+            } else if (reaper) {
+                for (const [side, sign] of [['left', -1], ['right', 1]]) {
+                    const lower = spec.bones.find(b => b.name === 'arm_lower_' + side);
+                    const x = 11.5 * sign;
+                    lower.pivot = [x, 24, 1.5];
+                    lower.cubes = [C([x - 1, 17, 0.5], [2, 7, 2], steel), C([Math.min(x, 3 * sign), 23, 1], [9, 2, 2], joint)];
+                    spec.bones.push(bone('elbow_lower_' + side, lower.name, [x, 17, 1.5], [
+                        C([x - 1, 10, 0.5], [2, 7, 2], joint), C([x - 0.5, 4, -0.5], [1, 12, 3], steel)
+                    ]));
+                    idle.bones[lower.name] = {r: looped(2, STEP_TIME, t => [Math.round(sin(t) * 5), 0, sign * Math.round(sin(t) * 4)])};
+                    idle.bones['elbow_lower_' + side] = {r: {'0.000': [-17, 0, 0]}};
+                    walk.bones[lower.name] = {r: looped(phase, STEP_TIME,
+                        t => [Math.round(sin(t + (sign < 0 ? 0.5 : 0)) * 19), 0, 0])};
+                    walk.bones['elbow_lower_' + side] = wave(phase, t => -18 - 15 * sin(t + (sign < 0 ? 0.5 : 0)));
+                }
+                for (const [name, length, preload, impact] of [
+                    ['sweep', 0.9, [-32, -18, 60], [-45, 20, 75]],
+                    ['cleave', 1.02, [-140, 0, 31], [-45, 0, 12]],
+                    ['thrust', 0.70, [-52, -13, 35], [-100, 2, 4]],
+                    ['dash', 0.55, [37, 0, 25], [-65, 0, 10]]
+                ]) {
+                    const bones = {};
+                    for (const side of ['left', 'right']) {
+                        const sign = side === 'left' ? -1 : 1;
+                        for (const part of ['', 'lower_']) {
+                            bones['arm_' + part + side] = angle(length, [[0, 0, 0, 0],
+                                [0.27, preload[0], preload[1] * sign, preload[2] * sign],
+                                [0.43, impact[0], impact[1] * sign, impact[2] * sign], [1, 0, 0, 0]]);
+                            bones['elbow_' + part + side] = angle(length, [[0, 0, 0, 0], [0.27, -72, 0, 0], [0.43, -8, 0, 0], [1, 0, 0, 0]]);
+                        }
+                        bones['shin_' + side] = angle(length, [[0, 0, 0, 0], [0.25, 39, 0, 0], [0.56, 18, 0, 0], [1, 0, 0, 0]]);
+                    }
+                    bones.body = name === 'sweep'
+                        ? angle(length, [[0, 0, 0, 0], [0.27, 3, -50, 0], [0.57, 8, 250, 0], [1, 0, 360, 0]])
+                        : angle(length, [[0, 0, 0, 0], [0.27, -13, -10, 0], [0.43, 27, 8, 0], [1, 0, 0, 0]]);
+                    spec.animations[prefix + name] = {length, bones};
+                }
+                Object.assign(spec.animations[prefix + 'leap'].bones, {
+                    shin_left: angle(0.55, [[0, 34, 0, 0], [0.5, 66, 0, 0], [1, 0, 0, 0]]),
+                    shin_right: angle(0.55, [[0, 34, 0, 0], [0.5, 58, 0, 0], [1, 0, 0, 0]])
+                });
+            } else {
+                spec.animations[prefix + 'strike'].bones.elbow_right =
+                    angle(0.45, [[0, 0, 0, 0], [0.22, -81, 0, 0], [0.48, -14, 0, 0], [1, 0, 0, 0]]);
+            }
+        }
+    })();
+
+    // Black ceramic and red accents from the two Machine Mind concept sheets.
+    (() => {
+        const black = {c:'#19181e', n:0.09};
+        const steel = {c:'#353039', n:0.10};
+        const red = {c:'#861623', n:0.08};
+        const hot = {c:'#ff2e35', n:0.01, edge:false};
+        const core = {c:'#ff9380', n:0.01, edge:false};
+        const c = C;
+        const phase = t => Math.sin(t * Math.PI * 2);
+        const motion = (length, fn) => ({r: looped(length, STEP_TIME, fn)});
+
+        for (const id of ['mind_rattler','mind_archer','mind_crossbow','mind_rifleman','mind_automatic','mind_gatling','mind_reaper']) {
+            const idle = SPECS[id].animations['animation.' + id + '.idle'];
+            const length = 3.2;
+            idle.length = length;
+            idle.bones.body = {r: looped(length, STEP_TIME, t => [1.4 * phase(t), 1.2 * phase(t - 0.15), 0.8 * phase(t + 0.25)]),
+                p: looped(length, STEP_TIME, t => [0, 0.22 * phase(t), 0])};
+            idle.bones.head = motion(length, t => [1.7 * phase(t - 0.13), 5 * phase(t - 0.19), -1.1 * phase(t)]);
+            for (const side of ['left','right']) {
+                const delay = side === 'left' ? 0.08 : 0.22;
+                idle.bones['elbow_' + side] = motion(length, t => [2.8 * phase(t - delay), 0, 0]);
+                idle.bones['shin_' + side] = motion(length, t => [1.8 * phase(t - delay), 0, 0]);
+            }
+        }
+        const drone = SPECS.mind_drone.animations['animation.mind_drone.fly'];
+        drone.bones.body = {r:looped(1,STEP_TIME,t=>[2+1.2*phase(t),0,1.4*phase(t+0.25)]),
+            p:looped(1,STEP_TIME,t=>[0,0.32*phase(t),0])};
+        drone.bones.arm = motion(1,t=>[-39+3.5*phase(t),0,0]);
+        drone.bones.wrist = motion(1,t=>[38-4.5*phase(t),0,0]);
+
+        // Stepped cutting edges keep the point and the hot bevel readable in box UV.
+        const ceramic = {c:'#292631', n:.08, all:[[1,1,1,1,'#635a66'],[-2,-2,1,1,'#17151d']]};
+        const iron = {c:'#443e4a', n:.095, sd:[[1,1,3,1,'#635966'],[1,-2,4,1,'#25222b']]};
+        const rubber = {c:'#18171d', n:.07, sd:[[0,1,8,1,'#34303a'],[0,3,8,1,'#302c35']]};
+        const enamel = {c:'#9d1828', n:.07, all:[[0,0,3,1,'#db4047'],[-2,-1,2,1,'#5f1625']]};
+        const flux = {c:'#ff343d', n:.025, edge:false};
+        const edge = {c:'#ffada0', n:.015, edge:false};
+        const brass = {c:'#ad6133', n:.09};
+        const box = (x,y,z,w,h,d,paint,tilt=0) => C([x-w/2,y,z-d/2],[w,h,d],paint,
+            tilt ? {rot:[0,0,tilt], pivot:[x,y+h/2,z]} : {});
+        const blade = (x,y,z,dir,long) => {
+            const pieces = [box(x,y-1,z,4,2,3,iron),box(x,y-4,z,3,4,2,enamel)];
+            for (let i=0;i<4;i++) {
+                const w = 4-i, h = i===3 ? 3 : long;
+                const bx = x+dir*i*.75, by = y-3-i*long-h;
+                pieces.push(box(bx,by,z,w,h,2,i===3?flux:ceramic),
+                    box(bx+dir*(w-.65)/2,by-.24,z-.48,1,h,2,i===3?edge:flux));
+            }
+            return pieces;
+        };
+        for (const id of ['mind_reaper','mind_gatling']) {
+            const spec = SPECS[id], heavy = id === 'mind_gatling';
+            spec.animations = JSON.parse(JSON.stringify(spec.animations));
+            spec.res = 256;
+            spec.visibleBox = heavy ? [4,4,1.5] : [5,5,1.6];
+            const at = name => spec.bones.find(b => b.name === name);
+            const add = (name,parent,pivot,cubes) => spec.bones.push({name,parent,pivot,cubes});
+            const anim = name => spec.animations['animation.'+id+'.'+name];
+            const B = box;
+            const y = heavy ? 27 : 33;
+            at('body').cubes = heavy ? [
+                B(0,12,0,9,6,7,rubber),B(0,17,0,14,7,9,ceramic),B(0,21,0,17,7,9,iron),
+                B(0,18,-4.6,7,9,3,rubber),B(0,26,-5,8,2,3,ceramic),
+                ...[19,21.6,24.2].map(h=>B(0,h,-6.1,5,1,1,flux)),
+                B(0,12,-4,5,5,3,enamel),B(0,18,5,13,10,4,rubber)
+            ] : [
+                B(0,16,0,7,4,5,ceramic),B(0,20,0,3,9,3,rubber),
+                ...[20,22.5,25].map(h=>B(0,h,0,4,1,4,iron)),
+                B(0,26,0,10,6,5,ceramic),B(0,25,-3,3,6,2,enamel),
+                B(0,26.5,-4.1,2,3,1,ceramic),B(0,31,0,3,3,3,iron),B(0,25,3,8,7,3,rubber)
+            ];
+            at('head').cubes = [B(0,y,0,5,5,5,ceramic),B(0,y+3,-1,5,2,4,iron),
+                B(0,y+2,-2.72,5,1,1,flux),B(0,y+1,-2.65,2,1,1,enamel)];
+            for (const [side,s] of [['left',-1],['right',1]]) {
+                if (!heavy || s===1) at('head').cubes.push(B(s*2.55,y+3,1,1,heavy?5:6,1,iron),
+                    B(s*2.55,y+6,1,1,1,1,enamel));
+                at('body').cubes.push(B(s*(heavy?5.4:3.6),heavy?21:26,heavy?-4.7:-2.8,
+                    heavy?4:3,heavy?7:6,3,ceramic,s*12), B(s*(heavy?5.8:4),heavy?22:29,heavy?-6:-4,
+                    2,heavy?4:2,1,enamel,s*12));
+                const leg=at('leg_'+side), shin=at('shin_'+side);
+                const x=s*(heavy?5.1:3.8), k=shin.pivot[1], w=heavy?5:3;
+                leg.pivot[0]=shin.pivot[0]=x;
+                leg.cubes=[B(x,k,0,w,leg.pivot[1]-k,w,rubber),B(x,k+1,-1,w,5,w,ceramic,s*10),
+                    B(x,k+3,-w/2-1,w,1,1,enamel,s*10)];
+                shin.cubes=[B(x,2,0,w-1,k-1,w,iron),B(x,k-1,-w/2,w+1,3,3,ceramic),
+                    B(x,2,-w/2,w-1,k-3,2,ceramic),B(x+s*(w/2-1),2,-w/2-1,1,k-3,1,enamel)];
+                for (const toe of [-1,1]) shin.cubes.push(B(x+toe*w*.26,0,-1.7,heavy?3:1,3,heavy?8:5,ceramic));
+                const arm=at('arm_'+side), elbow=at('elbow_'+side);
+                const ax=s*(heavy?10:6.4), ay=arm.pivot[1], ey=elbow.pivot[1];
+                arm.pivot[0]=elbow.pivot[0]=ax;
+                arm.cubes=[B(ax,ey,0,heavy?5:3,ay-ey+1,heavy?5:3,rubber),
+                    B(ax+s*.6,ay-2,0,heavy?8:5,heavy?7:4,heavy?8:5,ceramic,s*16),
+                    B(ax+s*.9,ay+(heavy?3:1),0,heavy?8:5,2,heavy?8:5,enamel,s*16),
+                    B(ax,ey+.5,-1.7,heavy?4:2,3,2,iron)];
+                elbow.cubes=[B(ax,ey-5,0,heavy?5:3,6,heavy?5:3,iron),
+                    B(ax,ey-5,-2,heavy?6:3,4,3,ceramic),B(ax,ey-7,0,heavy?4:2,3,3,rubber)];
+                anim('idle').bones[leg.name]=motion(3.2,t=>[2*phase(t),0,-s*(heavy?8:14)]);
+                if (heavy) {
+                    at('body').cubes.push(B(s*5,23,4.6,4,8,4,ceramic),B(s*5,29,4.8,3,2,3,iron));
+                    continue;
+                }
+                const lower=at('arm_lower_'+side), wrist=at('elbow_lower_'+side);
+                const bx=s*8.4;
+                lower.pivot=[s*4.2,25,2]; wrist.pivot=[bx,20,1.5];
+                lower.cubes=[B(s*6.4,21.3,2,3,7,3,iron,-s*39),B(bx,19.3,1.5,3,3,4,enamel)];
+                wrist.cubes=[B(bx,14,1.5,3,7,3,ceramic),B(bx,14,-.2,2,4,1,enamel)];
+                for (const [tag,parent,px,py,z] of [['dorsal',elbow.name,ax,ey-6,-.7],['ventral',wrist.name,bx,14,1]]) {
+                    const name=tag+'_blade_'+side;
+                    add(name,parent,[px,py,z],blade(px,py,z,s,tag==='dorsal'?4:3));
+                    anim('idle').bones[name]=motion(3.2,t=>[3*phase(t),0,s*(12+4*phase(t+.2))]);
+                }
+                anim('idle').bones[arm.name]=motion(3.2,t=>[-13+3*phase(t),0,-s*(96+3*phase(t))]);
+                anim('idle').bones[elbow.name]=motion(3.2,t=>[-20,0,s*(45+4*phase(t))]);
+                anim('idle').bones[lower.name]=motion(3.2,t=>[-12,0,-s*(17+3*phase(t+.2))]);
+            }
+            if (!heavy) continue;
+            const gun=at('weapon'), rotor=at('barrels'), sword=at('sword');
+            gun.pivot=[10,16,-3]; rotor.pivot=[10,16,-7]; sword.pivot=[-10,13,0];
+            gun.cubes=[B(10,12,-3,8,8,8,ceramic),B(10,13,-7,7,6,3,iron),B(10,19,-3,5,2,5,enamel)];
+            rotor.cubes=[B(10,13,-9,6,6,3,rubber),B(10,14,-15,4,4,3,iron)];
+            for(let i=0;i<6;i++) {
+                const a=i*Math.PI/3, x=10+2.25*Math.cos(a), y=16+2.25*Math.sin(a);
+                rotor.cubes.push(B(x,y-1,-14,2,2,11,iron),B(x,y-1,-19,2,2,2,ceramic),
+                    B(x,y-.5,-20,1,1,1,flux));
+            }
+            const belt=[];
+            for(let i=0;i<8;i++) {
+                const t=i/7;
+                belt.push(B(7-2.6*Math.sin(t*Math.PI),14+t*6.5-2.5*Math.sin(t*Math.PI),-3+6*t,
+                    2,1,2,brass,25-45*t));
+            }
+            add('feed_belt',gun.name,[7,14,-3],belt);
+            sword.cubes=[B(-10,10,0,2,5,2,rubber),B(-10,10,0,6,2,3,iron),
+                B(-10,1,0,3,10,2,flux),B(-10.8,1,-.8,1,9,1,edge),
+                B(-10.5,-3.5,0,2,5,2,flux),B(-11,-3.6,-.8,1,5,1,edge),
+                B(-11,-6,0,1,3,1,edge)];
+            for (const cube of sword.cubes) {cube.rot=[-13,0,47]; cube.pivot=sword.pivot;}
+            const beltBone=at('feed_belt');
+            spec.bones=spec.bones.filter(b=>![gun,rotor,beltBone].includes(b)).concat(gun,rotor,beltBone);
+            add('cannon_muzzle_gatling','barrels',[10,16,-20.5],[]);
+            const shot=anim('shot');
+            shot.length=.25;
+            shot.bones.weapon={p:{0:[0,0,0],'.05':[0,0,2.1],'.25':[0,0,0]}};
+            shot.bones.feed_belt={r:{0:[0,0,0],'.05':[16,0,8],'.15':[-9,0,-5],'.25':[0,0,0]}};
+            anim('windup').bones.body={r:{0:[0,0,0],'.35':[5,-7,3],1.6:[5,-7,3]}};
+            anim('sword').bones.sword={r:{0:[0,0,0],'.25':[-24,14,-24],'.4':[27,-34,18],1.05:[0,0,0]}};
+            anim('sword').bones.leg_left={r:{0:[0,0,0],'.25':[-14,0,-8],'.4':[9,0,5],1.05:[0,0,0]}};
+        }
+    })();
+
+    (() => {
+        const animations = SPECS.mind_reaper.animations;
+        const prefix = 'animation.mind_reaper.';
+        for (const obsolete of ['leap','dash','cleave','thrust']) delete animations[prefix+obsolete];
+        // Author in server ticks so visual contacts match MindReaperEntity.
+        function track(ticks, poses, channel='r') {
+            return {[channel]:Object.fromEntries(ticks.map((tick,i)=>[tick/20,poses[i]]))};
+        }
+        function clip(name, ticks, bones) {
+            animations[prefix+name]={length:ticks/20,loop:'once',bones};
+            return bones;
+        }
+        const neutral=[0,0,0];
+        const sweep=clip('sweep',22,{
+            root:track([0,4,7,10,13,16,22],[[0,0,0],[0,-38,0],[0,35,0],[0,143,0],[0,255,0],[0,346,0],[0,360,0]]),
+            body:track([0,4,7,15,22],[neutral,[-13,-14,9],[8,18,-7],[12,9,-3],neutral])
+        });
+        const flurry=clip('flurry',45,{
+            body:track([0,3,6,12,16,22,26,32,36,45],[neutral,[-7,-17,-5],[10,21,7],[-4,17,5],
+                [9,-23,-7],[-8,-18,-6],[14,25,7],[-6,20,5],[17,-26,-8],neutral])
+        });
+        const cross=clip('cross_strike',21,{
+            body:track([0,6,9,12,21],[neutral,[-16,0,0],[19,0,0],[15,0,0],neutral]),
+            head:track([0,6,9,21],[neutral,[12,0,0],[-14,0,0],neutral])
+        });
+        const ready=clip('charge_ready',8,{
+            body:track([0,3,8],[neutral,[-9,0,0],[28,0,0]]),
+            head:track([0,8],[neutral,[-19,0,0]])
+        });
+        const run=clip('charge_run',20,{
+            body:track([0,5,10,15,20],[[28,0,0],[23,0,3],[28,0,0],[23,0,-3],[28,0,0]]),
+            head:track([0,20],[[-19,0,0],[-19,0,0]])
+        });
+        const finish=clip('charge_stab',13,{
+            body:track([0,3,5,13],[[28,0,0],[36,0,0],[30,0,0],neutral]),
+            head:track([0,3,13],[[-19,0,0],[-28,0,0],neutral])
+        });
+        for (const [side,s] of [['left',-1],['right',1]]) {
+            const leg='leg_'+side, shin='shin_'+side;
+            ready[leg]=track([0,8],[neutral,[-38+s*16,0,-s*10]]);
+            ready[shin]=track([0,8],[neutral,[55-s*12,0,0]]);
+            run[leg]={r:looped(1,STEP_TIME,t=>[-10+s*53*Math.sin(t*4*Math.PI),0,-s*8])};
+            run[shin]={r:looped(1,STEP_TIME,t=>[35-s*30*Math.sin(t*4*Math.PI-.8),0,0])};
+            finish[leg]=track([0,3,7,13],[[-10,0,-s*8],[-26+s*29,0,-s*12],[-19+s*20,0,-s*10],neutral]);
+            finish[shin]=track([0,3,13],[[35,0,0],[40-s*17,0,0],neutral]);
+            sweep[leg]=track([0,4,7,16,22],[neutral,[-24,s*10,-s*20],[-9,s*16,-s*22],[-16,-s*10,-s*13],neutral]);
+            cross[leg]=track([0,6,9,21],[neutral,[-24+s*8,0,-s*13],[-10-s*15,0,-s*16],neutral]);
+            for (const upper of [true,false]) {
+                const tier=upper?'':'lower_';
+                const joints=['arm_'+tier+side,'elbow_'+tier+side,(upper?'dorsal':'ventral')+'_blade_'+side];
+                // Yaw and roll are specified on one side and mirrored across the spine.
+                function pose(target,ticks,poses) {
+                    joints.forEach((joint,i)=>{
+                        target[joint]=track(ticks,poses.map(p=>[p[i][0],s*p[i][1],s*p[i][2]]));
+                    });
+                }
+                const guard=upper?[[-15,0,-88],[-22,0,44],[0,0,10]]:[[-15,0,-22],[-12,0,4],[0,0,12]];
+                const coiled=upper?[[-20,-14,-48],[-80,24,33],[16,-15,12]]:[[-10,18,-38],[-44,-32,-14],[8,14,-20]];
+                const extended=[[upper?-17:14,upper?-8:12,upper?-97:-78],[2,3,upper?-4:-8],[0,0,0]];
+                pose(sweep,[0,4,7,15,19,22],[guard,coiled,extended,extended,coiled,guard]);
+                // Opposite corners answer each other: upper left, lower right, upper right, lower left.
+                const hit=upper?(s<0?6:26):(s>0?16:36);
+                const raised=upper?[[-124,-24,-55],[-51,-18,25],[-15,10,15]]:[[24,55,-68],[-42,12,-34],[5,15,-8]];
+                const slash=upper?[[-54,45,-22],[-15,24,15],[12,15,4]]:[[-72,-49,-12],[-12,-22,12],[4,-10,8]];
+                pose(flurry,[0,hit-5,hit-2,hit,hit+2,hit+7,45],[guard,guard,raised,slash,slash,guard,guard]);
+                // Upper points drive straight forward while the low edges cross below them.
+                const loaded=upper?[[25,-12,-37],[-119,12,27],[10,0,2]]:[[5,32,-90],[-22,23,-8],[0,18,-4]];
+                const contact=upper?[[-103,4,-9],[-9,-4,6],[3,0,1]]:[[-74,-46,-23],[-25,-20,12],[-4,-16,9]];
+                pose(cross,[0,6,9,12,21],[guard,loaded,contact,contact,guard]);
+                const sweptBack=upper?[[64,8,-24],[-6,2,9],[3,0,2]]:[[48,20,-32],[5,3,8],[6,0,2]];
+                const rearLift=sweptBack.map(([x,y,z])=>[x+4,y,z-2]);
+                pose(ready,[0,3,8],[guard,coiled,sweptBack]);
+                pose(run,[0,5,10,15,20],[sweptBack,rearLift,sweptBack,rearLift,sweptBack]);
+                const stab=[[upper?-122:-108,upper?6:-9,upper?-10:-21],[-5,0,6],[1,0,2]];
+                pose(finish,[0,1,3,5,13],[sweptBack,sweptBack,stab,stab,guard]);
+            }
+        }
+    })();
+
+    // Strider: a low pilotless hull and two mechanically digitigrade legs.
+    (() => {
+        const hull = {c:'#1c1b22',n:0.11}, panel = {c:'#3f3a44',n:0.10}, red = {c:'#83212a',n:0.09};
+        const lamp = {c:'#ff2927',n:0.01,edge:false}, bone = (name,parent,pivot,cubes=[])=>({name,parent,pivot,cubes});
+        const bones = [
+            bone('root',undefined,[0,0,0]),
+            bone('hull','root',[0,25,0],[
+                C([-8,24,-5],[16,7,11],hull),C([-7,28,-7],[14,5,8],panel),
+                C([-5,31,-3],[10,4,8],hull),C([-5,27,-7.4],[10,2,1],red),
+                C([-4,28,-7.9],[8,1,1],lamp),C([-8,25,4.5],[16,6,3],red),
+                C([-4,23,-3],[8,3,8],panel),C([-3,33,2],[6,2,5],panel)
+            ])
+        ];
+        const walk = {hull:{p:looped(0.66,STEP_TIME,t=>[0,0.45*Math.cos(t*4*Math.PI),0])}};
+        const idle = {hull:{r:looped(2.6,STEP_TIME,t=>[1.1*Math.sin(t*2*Math.PI),0,0.8*Math.sin(t*2*Math.PI+0.25)])}};
+        const shot = {};
+        for (const [side,sign] of [['left',-1],['right',1]]) {
+            const x=6*sign, gx=11*sign;
+            const hip='hip_'+side,knee='knee_'+side,hock='hock_'+side,foot='foot_'+side,gun='gun_'+side;
+            bones.push(bone(hip,'root',[x,25,0],[
+                C([x-2.5,19,-1.5],[5,7,5],hull),C([x-2,17,2],[4,7,4],panel),C([x-1,20,-2],[2,4,1],red)
+            ]),bone(knee,hip,[x,17,4],[
+                C([x-2.5,13,2],[5,5,5],hull),C([x-1.5,8,3],[3,9,3],panel),
+                C([x-1.5,13,5.5],[3,4,2],red)
+            ]),bone(hock,knee,[x,8,5],[
+                C([x-1.5,2,1],[3,6,4],panel),C([x-1,4,0.25],[2,5,1],red)
+            ]),bone(foot,hock,[x,2,1],[
+                C([x-2.5,0,-3],[5,3,7],hull),C([x-2,1,-4],[4,1,2],panel)
+            ]),bone(gun,'hull',[gx,29,-2],[
+                C([gx-2,26,-8],[4,6,12],hull),C([gx-2.5,28,-9],[5,3,6],panel),
+                C([gx-1,28,-17],[2,2,10],hull),C([gx-1.5,27.5,-18],[3,3,3],panel),
+                C([gx-0.5,29,-18.1],[1,1,1],lamp)
+            ]),bone('cannon_muzzle_'+side,gun,[gx,29,-18]));
+            const wave=(amplitude,shift,base=0)=>({r:looped(0.66,STEP_TIME,t=>[base+amplitude*Math.sin(t*2*Math.PI+shift+(sign<0?Math.PI:0)),0,0])});
+            walk[hip]=wave(25,0); walk[knee]=wave(-29,-0.65,8); walk[hock]=wave(24,-1.1,-8); walk[foot]=wave(-13,-1.3);
+            shot[gun]={p:{'0.000':[0,0,0],'0.050':[0,0,1.1],'0.190':[0,0,0]}};
+        }
+        SPECS.mind_strider={seed:2031,res:256,bones,noCoplanarFaces:true,separateFaces:true,animations:{
+            'animation.mind_strider.idle':{length:2.6,loop:'loop',bones:idle},
+            'animation.mind_strider.walk':{length:0.66,loop:'loop',bones:walk},
+            'animation.mind_strider.shot':{length:0.19,bones:shot},
+            'animation.mind_strider.reload':{length:0.7,bones:{
+                gun_left:{r:{'0.000':[0,0,0],'0.250':[0,0,-7],'0.700':[0,0,0]}},
+                gun_right:{r:{'0.000':[0,0,0],'0.250':[0,0,7],'0.700':[0,0,0]}}
+            }}
+        }};
+    })();
+
+    // Siege crab: low segmented carapace, a raised mortar socket and six folding outriggers.
+    (() => {
+        const id='mind_siege_crab';
+        const bolt='#736273', seam='#1d161f';
+        const plate={c:'#39333e',n:.105,all:[[1,1,2,1,bolt],[-2,1,1,1,bolt],[1,-2,2,1,seam]],
+            tp:[[1,1,2,1,bolt],[-3,-2,2,1,bolt],[3,2,1,3,'#514451']]};
+        const iron={c:'#24212a',n:.10,sd:[[1,1,4,1,'#514651'],[1,-2,5,1,seam]]};
+        const joint={c:'#17161d',n:.09,all:[[0,2,32,1,'#302c36'],[0,5,32,1,'#302c36']]};
+        const wine={c:'#681722',n:.11,all:[[0,0,4,1,'#ac3443'],[1,1,1,1,bolt],[-2,-2,1,1,seam]]};
+        const red={c:'#ab1b2a',n:.075,all:[[0,0,5,1,'#dc3945'],[-3,-2,2,1,'#61141f']]};
+        const hot={c:'#ff302c',n:.018,edge:false}, ember={c:'#ff982f',n:.025,edge:false};
+        const bore={c:'#0d0c11',n:.035,edge:false};
+        const bones=[], animations={};
+        const add=(name,parent,pivot,cubes=[])=>{bones.push({name,parent,pivot,cubes});return cubes;};
+        const box=(x,y,z,w,h,d,mat,opts)=>C([x-w/2,y-h/2,z-d/2],[w,h,d],mat,opts);
+        // A fitted plate on a link. End points stay in chassis coordinates so every hinge shares a centre.
+        function link(a,b,w,d,mat,from=0,to=1,offset=[0,0,0]) {
+            const delta=b.map((v,i)=>v-a[i]),length=Math.hypot(...delta);
+            const mid=a.map((v,i)=>v+delta[i]*(from+to)/2+offset[i]);
+            const sign=delta[1]<0?-1:1, deg=180/Math.PI;
+            const rot=[Math.asin(sign*delta[2]/length)*deg,0,Math.atan2(sign*delta[0],sign*delta[1])*deg];
+            return box(...mid,w,Math.max(1,Math.round(length*(to-from))),d,mat,{rot,pivot:mid});
+        }
+        const cycle=(len,fn)=>({r:looped(len,STEP_TIME,fn)});
+        const keys=(times,values,ch='r')=>({[ch]:Object.fromEntries(times.map((t,i)=>[t,values[i]]))});
+        const clip=(name,length,bones,loop='once')=>{animations['animation.'+id+'.'+name]={length,bones,loop};};
+        const zero=[0,0,0];
+        add('root',undefined,zero);
+        const hull=add('hull','root',[0,24,0],[
+            box(0,21,0,30,8,32,joint),box(0,26,0,43,9,37,iron),
+            box(0,31,0,37,6,38,plate),box(0,35,2,27,4,29,iron),
+            box(0,23,-19,20,7,6,joint),box(0,28,-20,17,6,5,plate),
+            box(0,23,20,24,7,5,joint)
+        ]);
+        for(const s of [-1,1]){
+            // Separate cheeks, overlapping flank armour, recessed hot slots and rear heat exchangers.
+            hull.push(box(s*12,29,-18,9,7,9,iron),box(s*12,30,-23,6,3,2,red),
+                box(s*12,30,-24.1,3,2,1,hot),box(s*11,35,-13,9,3,9,wine),
+                box(s*16,33,-8,7,4,12,plate),box(s*19,26,18,8,9,9,wine),
+                box(s*11,34,15,9,3,10,iron));
+            for(const z of [-12,0,12]) hull.push(box(s*20,28,z,7,8,10,plate),
+                box(s*23.3,29,z,2,3,7,wine),box(s*24.1,29,z-1,1,2,3,hot));
+            for(let i=0;i<4;i++)hull.push(box(s*11,35.6,10+i*2.2,7,2,1,plate));
+            const side=s<0?'left':'right',base=[s*15,33,13+s*2];
+            add('aerial_'+side,'hull',base,[
+                box(base[0],36,base[2],3,6,3,iron),box(base[0],42,base[2],2,10,2,plate),
+                box(base[0],49+s,base[2],1,10+s*2,1,iron),box(base[0],43,base[2],2,2,2,red)]);
+            add('booster_'+side,'hull',[s*19,24,19],[box(s*19,22,19,7,8,8,joint),
+                box(s*19,19,19,8,3,9,plate),box(s*19,17.4,19,5,1,6,hot)]);
+        }
+
+        // Raised shoulder cassettes break up the roof line and overhang the walking gear.
+        for (const s of [-1,1]) {
+            for (const z of [-11,2,15]) {
+                const pivot=[s*19.5,33,z],opts={rot:[0,0,s*18],pivot};
+                hull.push(box(s*19.5,33,z,9,5,11,z===15?wine:plate,opts),
+                    box(s*23.6,31.3,z,2,3,8,z===2?red:wine,opts));
+            }
+            hull.push(box(s*9,22,-19,7,6,6,wine),box(s*9,23,-22.2,5,2,1,hot));
+        }
+        // The tube is open at the top. Its dark bore is sunk below the four lip segments.
+        const axis=[0,35.4,10.75], tilt={rot:[-24,0,0],pivot:axis};
+        hull.push(box(0,36,10,17,5,16,iron),box(-6.5,38,10,4,7,10,plate),box(6.5,38,10,4,7,10,plate));
+        add('mortar','hull',axis,[box(0,37,10.75,11,5,12,wine,tilt)]);
+        const tube=add('mortar_slide','mortar',axis);
+        function tubeRing(y,width,height,mat){
+            const z=axis[2], thick=2, inner=width-2*thick;
+            tube.push(box(0,y,z-width/2+1,inner,height,thick,mat,tilt),box(0,y,z+width/2-1,inner,height,thick,mat,tilt),
+                box(-width/2+1,y,z,thick,height,inner,mat,tilt),box(width/2-1,y,z,thick,height,inner,mat,tilt));
+        }
+        tubeRing(48.4,9,22,iron);tubeRing(41,12,5,plate);tubeRing(47,10,2,wine);
+        tubeRing(56.4,10,3,plate);tubeRing(59.3,10,2,red);tubeRing(61,11,2,iron);
+        tube.push(box(0,54,10.75,6,1,6,bore,tilt),box(0,59.4,6.65,3,1,1,ember,tilt));
+        const gun=add('flamer','hull',[0,26.4,-17],[
+            box(0,26.4,-23,12,9,13,iron),box(0,29.4,-25,9,4,10,plate),
+            box(0,26.4,-34,7,6,17,joint),box(0,26.4,-44,5,5,10,iron)]);
+        for(const z of [-30,-35,-40,-47]) gun.push(box(0,26.4,z,8,7,2,z===-40?wine:plate));
+        for(const s of [-1,1])gun.push(box(s*4.3,26.4,-35,2,2,15,wine),
+            box(s*3,26.4,-49,2,6,4,iron));
+        gun.push(box(0,28.8,-49,5,2,4,iron),box(0,24,-49,5,2,4,iron),
+            box(0,26.4,-49.5,4,3,2,ember),box(0,26.4,-50,2,2,2,hot));
+        // Lift the nozzle clear of the front knees; keep its rear end on the mantlet.
+        const flamer= bones.find(b=>b.name==='flamer');
+        flamer.pivot[1]+=4;
+        for(const cube of gun){
+            cube.o[1]+=4;
+            cube.o[2]=-17+(cube.o[2]+17)*1.16;
+            cube.s[2]=Math.max(1,Math.round(cube.s[2]*1.16));
+        }
+        hull.push(box(-9,30,-14,7,5,7,iron),box(-9,30,-18,4,2,2,hot));
+
+        const stride=1.2, wave=t=>Math.sin(2*Math.PI*t);
+        const idle={hull:cycle(3,t=>[.65*wave(t),0,.45*wave(t+.25)])};
+        const walk={hull:{p:looped(stride,STEP_TIME,t=>[.6*wave(t),.65*(1-Math.cos(4*Math.PI*t)),0]),
+            r:looped(stride,STEP_TIME,t=>[1.1*wave(2*t),1.6*wave(t),1.7*wave(t+.25)])}};
+        const fly={hull:cycle(1.4,t=>[2+1.5*wave(t),0,1.4*wave(t+.25)])};
+        const fire={mortar_slide:keys([0,.05,.15,.32,.70],[zero,[0,-3.6,1.6],[0,-3.1,1.4],[0,.45,-.2],zero],'p'),
+            hull:keys([0,.1,.28,.7],[zero,[-4,0,0],[1.5,0,0],zero])};
+        const burst={flamer:keys([0,.05,.13,.24,.36],[zero,[0,.3,1.6],[0,0,.25],[0,.2,.9],zero],'p'),
+            hull:keys([0,.08,.22,.36],[zero,[-1.4,-.7,0],[.45,.4,0],zero])};
+        for(const s of [-1,1]){
+            const side=s<0?'left':'right';
+            idle['aerial_'+side]=cycle(3,t=>[.8*wave(t),0,s*.9*wave(t+.1)]);
+            fire['aerial_'+side]=keys([0,.08,.19,.34,.7],[zero,[8,0,s*5],[-6,0,-s*4],[3,0,s*2],zero]);
+            fly['booster_'+side]=cycle(1.4,t=>[-7+3*wave(t),0,s*(8+2*wave(t))]);
+            for(let i=0;i<3;i++){
+                const rank=i-1, suffix=i+'_'+side;
+                const hip=[s*(i===1?20:15),23,rank*14];
+                const knee=[s*(i===1?39:31),i===1?26:25,rank*27];
+                const foot=[s*(i===1?53:40),2,rank*36];
+                const leg='leg_'+suffix, shin='shin_'+suffix, toe='foot_'+suffix;
+                add(leg,'root',hip,[box(...hip,9,8,9,joint),link(hip,knee,6,7,joint),
+                    link(hip,knee,8,9,plate,.23,.83,[0,1,0]),link(hip,knee,7,9,wine,.65,.80,[0,1.4,0]),
+                    link(hip,knee,4,3,red,.32,.61,[0,2,-3.3]),
+                    box(...knee,9,8,9,iron),box(knee[0]+s*4.4,knee[1],knee[2],2,5,5,wine)]);
+                add(shin,leg,knee,[link(knee,foot,5,5,joint),link(knee,foot,7,8,plate,.08,.50),
+                    link(knee,foot,6,8,wine,.48,.58),link(knee,foot,8,8,iron,.59,.89),
+                    link(knee,foot,6,2,i===2?wine:red,.63,.86,[0,0,-4.5]),
+                    link(knee,foot,4,1,hot,.68,.73,[0,0,-5.45]),link(knee,foot,7,2,iron,.10,.40,[0,0,-4.3]),
+                    link(knee,foot,2,2,plate,.19,.75,[s*-3,0,2.2])]);
+                add(toe,shin,foot,[box(foot[0],2,foot[2],8,4,9,iron),
+                    ...[-1,1].map(d=>box(foot[0]+d*2.1,1.5,foot[2]-4.6,3,3,4,plate))]);
+                const offset=(i+(s<0?1:0))*.5;
+                const lift=t=>Math.max(0,wave(t+offset));
+                walk[leg]=cycle(stride,t=>[0,s*13*Math.cos(2*Math.PI*(t+offset)),-s*12*lift(t)]);
+                walk[shin]=cycle(stride,t=>[0,0,s*20*lift(t)]);
+                walk[toe]=cycle(stride,t=>[0,0,-s*8*lift(t)]);
+                fly[leg]=cycle(1.4,t=>[rank*7,s*rank*11,s*(13+2*wave(t+offset))]);
+                fly[shin]=cycle(1.4,t=>[0,0,-s*(45+4*wave(t+offset))]);
+                fire[leg]=keys([0,.09,.22,.7],[zero,[rank*2,0,s*5],[0,0,s*3],zero]);
+                fire[shin]=keys([0,.09,.22,.7],[zero,[0,0,-s*8],[0,0,-s*4],zero]);
+            }
+        }
+        clip('idle',3,idle,'loop');clip('walk',stride,walk,'loop');clip('fly',1.4,fly,'loop');
+        clip('fire',.7,fire);clip('burst',.36,burst);
+        clip('charge',.5,{mortar_slide:keys([0,.18,.34,.5],[zero,[0,-1.6,.7],[0,-.8,.35],zero],'p'),
+            flamer:keys([0,.3,.5],[zero,[3,0,0],zero])});
+        SPECS[id]={res:512,seed:4176,visibleBox:[9,6,2],separateFaces:true,bones,animations};
+    })();
+
+    // Calamity. All coordinates are authored in world pixels, with -Z forward.
+    (() => {
+        const black={c:'#111116',n:0.14}, iron={c:'#25252d',n:0.12}, edge={c:'#45434a',n:0.13};
+        const wine={c:'#760d18',n:0.12}, red={c:'#d51b2b',n:0.05}, glow={c:'#ff263b',n:0.015,edge:false};
+        const bones=[], add=(name,parent,pivot,cubes=[])=>bones.push({name,parent,pivot,cubes});
+        const box=(x,y,z,w,h,d,mat)=>C([x,y,z],[w,h,d],mat);
+        const loop=(length,fn)=>({r:looped(length,STEP_TIME,fn)});
+        const panel=(x,y,z,w,h,d)=>[
+            box(x,y,z,w,h,d,iron),box(x+1,y+h-2,z-0.4,w-2,2,1,edge),
+            box(x+2,y+2,z-0.7,Math.max(1,w-4),2,1,wine)
+        ];
+        add('root',undefined,[0,0,0]);
+        add('hull','root',[0,83,0],[
+            box(-43,57,-36,86,44,76,black),box(-38,80,-39,76,29,82,iron),
+            box(-31,51,-28,62,21,65,iron),box(-28,47,-25,56,9,58,black),
+            box(-35,106,-27,70,13,62,black),box(-23,116,-19,46,6,48,edge),
+            box(-25,48,20,50,11,13,wine)
+        ]);
+        add('main_armor','hull',[0,82,-37],[
+            ...panel(-42,65,-47,31,26,13),...panel(11,65,-47,31,26,13),
+            ...panel(-31,54,-42,62,12,9),box(-25,94,-45,50,8,11,wine),
+            box(-35,93,-45,10,9,8,edge),box(25,93,-45,10,9,8,edge)
+        ]);
+        add('core','hull',[0,76,-43],[
+            box(-13,62,-45,26,30,13,black),box(-10,66,-46,20,22,10,wine),
+            ...[67,74,81].map(y=>box(-8,y,-46.6,16,3,1,glow)),
+            box(-11,65,-47,3,24,2,edge),box(8,65,-47,3,24,2,edge)
+        ]);
+        add('side_armor','hull',[0,88,0],[-1,1].flatMap(side=>{
+            const x=side<0?-52:38;
+            return [box(x,64,-24,14,28,53,iron),box(x-1,70,-18,16,8,39,wine),
+                box(x-0.4,81,-18,15,12,39,edge),box(x+2,61,14,10,10,24,black),
+                ...[0,1,2,3].map(i=>box(x+1,84,-13+i*8,13,3,3,black)),
+                box(x+4,69,29,6,8,10,glow)];
+        }));
+        add('details','hull',[0,91,15],[
+            ...panel(-26,66,38,52,29,10),box(-15,69,48,30,19,2,black),
+            ...[70,75,80,85].map(y=>box(-12,y,50,24,2,2,glow)),
+            ...[-22,18].flatMap(x=>[box(x,111,13,5,25,5,black),box(x+1,134,14,3,12,3,edge),box(x+0.6,134.5,13.6,4,3,4,red)]),
+            ...[-39,34].flatMap(x=>[box(x,59,6,5,12,31,wine),box(x+0.5,64,29,4,9,11,edge)])
+        ]);
+        const walk={main_armor:{p:looped(1.55,STEP_TIME,t=>[0,1.2*Math.cos(4*Math.PI*t),0])}};
+        const flying={main_armor:loop(1.55,t=>[2*Math.sin(t*2*Math.PI),0,1.4*Math.cos(t*2*Math.PI)])};
+        const turnLength=1.05;
+        const turns={left:{},right:{}};
+        for(const [end,z,signZ] of [['front',-31,-1],['rear',32,1]]) {
+            for(const [side,sgn] of [['left',-1],['right',1]]) {
+                const id=end+'_'+side, x=sgn*42, k=sgn*72, foot=sgn*95;
+                const kneeZ=z+signZ*12, footZ=z+signZ*20;
+                const span=(name,parent,a,b,w,d,mat)=>{
+                    const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+                    const mid=a.map((v,i)=>(v+b[i])/2);
+                    const len=Math.ceil(Math.hypot(dx,dy,dz));
+                    const rx=Math.atan2(dz,-dy)*180/Math.PI;
+                    const rz=Math.atan2(dx,-dy)*180/Math.PI;
+                    add(name,parent,a,[C([mid[0]-w/2,mid[1]-len/2,mid[2]-d/2],[w,len,d],mat,{rot:[-rx,0,rz],pivot:mid})]);
+                };
+                add('leg_'+id,'root',[x,75,z],[
+                    box(x-15,64,z-14,30,25,28,black),box(x-12,66,z-15,24,18,30,edge),
+                    box(x-7,70,z-16,14,9,2,wine),box(x-5,74,z-16.7,10,3,1,glow)
+                ]);
+                span('thigh_'+id,'leg_'+id,[x,73,z],[k,43,kneeZ],22,24,iron);
+                add('joint_'+id,'thigh_'+id,[k,43,kneeZ],[
+                    box(k-12,32,kneeZ-11,24,22,22,black),box(k-10,34,kneeZ-12,20,17,24,iron),
+                    box(k-9,40,kneeZ-13,18,4,2,red)
+                ]);
+                span('shin_'+id,'joint_'+id,[k,43,kneeZ],[foot,13,footZ],21,23,black);
+                add('shin_armor_'+id,'shin_'+id,[foot,18,footZ],[
+                    ...panel(foot-13,11,footZ-15,26,21,11),box(foot-10,11,footZ-17,20,19,3,wine),
+                    ...[13,19,25].map(y=>box(foot-7,y,footZ-18,14,3,1,glow)),
+                    box(foot-15,8,footZ-10,5,23,17,edge),box(foot+10,8,footZ-10,5,23,17,edge)
+                ]);
+                add('foot_'+id,'shin_'+id,[foot,10,footZ],[
+                    box(foot-17,0,footZ-19,34,10,37,black),box(foot-14,6,footZ-17,28,8,31,iron),
+                    ...[-12,-3,6].map(a=>box(foot+a,1,footZ-22,7,7,14,edge)),
+                    box(foot-10,7,footZ-20,20,2,3,wine)
+                ]);
+                const phase=(end==='front'?0:Math.PI)+(sgn<0?0:Math.PI);
+                walk['leg_'+id]=loop(1.55,t=>[13*Math.sin(t*2*Math.PI+phase),0,sgn*2*Math.cos(t*2*Math.PI+phase)]);
+                walk['joint_'+id]=loop(1.55,t=>[-13*Math.max(0,Math.sin(t*2*Math.PI+phase-0.55)),0,0]);
+                walk['foot_'+id]=loop(1.55,t=>[-5*Math.sin(t*2*Math.PI+phase),0,0]);
+                for (const [direction, sign] of [['left',-1],['right',1]]) {
+                    const cycle=t=>(t + phase/(2*Math.PI))%1;
+                    const lift=t=>Math.pow(Math.sin(Math.PI*Math.min(1,cycle(t)/0.48)),2);
+                    const pivot=t=>16*Math.cos(2*Math.PI*(cycle(t)+0.26));
+                    turns[direction]['leg_'+id]={
+                        r:looped(turnLength,STEP_TIME,t=>[signZ*5*lift(t),sign*pivot(t),sgn*5*lift(t)]),
+                        p:looped(turnLength,STEP_TIME,t=>[0,2.5*lift(t),0])
+                    };
+                    turns[direction]['joint_'+id]=loop(turnLength,t=>[-13*lift(t),0,sgn*4*lift(t)]);
+                    turns[direction]['foot_'+id]=loop(turnLength,t=>[7*lift(t),-sign*pivot(t)*0.4,0]);
+                }
+                flying['leg_'+id]=loop(1.55,t=>[-18+3*Math.sin(t*2*Math.PI),0,0]);
+                flying['joint_'+id]=loop(1.55,t=>[28+3*Math.cos(t*2*Math.PI),0,0]);
+            }
+        }
+        add('main_cannon','hull',[0,102,-35]);
+        add('main_cannon_base','main_cannon',[0,102,-36],[
+            box(-23,86,-62,46,34,34,black),box(-20,90,-66,40,27,34,iron),
+            ...[-22,17].map(x=>box(x,92,-60,5,24,17,wine))
+        ]);
+        add('main_cannon_barrel','main_cannon_base',[0,102,-56],[
+            box(-13,90,-125,26,24,65,black),box(-11,94,-126,22,16,68,iron)
+        ]);
+        add('main_cannon_armor','main_cannon_barrel',[0,102,-95],[-68,-86,-103,-118].flatMap(z=>[
+            box(-16,89,z,32,26,7,iron),box(-13,113,z+0.5,26,5,6,edge),
+            box(-17,96,z+1,3,13,5,wine),box(14,96,z+1,3,13,5,wine)
+        ]));
+        add('main_cannon_energy_rings','main_cannon_barrel',[0,102,-111],[-73,-95,-114].flatMap(z=>[
+            box(-14,90,z,28,1,2,red),box(-14,113,z,28,1,2,red),
+            box(-14,91,z,1,22,2,glow),box(13,91,z,1,22,2,glow)
+        ]));
+        add('main_cannon_core','main_cannon_barrel',[0,102,-133],[
+            box(-16,86,-137,32,5,17,iron),box(-16,113,-137,32,5,17,iron),
+            box(-17,90,-137,5,24,17,iron),box(12,90,-137,5,24,17,iron),
+            box(-11,91,-132,22,22,3,black),box(-8,95,-133,16,14,2,wine),
+            box(-5,98,-134.1,10,8,1,glow),
+            box(-12,90,-137.3,24,2,2,glow),box(-12,112,-137.3,24,2,2,glow),
+            box(-13,92,-137.3,2,20,2,glow),box(11,92,-137.3,2,20,2,glow)
+        ]);
+        add('main_muzzle','main_cannon_core',[0,102,-138]);
+        const burst={}, launches={};
+        for(const [side,sgn] of [['left',-1],['right',1]]) {
+            const px=sgn*44,gx=sgn*58;
+            add('pod_'+side,'hull',[px,116,10],[
+                box(px-11,109,4,22,15,25,black),box(px-9,119,7,18,12,18,edge)
+            ]);
+            add('rocket_aim_'+side,'pod_'+side,[px,138,4]);
+            add('rocket_launcher_'+side,'rocket_aim_'+side,[px,138,4],[
+                box(px-17,124,-9,34,31,28,black),box(px-18,127,-8,36,26,8,iron),
+                box(px-17,153,-7,34,5,24,edge),box(px-18,127,11,36,7,7,wine)
+            ]);
+            for(let row=0;row<3;row++) for(let col=0;col<2;col++){
+                const x=px-8+col*16,y=130+row*8;
+                add('rocket_'+side+'_'+(row*2+col+1),'rocket_launcher_'+side,[x,y,-10],[
+                    box(x-4,y-3,-11,8,7,7,iron),box(x-3,y-2,-12,6,5,4,black),
+                    box(x-2,y-1.5,-13,4,4,3,red),box(x-1,y-0.5,-13.3,2,2,1,glow)
+                ]);
+            }
+            launches['rocket_launcher_'+side]={r:{'0.000':[0,0,0],'0.160':[-12,0,0],'0.640':[0,0,0]}};
+            add('gatling_'+side,'hull',[gx,78,-22],[
+                box(gx-13,65,-39,26,28,35,black),box(gx-14,68,-38,28,21,23,iron),
+                box(gx-10,70,-42,20,18,9,edge),box(gx-7,78,-42.6,14,3,1,red)
+            ]);
+            add('gatling_rotor_'+side,'gatling_'+side,[gx,78,-46],[
+                box(gx-6,72,-67,12,12,23,iron),box(gx-11,67,-54,22,22,5,wine)
+            ]);
+            const offsets=[[0,8],[7,4],[7,-4],[0,-8],[-7,-4],[-7,4]];
+            for(const [idx,[dx,dy]] of offsets.entries()){
+                const x=gx+dx,y=78+dy;
+                add('gatling_barrel_'+side+'_'+(idx+1),'gatling_rotor_'+side,[x,y,-65],[
+                    box(x-1.5,y-1.5,-90,3,3,42,black),box(x-2,y-2,-90.8,4,4,5,edge),
+                    box(x-0.8,y-0.8,-91.1,2,2,1,wine),box(x-2,y-2,-77,4,4,3,iron)
+                ]);
+            }
+            add('cannon_muzzle_'+side,'gatling_rotor_'+side,[gx,78,-92]);
+            burst['gatling_rotor_'+side]=loop(0.30,t=>[0,0,sgn*360*t]);
+            add('booster_'+side,'hull',[sgn*29,54,32],[
+                box(sgn*29-8,49,23,16,23,19,black),box(sgn*29-10,47,21,20,6,23,iron),
+                box(sgn*29-5,46,27,10,2,11,glow)
+            ]);
+        }
+        const prefix='animation.mind_calamity.';
+        SPECS.mind_calamity={res:1024,outputTextureSize:512,visibleBox:[20,12,5],seed:3059,bones,noCoplanarFaces:true,separateFaces:true,animations:{
+            [prefix+'idle']:{length:3.1,loop:'loop',bones:{main_armor:loop(3.1,t=>[0.6*Math.sin(t*2*Math.PI),0,0]),core:{s:looped(3.1,STEP_TIME,t=>[1,1+0.025*Math.sin(t*2*Math.PI),1])}}},
+            [prefix+'walk']:{length:1.55,loop:'loop',bones:walk},
+            [prefix+'turn_left']:{length:turnLength,loop:'loop',bones:turns.left},
+            [prefix+'turn_right']:{length:turnLength,loop:'loop',bones:turns.right},
+            [prefix+'fly']:{length:1.55,loop:'loop',bones:flying},
+            [prefix+'charge']:{length:2.3,bones:{main_cannon_energy_rings:{s:looped(2.3,STEP_TIME,t=>[1+0.06*t,1+0.06*t,1])}}},
+            [prefix+'fire']:{length:0.72,bones:{main_cannon_barrel:{p:{'0.000':[0,0,0],'0.080':[0,0,15],'0.720':[0,0,0]}}}},
+            [prefix+'burst']:{length:0.30,bones:burst},
+            [prefix+'rockets']:{length:0.64,bones:launches},
+            [prefix+'damage']:{length:0.40,bones:{hull:{r:{'0.000':[0,0,0],'0.100':[1,0,2],'0.400':[0,0,0]}}}},
+            [prefix+'death']:{length:1.25,bones:{hull:{p:{'0.000':[0,0,0],'1.250':[0,-22,0]}}}}
+        }};
+    })();
+
+    // Keep the wreck poses in the same rigs as the live units, with the last frame held.
+    (() => {
+        const fall = (start, impact, rest = impact) => KF([0,start], [0.32,start], [0.85,impact], [1.15,rest]);
+        const settle = (rotation, position) => ({
+            ...(rotation ? {r:fall([0,0,0], rotation)} : {}),
+            ...(position ? {p:fall([0,0,0], position)} : {})
+        });
+        const wreck = (id, bones) => {
+            SPECS[id].animations['animation.' + id + '.dead'] = {length:1.15, loop:'hold', bones};
+        };
+
+        wreck('mind_drone', {
+            root:{r:fall([0,0,0], [12,0,-28], [8,0,-18]), p:fall([0,0,0], [0,1,0], [0,2,0])},
+            arm:settle([72,3,0]), rotor_1:settle([4,35,9]), rotor_2:settle([4,-26,-8]),
+            rotor_3:settle([7,-22,6]), rotor_4:settle([-5,34,12])
+        });
+
+        for (const id of ['mind_rattler','mind_archer','mind_crossbow','mind_rifleman','mind_automatic','mind_gatling','mind_reaper']) {
+            const heavy = id === 'mind_gatling';
+            const reaper = id === 'mind_reaper';
+            const bones = {
+                root:{r:fall([0,0,0], [91,0,5], [88,0,5]),
+                    p:fall([0,0,0], [0,heavy ? 7 : 4.5,15], [0,heavy ? 6 : 4,15])},
+                head:settle([8,-18,9]), leg_left:settle([1,0,-11]), leg_right:settle([-4,0,13]),
+                shin_left:settle([-12,0,0]), shin_right:settle([-18,0,0]),
+                arm_left:settle([3,0,-42]), arm_right:settle([-4,0,heavy ? 61 : 36]),
+                elbow_left:settle([-27,0,0]), elbow_right:settle([-12,0,0])
+            };
+            if (reaper) {
+                bones.arm_lower_left = settle([12,-17,-71]);
+                bones.arm_lower_right = settle([4,13,74]);
+            }
+            wreck(id, bones);
+        }
+
+        const strider = {hull:settle(null,[0,-12,0]), gun_left:settle([18,0,0]), gun_right:settle([11,7,0])};
+        for (const [side, sign] of [['left',-1],['right',1]]) {
+            strider['hip_'+side] = settle([40,0,sign*22],[0,-12,0]);
+            strider['knee_'+side] = settle([31,0,sign*12]);
+            strider['hock_'+side] = settle([-53,0,0]);
+        }
+        wreck('mind_strider', strider);
+
+        const crab = {hull:settle([2,0,-5],[0,-15,0]), mortar:settle([-32,0,16]), flamer:settle([16,0,-8]),
+            aerial_left:settle([18,0,26]), aerial_right:settle([-12,0,-19])};
+        const calamity = {hull:settle([2,0,-4],[0,-40,0]), main_cannon:settle([17,7,0]),
+            gatling_left:settle([15,-8,-9]), gatling_right:settle([21,10,10]),
+            rocket_aim_left:settle([12,0,-12]), rocket_aim_right:settle([4,0,17])};
+        for (const [side, sign] of [['left',-1],['right',1]]) {
+            for (let i=0;i<3;i++) {
+                crab['leg_'+i+'_'+side] = settle([0,sign*(i-1)*13,-sign*30],[0,-18,0]);
+                crab['shin_'+i+'_'+side] = settle([0,0,-sign*11]);
+                crab['foot_'+i+'_'+side] = settle([8,sign*(i-1)*8,sign*22]);
+            }
+            for (const end of ['front','rear']) {
+                const leg = end+'_'+side;
+                calamity['leg_'+leg] = settle([end==='front' ? -10 : 10,0,-sign*30],[0,-40,0]);
+                calamity['joint_'+leg] = settle([0,0,-sign*16]);
+                calamity['foot_'+leg] = settle([0,0,sign*36]);
+            }
+        }
+        wreck('mind_siege_crab', crab);
+        wreck('mind_calamity', calamity);
+    })();
+
+    // GeckoLib coordinates: the snout points toward -Z, +Y is up.
+    SPECS.behemoth = (() => {
+        const skin=['#70735e','#858571','#5c624e','#959382','#454e40'];
+        const raw=['#763438','#923e41','#59292c','#ae504d','#482529'];
+        const ivory=['#cfc0a1','#ddceb0','#bdad92','#e3d3b6','#ae9f88'];
+        const lip=['#4e3030','#603b38','#45292a','#68403c','#3d2727'];
+        const rand=random(72483);
+        // Cluster texels locally so the skin has broad olive and ash patches.
+        function block(x,y,z,w,h,d,palette,opts={},wounds=[]) {
+            const paint={c:palette[0],n:.025,edge:false};
+            for(const [face,width,height] of [['f',w,h],['k',w,h],['l',d,h],['r',d,h],['tp',w,d],['bt',w,d]]){
+                const ops=[];
+                for(let i=0;i<Math.ceil(width*height*.19);i++){
+                    const u=Math.floor(rand()*width),v=Math.floor(rand()*height);
+                    const color=palette[Math.floor(rand()*palette.length)];
+                    ops.push([u,v,1+Math.floor(rand()*3),1+Math.floor(rand()*3),color]);
+                    if(rand()<.45)ops.push([Math.min(width-1,u+1),Math.min(height-1,v+1),2,2,color]);
+                }
+                for(const [,cx,cy,rx,ry] of wounds.filter(entry=>entry[0]===face)){
+                    for(let v=0;v<height;v++)for(let u=0;u<width;u++){
+                        const dist=((u-cx)/rx)**2+((v-cy)/ry)**2;
+                        if(dist<1+.19*Math.sin(v*1.8+cx)+.13*Math.cos(u*2+cy)){
+                            const noise=Math.sin(u*.72+v*.55)+Math.cos(v*.81-u*.42);
+                            ops.push([u,v,1,1,raw[noise>1.25?3:noise>.35?1:noise<-.8?4:noise<-.1?2:0]]);
+                        }
+                    }
+                }
+                paint[face]=ops;
+            }
+            return C([x-w/2,y-h/2,z-d/2],[w,h,d],paint,opts);
+        }
+        const bones=[],animations={};
+        function add(name,parent,pivot,...cubes){bones.push({name,parent,pivot,cubes});return cubes;}
+        const tilt=(x,z,pivot)=>({rot:[x,0,z],pivot});
+        const B=block;
+        // Fit a sloped rectangular limb between the two rig pivots, with a little overlap at each end.
+        function limb(top,end,width,depth,mat,wounds=[]){
+            const [dx,dy,dz]=end.map((v,i)=>v-top[i]),len=Math.hypot(dx,dy,dz),deg=180/Math.PI;
+            const mid=top.map((v,i)=>(v+end[i])/2);
+            return B(...mid,width,Math.round(len)+2,depth,mat,tilt(-Math.asin(dz/len)*deg,Math.atan2(-dx,-dy)*deg,mid),wounds);
+        }
+        add('root',null,[0,0,0]);
+        add('hips','root',[0,15,1],B(0,15,1,13,6,9,skin,{},[['f',2,2,2,2],['r',2,2,3,3]]));
+        const trunk=add('chest','hips',[0,18,1],
+            B(0,21,0,13,9,10,skin,{},[['f',7,2,4,6],['l',5,5,2,2]]),
+            B(0,27.5,0,17,9,12,skin,{},[['f',8,6,5.3,6],['f',14,4,2.4,2.2]]),
+            B(0,32.8,.5,20,7,13,skin,{},[['f',9,7.5,4.5,2.5],['f',2,4,1.5,1.8],['r',7,1,3,2]]),
+            B(0,36.6,2.4,17,5,11,skin),B(-2,38,3.7,13,3,9,skin));
+        for(const [x,y,z,h,lean] of [[-4.5,40.7,3,4,9],[1,40.9,4.4,4,-3],[5.8,40,4,4,-10]])
+            trunk.push(B(x,y,z,2,h,2,ivory,tilt(8,lean,[x,y-h/2,z])));
+        add('neck','chest',[0,34,-3],B(0,35,-4.4,8,6,8,skin));
+        add('head','neck',[0,35,-6],B(0,35.4,-8.1,8,6,8,skin),
+            ...[-1,1].map(s=>C([s*1.85-.55,33.85,-12.18],[1,1,1],{c:'#e4c77b',n:.025,edge:false},{inflate:.14})),
+            B(0,32.3,-8,7,1,7,lip));
+        add('jaw','head',[0,32.8,-5.2],B(0,31.45,-9.1,8,2,7,lip),B(0,32.25,-8.8,6,1,6,raw),
+            ...[-3,-1,1,3].map(x=>B(x,32.7,-12.65,1,1,1,ivory,{inflate:.19})),
+            ...[-1,1].map(s=>B(s*3.96,33.2,-10.3,1,2,1,ivory)));
+        for(const [side,s] of [['right',-1],['left',1]]){
+            const heavy=s<0,shoulder=[s*(heavy?10.5:10),34,0],elbow=[s*(heavy?14.6:14),24,-.9],
+                hand=[s*(heavy?20.4:19.9),8.2,-4.8],hx=hand[0];
+            const upper=add('shoulder_'+side,'chest',shoulder,limb(shoulder,elbow,heavy?10:7,heavy?11:8,heavy?raw:skin,
+                heavy?[['f',2,8,2,3]]:[['r',4,4,2,2],['f',5,1,2,2]]));
+            if(heavy){
+                upper.push(B(-11.2,35.2,.9,10,10,12,raw,tilt(4,-17,[-11.2,35.2,.9])),
+                    B(-9,37.7,1.4,7,6,10,raw,tilt(4,-17,[-9,37.7,1.4])),
+                    B(-14,28.9,-1.5,9,6,11,raw,tilt(1,8,elbow)));
+                for(const [x,y,z,w,h,d,r] of [[-8.5,41.6,-.6,3,5,3,20],[-10.5,39.2,-3.6,3,4,3,20],
+                    [-16.4,34.3,-4.4,3,5,3,22],[-15.9,31.6,-5.8,3,4,3,-17],[-14.3,29.3,-6.3,2,4,2,-19]])
+                    upper.push(B(x,y,z,w,h,d,ivory,tilt(-7,r,[x,y-h/2,z])));
+            }else upper.push(B(10.9,34.8,.6,7,6,8,skin,tilt(-4,-12,shoulder),[['tp',3,2,3,1.3]]),
+                B(14.7,32.2,-2.6,2,5,3,ivory,tilt(-8,-12,[14,31,0])),B(15.1,30.2,-3.8,2,2,3,ivory));
+            add('forearm_'+side,'shoulder_'+side,elbow,
+                limb(elbow,hand,heavy?8:7,8,skin,[['f',heavy?2:4,heavy?6:9,heavy?1.7:3,2.8],
+                    ['l',4,12,2.6,3],['r',5,4,2,2],['f',5,16,2.6,3]]));
+            const palm=add('hand_'+side,'forearm_'+side,hand,B(hx,7.7,-5,heavy?9:7,heavy?7:6,7,heavy?lip:skin,{},
+                [['f',heavy?2:5,4,3,3],['r',3,4,2,4]]));
+            for(const [i,dx] of [-2.7,0,2.7].entries()){
+                const fingerBase=heavy?5.6:6.7;
+                const pivot=[hx+dx,fingerBase,-5.3],length=heavy?4:(i===1?8:i===2?7:6);
+                add('digit_'+i+'_'+side,'hand_'+side,pivot,B(pivot[0],fingerBase-length/2,heavy?-5.6:-7.3,heavy?3:2,length,heavy?4:3,ivory,
+                    tilt(heavy?-22:3,(i-1)*-4,pivot)));
+            }
+            if(heavy)palm.push(B(hx-3,6.8,-8.4,4,7,3,ivory,{},[['f',1,3,1.8,2.2]]),
+                B(hx+.45,4.2,-8.3,4,4,3,ivory),B(hx-2.5,8.8,-5.5,3,3,5,ivory));
+            palm.push(B(hx-s*3.7,6.1,-6.7,2,4,3,ivory,tilt(-18,s*17,hand)));
+            const hip=[s*4.2,15,1.8],knee=[s*5.6,8.2,-1.9],ankle=[s*5.65,2.3,.7];
+            add('thigh_'+side,'hips',hip,limb(hip,knee,6,7,skin,[['f',2,6,3.2,2.8],['r',1,5,2,3]]));
+            add('shin_'+side,'thigh_'+side,knee,limb(knee,ankle,5,5,skin,[['l',1,1,1.2,2]]));
+            add('foot_'+side,'shin_'+side,ankle,B(s*5.65,2,-1.1,6,4,8,skin));
+        }
+        function clip(name,ticks,pose,loop='once'){animations['animation.behemoth.'+name]={length:ticks/20,loop,bones:pose};}
+        const keys=(t,v)=>({r:Object.fromEntries(t.map((x,i)=>[x/20,v[i]]))});
+        const zero=[0,0,0];
+        const wave=(ticks,fn)=>({r:looped(ticks/20,STEP_TIME,t=>fn(Math.sin(t*2*Math.PI)))});
+        clip('idle',58,{chest:wave(58,w=>[1+w*2,0,w]),neck:wave(58,w=>[-w,3*w,0]),jaw:wave(58,w=>[4+w*4,0,0]),
+            thigh_left:wave(58,w=>[-7+w,0,-3]),shin_left:wave(58,w=>[12-w,0,0]),
+            thigh_right:wave(58,w=>[-12-w,0,2]),shin_right:wave(58,w=>[20+w,0,0]),forearm_left:wave(58,w=>[-3+3*w,0,0])},'loop');
+        for(const [name,ticks,amp] of [['walk',28,20],['hunt',16,36]]){
+            const run=name==='hunt',pose={chest:wave(ticks,w=>[run?12:3,6*w,4*w]),hips:{p:looped(ticks/20,STEP_TIME,t=>[0,.8*Math.sin(t*2*Math.PI)**2,0])},
+                jaw:wave(ticks,w=>[run?15+w*5:4+w*2,0,0])};
+            for(const [side,s] of [['right',-1],['left',1]]){
+                pose['thigh_'+side]=wave(ticks,w=>[s*amp*w,0,0]);pose['shin_'+side]=wave(ticks,w=>[3+Math.max(0,-s*w)*amp,0,0]);
+                pose['foot_'+side]=wave(ticks,w=>[-s*w*8,0,0]);pose['shoulder_'+side]=wave(ticks,w=>[-s*amp*w,0,s*3]);
+                pose['forearm_'+side]=wave(ticks,w=>[-8+(run?12:6)*s*w,0,0]);
+            }
+            clip(name,ticks,pose,'loop');
+        }
+        const roarTicks=[0,8,16,22,28,34,40,46,52];
+        const roar={chest:keys(roarTicks,[zero,[15,0,0],[-19,0,0],[-22,4,0],[-24,-4,0],[-20,4,0],[-18,-3,0],[-9,0,0],zero]),
+            neck:keys(roarTicks,[zero,[13,0,0],[-13,-16,-6],[-16,28,8],[-12,-32,-9],[-15,30,8],[-10,-25,-6],[-8,12,3],zero]),
+            jaw:keys(roarTicks,[zero,[3,0,0],[42,0,0],[51,0,0],[45,0,0],[51,0,0],[41,0,0],[25,0,0],zero])};
+        for(const [side,s] of [['right',-1],['left',1]]){
+            roar['shoulder_'+side]=keys([0,8,16,38,46,52],[zero,[-22,s*18,s*12],[-8,0,-s*74],[-10,s*8,-s*81],[0,0,-s*45],zero]);
+            roar['forearm_'+side]=keys([0,8,16,40,52],[zero,[-41,0,0],[-9,s*8,-s*5],[-13,0,0],zero]);
+            roar['thigh_'+side]=keys([0,8,16,40,52],[zero,[-18,0,-s*6],[6,0,-s*8],[5,0,-s*7],zero]);
+            for(let i=0;i<3;i++)roar['digit_'+i+'_'+side]=keys([0,8,16,41,52],[zero,[-36,0,0],[10,0,(i-1)*9],[7,0,(i-1)*8],zero]);
+        }
+        clip('phase_roar',52,roar);
+        function strike(name,times,parts){
+            const pose={};for(const [part,[load,hit,follow]] of Object.entries(parts))
+                pose[part]=keys(times,[zero,load,hit,follow,zero]);
+            clip(name,times[4],pose);
+        }
+        strike('attack',[0,4,6,11,19],{chest:[[-8,-24,-8],[11,24,6],[7,16,4]],shoulder_right:[[-70,-36,42],[-46,48,-14],[-19,28,-5]],forearm_right:[[-43,0,0],[-5,15,0],[3,5,0]]});
+        strike('rake',[0,5,8,12,20],{chest:[[-8,18,5],[12,-23,-6],[8,-13,-4]],shoulder_left:[[-87,34,-42],[-36,-54,12],[-7,-25,4]],hand_left:[[-27,17,8],[18,-25,-8],[5,-10,0]]});
+        strike('slam',[0,7,11,14,22],{chest:[[-22,0,0],[26,0,0],[18,0,0]],shoulder_right:[[-143,-5,24],[-22,0,8],[-10,0,4]],shoulder_left:[[-113,8,-25],[-17,-5,-9],[-10,0,-4]],jaw:[[20,0,0],[33,0,0],[14,0,0]]});
+        strike('pounce',[0,3,8,11,17],{chest:[[16,0,0],[24,0,0],[8,0,0]],shoulder_left:[[-19,0,-28],[-114,-12,0],[-54,0,-12]],shoulder_right:[[-18,0,30],[-100,10,5],[-48,0,16]],thigh_right:[[-37,0,0],[26,0,0],[-17,0,0]],thigh_left:[[-28,0,0],[16,0,0],[-20,0,0]],jaw:[[12,0,0],[38,0,0],[20,0,0]]});
+        strike('backhand',[0,3,5,9,14],{chest:[[1,30,-7],[12,-32,9],[9,-16,4]],shoulder_right:[[-61,32,-10],[-56,-58,77],[-32,-30,46]],forearm_right:[[-52,0,0],[4,-16,0],[2,-9,0]],neck:[[0,-17,0],[0,14,0],[0,8,0]]});
+        // Stagger, fold at the knees, catch the weight with the bone fist, then roll onto the chest.
+        const times=[0,6,13,20,25,30,38], fall={};
+        function collapse(part,poses,channel='r') {
+            (fall[part] ||= {})[channel]=Object.fromEntries(times.map((tick,i)=>[tick/20,poses[i]]));
+        }
+        collapse('root',[zero,[-4,0,5],[9,0,12],[46,3,16],[84,4,8],[79,5,9],[84,5,8]]);
+        collapse('root',[zero,[0,0,0],[0,-3,1],[0,1,7],[0,9,15],[0,10,16],[0,9,16]],'p');
+        collapse('hips',[zero,[-7,-6,0],[-12,-5,3],[-6,0,3],[3,0,0],[0,0,0],zero]);
+        collapse('chest',[zero,[-10,11,4],[15,-9,6],[16,-10,8],[3,-5,5],[0,-4,3],[2,-4,3]]);
+        collapse('neck',[zero,[-15,-7,4],[11,8,2],[-8,18,-8],[-12,26,-9],[-3,20,-5],[-6,24,-7]]);
+        collapse('jaw',[zero,[18,0,0],[31,0,0],[20,0,0],[5,0,0],[11,0,0],[8,0,0]]);
+        for(const [side,s] of [['right',-1],['left',1]]){
+            const fist=s<0;
+            collapse('shoulder_'+side,[zero,[-18,5*s,-12*s],[fist?-64:-8,12*s,-30*s],
+                [fist?-60:-12,16*s,-44*s],[-22,8*s,-47*s],[-13,7*s,-42*s],[-16,9*s,-42*s]]);
+            collapse('forearm_'+side,[zero,[-16,0,0],[-35,0,0],[fist?-8:-27,0,0],[-20,0,0],[-13,0,0],[-14,0,0]]);
+            collapse('thigh_'+side,[zero,[-10+s*4,0,0],[-43+s*10,0,-s*7],[-25+s*12,0,-s*10],
+                [4+s*12,0,-s*14],[2+s*12,0,-s*12],[3+s*12,0,-s*12]]);
+            collapse('shin_'+side,[zero,[14,0,0],[58,0,0],[65,0,0],[25-s*9,0,0],[21-s*8,0,0],[22-s*8,0,0]]);
+            for(let i=0;i<3;i++)collapse('digit_'+i+'_'+side,[zero,[-22,0,0],[-30,0,0],[6,0,0],[3,0,(i-1)*6],
+                [-5,0,(i-1)*4],[-3,0,(i-1)*4]]);
+        }
+        clip('dead',38,fall,'hold');
+        const corpse={};
+        for(const [part,channels] of Object.entries(fall)){
+            corpse[part]={};
+            for(const [channel,frames] of Object.entries(channels))corpse[part][channel]={0:frames[38/20]};
+        }
+        clip('corpse',1,corpse,'hold');
+        return {projectName:'Мясник',seed:72483,res:256,visibleBox:[9,9,3.5],separateFaces:true,bones,animations};
+    })();
+
+    // Place the siege gun in the right hand and reflect its keyed poses with the chassis.
+    {
+        const heavy = SPECS.mind_gatling;
+        const reflect = ([x,y,z]) => [-x,y,z];
+        for (const bone of heavy.bones) {
+            bone.pivot = reflect(bone.pivot);
+            bone.cubes = bone.cubes.map(cube => {
+                const reflected = mirror(cube);
+                delete reflected.share;
+                return reflected;
+            });
+        }
+        for (const animation of Object.values(heavy.animations)) {
+            for (const channels of Object.values(animation.bones)) {
+                for (const [channel,frames] of Object.entries(channels)) {
+                    for (const [t,[x,y,z]] of Object.entries(frames)) {
+                        frames[t] = channel === 'r' ? [x,-y,-z] : channel === 'p' ? [-x,y,z] : [x,y,z];
+                    }
+                }
+            }
+        }
+    }
 
     window.RebirthModels = {build, save, SPECS, coplanarFaces, checkAll};
 })();

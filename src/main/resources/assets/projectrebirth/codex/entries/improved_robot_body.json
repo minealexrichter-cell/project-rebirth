@@ -7,14 +7,18 @@
   ],
   "pages": [
     {
+      "type": "text",
+      "text": "codex.projectrebirth.improved_robot_body.p1"
+    },
+    {
       "type": "entity",
       "value": "projectrebirth:improved_robot_body",
-      "text": "codex.projectrebirth.improved_robot_body.p1"
+      "text": "codex.projectrebirth.improved_robot_body.p2"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:improved_robot_body",
-      "text": "codex.projectrebirth.improved_robot_body.p2"
+      "text": "codex.projectrebirth.improved_robot_body.p3"
     }
   ]
 }

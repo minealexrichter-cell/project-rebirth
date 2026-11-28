@@ -4,22 +4,26 @@
   "y": 0,
   "pages": [
     {
+      "type": "text",
+      "text": "codex.projectrebirth.power_armor.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.power_armor.p2"
+    },
+    {
       "type": "entity",
       "value": "projectrebirth:power_armor",
-      "text": "codex.projectrebirth.power_armor.p1"
+      "text": "codex.projectrebirth.power_armor.p3"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:dock_power_armor",
-      "text": "codex.projectrebirth.power_armor.p2"
+      "text": "codex.projectrebirth.power_armor.p4"
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.power_armor.p3"
-    },
-    {
-      "type": "note",
-      "text": "codex.projectrebirth.power_armor.p4"
+      "text": "codex.projectrebirth.power_armor.p5"
     }
   ]
 }

@@ -21,6 +21,7 @@ import com.projectrebirth.bodies.power.BodyPower;
 import com.projectrebirth.config.RebirthConfig;
 import com.projectrebirth.factions.Faction;
 import com.projectrebirth.factions.FactionService;
+import com.projectrebirth.multiblock.MultiblockTracker;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,14 +34,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.BambooStalkBlock;
@@ -53,9 +58,9 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.SugarCaneBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.CommonHooks;
@@ -92,7 +97,6 @@ public final class AndroidWork {
     /** Ticks it tries to reach a job before it gives it up for this pass. */
     private static final int GIVE_UP_TICKS = 200;
     /** A job whose place this many path searches in a row did not reach is skipped for this pass (1.7.3, block F). */
-    private static final int UNREACHABLE_SEARCHES = 2;
     private static final double REACH = 4.5;
     private static final int TREE_LOGS = 320;
     private static final int TREE_LEAVES = 600;
@@ -110,6 +114,15 @@ public final class AndroidWork {
     }
 
     private final AndroidEntity android;
+    private final AndroidRoute route;
+    private final AndroidRecovery recovery;
+    private static final int RETRY_BLOCKED_TICKS = 400;
+    private final Map<Long, Long> blockedJobs = new HashMap<>();
+    private final Map<UUID, Long> blockedPickups = new HashMap<>();
+    private long suppliesBlockedUntil;
+    private BlockPos routeBreaking;
+    private BlockState routeState;
+    private float routeProgress;
     private MachineTask task = MachineTask.STAND_DOWN;
     /**
      * 1.8.0, block J: the order as the console gave it. A work order without an area is the android's own: {@link #task} is then
@@ -129,6 +142,7 @@ public final class AndroidWork {
     private boolean noSite;
     /** The last layer of its quarry it looked at for its progress and a torch (once a layer). */
     private int layerChecked = -1;
+    private int deferredMineLayer = Integer.MAX_VALUE;
     private final Set<Long> plugged = new HashSet<>();
     private final Set<Long> skipped = new HashSet<>();
     private final List<BlockPos> toPlant = new ArrayList<>();
@@ -143,7 +157,6 @@ public final class AndroidWork {
     private int stage = -1;
     private int approach;
     /** Path searches in a row that did not reach the current job's place (1.7.3, block F). */
-    private int failedPaths;
     private boolean unloading;
     private int rest;
     private int flee;
@@ -154,6 +167,8 @@ public final class AndroidWork {
 
     AndroidWork(AndroidEntity android) {
         this.android = android;
+        this.route = new AndroidRoute(android, this);
+        this.recovery = new AndroidRecovery(android, this);
     }
 
     // ------------------------------------------------------------------ the order
@@ -202,36 +217,44 @@ public final class AndroidWork {
             // its quarry (kept with the world), or a new place for one
             WorkSites sites = WorkSites.get(level.getServer());
             WorkSites.Site site = sites.of(android.getUUID());
+            if (site != null && site.kind().equals("mine") && !sites.ownsMine(android.getUUID(), site)) {
+                sites.set(android.getUUID(), null);
+                site = null;
+            }
             if (site == null || !site.kind().equals("mine") || !site.dimension().equals(level.dimension())) {
-                BlockPos found = MineShaft.findSite(level, chest, android.machineCore().owner(), android.getRandom());
-                report(ConsoleAlarm.NO_MINE_SITE, found == null);
-                noSite = found == null;
-                if (found == null) {
+                if (site != null && site.kind().equals("mine")) {
+                    sites.finishMine(android.getUUID());
+                }
+                BlockPos found = MineShaft.findSite(level, chest, android.machineCore().owner(), android.getUUID(), android.getRandom());
+                site = found == null ? null : new WorkSites.Site("mine", level.dimension(), found, Direction.EAST, 0);
+                noSite = site == null || !sites.reserveMine(android.getUUID(), site);
+                report(ConsoleAlarm.NO_MINE_SITE, noSite);
+                if (noSite) {
                     task = MachineTask.work(order.work(), chest, chest, chest);
                     return;
                 }
-                site = new WorkSites.Site("mine", level.dimension(), found, net.minecraft.core.Direction.EAST, 0);
-                sites.set(android.getUUID(), site);
             }
             report(ConsoleAlarm.NO_MINE_SITE, false);
             noSite = false;
             BlockPos corner = site.pos();
-            int size = MineShaft.size();
+            int size = site.size();
             int depth = Math.min(RebirthConfig.MINE_DEPTH.get(), corner.getY());
             next = MachineTask.work(order.work(), corner, new BlockPos(corner.getX() + size - 1, depth, corner.getZ() + size - 1), chest);
             layersDone = site.progress();
         } else {
             int down = order.work().equals("lumber") ? 5 : 3;
             next = MachineTask.work(order.work(), chest.offset(-r, -down, -r), chest.offset(r, down, r), chest);
-            WorkSites.get(level.getServer()).set(android.getUUID(), new WorkSites.Site(order.work(), level.dimension(), chest, net.minecraft.core.Direction.EAST, 0));
+            WorkSites sites = WorkSites.get(level.getServer());
+            sites.finishMine(android.getUUID());
+            sites.set(android.getUUID(), new WorkSites.Site(order.work(), level.dimension(), chest, Direction.EAST, 0));
         }
         if (!next.equals(task)) {
             boolean moved = !next.from().equals(task.from()) || !next.to().equals(task.to());
             task = next;
             if (moved) {
                 // a quarry goes on from the layer it got to (after a restart too)
+                reset();
                 cursor = mining() ? Math.min(layersDone * sizeX() * sizeZ(), cells() - 1) : 0;
-                skipped.clear();
             }
         }
     }
@@ -282,12 +305,18 @@ public final class AndroidWork {
 
     private void reset() {
         abortBreak();
+        route.reset();
         job = null;
         pickup = null;
         queue.clear();
         treeBases.clear();
         skipped.clear();
         ignoredItems.clear();
+        blockedJobs.clear();
+        blockedPickups.clear();
+        suppliesBlockedUntil = 0;
+        layerChecked = -1;
+        deferredMineLayer = Integer.MAX_VALUE;
         unloading = false;
         rest = 0;
         workedThisPass = false;
@@ -409,19 +438,32 @@ public final class AndroidWork {
 
     void tick() {
         ServerLevel level = (ServerLevel) android.level();
+        if (recovery.tick(level)) {
+            resumeAfterEscape();
+            return;
+        }
         if (!resolved) {
             // an order of its own with no storage or chest in reach: it waits (the console has the alarm)
             android.getNavigation().stop();
             return;
         }
         if (level.getGameTime() % 5 == 0 && underFalling(level)) {
+            route.reset();
             return;
         }
         if (flee > 0) {
             flee--;
             BlockPos chest = task.chest().orElse(android.blockPosition());
-            if (flee % 20 == 0 && android.distanceToSqr(Vec3.atCenterOf(chest)) > 9.0) {
-                android.getNavigation().moveTo(chest.getX() + 0.5, chest.getY(), chest.getZ() + 0.5, 1.2);
+            if (android.distanceToSqr(Vec3.atCenterOf(chest)) > 9.0) {
+                route.walk(level, Vec3.atBottomCenterOf(chest), chest,
+                        feet -> Vec3.atBottomCenterOf(feet).distanceToSqr(Vec3.atCenterOf(chest)) <= 9, 1.2);
+                if (route.blocked()) {
+                    recoverOrStop(level);
+                    flee = 0;
+                }
+            } else {
+                route.reset();
+                android.getNavigation().stop();
             }
             return;
         }
@@ -431,24 +473,50 @@ public final class AndroidWork {
         }
         if (rest > 0) {
             rest--;
+            route.reset();
             android.getNavigation().stop();
             return;
         }
         if (!enabled()) {
+            route.reset();
             android.getNavigation().stop();
             return;
         }
+        // Cargo may already be full on load, after manual stocking, or after an exact-fit pickup.
+        boolean cargoFull = !hasFreeCargoSlot() && hasLoad();
+        if (cargoFull) {
+            unloading = true;
+        }
         if (needsTool() && !unloading) {
+            if (level.getGameTime() < suppliesBlockedUntil) {
+                return;
+            }
             unloading = true;
         }
         // 1.8.0: a lumberjack or a farmer without its tool fetches one from its chest or storage (a miner must, see needsTool);
         // when there is none, not again for a while
-        if (!unloading && !mining() && !android.gear().getItem(0).is(toolTag()) && level.getGameTime() >= toolRetryAt) {
+        if (!unloading && !mining() && !android.gear().getItem(0).is(toolTag())
+                && level.getGameTime() >= Math.max(toolRetryAt, suppliesBlockedUntil)) {
             unloading = true;
             toolRetryAt = level.getGameTime() + 6000;
         }
+        boolean waitingForMine = noSite && own(order) && mining();
+        if (waitingForMine && level.getGameTime() >= suppliesBlockedUntil && hasLoad()) {
+            unloading = true;
+        }
         if (unloading) {
-            unload(level);
+            if (level.getGameTime() >= suppliesBlockedUntil) {
+                unload(level);
+                return;
+            }
+            if (cargoFull) {
+                android.getNavigation().stop();
+                return;
+            }
+            unloading = false;
+        }
+        if (waitingForMine) {
+            android.getNavigation().stop();
             return;
         }
         if (job != null) {
@@ -472,10 +540,13 @@ public final class AndroidWork {
         if (!toPlant.isEmpty() && hasSapling() && plantSapling(level)) {
             return;
         }
-        if (!queue.isEmpty()) {
-            job = queue.poll();
-            approach = 0;
-            return;
+        while (!queue.isEmpty()) {
+            Job next = queue.removeFirst();
+            if (blockedJobs.getOrDefault(next.pos().asLong(), 0L) <= level.getGameTime()) {
+                job = next;
+                approach = 0;
+                return;
+            }
         }
         if (!toPlant.isEmpty() && plantSapling(level)) {
             return;
@@ -488,11 +559,22 @@ public final class AndroidWork {
                 return;
             }
         }
-        if (noSite && own(order)) {
-            android.getNavigation().stop();
-            return;
-        }
         scan(level);
+    }
+
+    private void resumeAfterEscape() {
+        route.reset();
+        abortBreak();
+        approach = 0;
+    }
+
+    private boolean recoverOrStop(ServerLevel level) {
+        if (recovery.afterFailedRoute(level)) {
+            resumeAfterEscape();
+            return true;
+        }
+        android.getNavigation().stop();
+        return false;
     }
 
     /** 1.8.0: a falling block (sand, gravel) coming down over it: it steps out from under it, and waits a moment. */
@@ -527,7 +609,7 @@ public final class AndroidWork {
      * goes on the stair. True when that gave it a job.
      */
     private boolean layerDone(ServerLevel level, int layer) {
-        if (layer == layerChecked) {
+        if (layer == layerChecked || layer >= deferredMineLayer) {
             return false;
         }
         layerChecked = layer;
@@ -583,9 +665,15 @@ public final class AndroidWork {
                 return;
             }
             if (cursor >= total) {
-                cursor = 0;
+                int retryLayer = deferredMineLayer;
+                boolean deferred = retryLayer != Integer.MAX_VALUE;
+                cursor = deferred ? retryLayer * sizeX() * sizeZ() : 0;
+                deferredMineLayer = Integer.MAX_VALUE;
                 skipped.clear();
                 ignoredItems.clear();
+                long now = level.getGameTime();
+                blockedJobs.values().removeIf(until -> until <= now);
+                blockedPickups.values().removeIf(until -> until <= now);
                 if (!toPlant.isEmpty() && !hasSapling() && level.getGameTime() >= saplingRetryAt) {
                     // 1.8.0: stumps to plant again and no sapling: it fetches saplings from its chest or storage (once in a while)
                     saplingRetryAt = level.getGameTime() + 2400;
@@ -596,21 +684,29 @@ public final class AndroidWork {
                     workedThisPass = false;
                     return;
                 }
-                if (hasLoad()) {
+                if (hasLoad() && now >= suppliesBlockedUntil) {
                     unloading = true;
+                    return;
+                }
+                if (deferred) {
+                    rest = RebirthConfig.WORK_REST_SECONDS.get() * 20;
                     return;
                 }
                 report(ConsoleAlarm.WORK_DONE, true);
                 rest = RebirthConfig.WORK_REST_SECONDS.get() * 20;
                 if (own(order) && mining()) {
                     // the quarry is dug out: a new one next time
-                    WorkSites.get(level.getServer()).set(android.getUUID(), null);
+                    WorkSites.get(level.getServer()).finishMine(android.getUUID());
                     resolvedAt = Long.MIN_VALUE;
                 }
                 return;
             }
             BlockPos pos = cell(cursor++);
-            if (skipped.contains(pos.asLong()) || !level.isLoaded(pos)) {
+            if (blockedJobs.getOrDefault(pos.asLong(), 0L) > level.getGameTime() || !level.isLoaded(pos)) {
+                deferMineLayer(pos);
+                continue;
+            }
+            if (skipped.contains(pos.asLong())) {
                 continue;
             }
             Job found = switch (work()) {
@@ -619,24 +715,123 @@ public final class AndroidWork {
                 default -> mineJob(level, pos);
             };
             if (found != null) {
+                if (found.kind() == Kind.FILL) {
+                    // Recheck the excavation cell after sealing: another stream may still feed it.
+                    cursor--;
+                }
                 job = found;
                 approach = 0;
                 return;
             }
+            if (unloading) {
+                if (mining()) {
+                    cursor--;
+                }
+                return;
+            }
+        }
+    }
+
+    private void deferMineLayer(BlockPos pos) {
+        if (mining() && inArea(pos)) {
+            deferredMineLayer = Math.min(deferredMineLayer, maxY() - pos.getY());
         }
     }
 
     // ------------------------------------------------------------------ what it may break
 
     private boolean mayBreak(ServerLevel level, BlockPos pos, BlockState state) {
-        if (state.isAir() || state.hasBlockEntity() || state.is(PROTECTED) || state.getDestroySpeed(level, pos) < 0.0f) {
+        if (state.isAir() || !mayBreakCheap(level, pos, state)) {
             return false;
         }
         return mayWorkAt(level, pos) && !CommonHooks.fireBlockBreak(level, GameType.SURVIVAL, standIn(level), pos, state).isCanceled();
     }
 
+    boolean routeObstacle(ServerLevel level, BlockPos pos, BlockState state) {
+        return mayBreakCheap(level, pos, state) && !state.is(BlockTags.DOORS) && !state.is(BlockTags.TRAPDOORS)
+                && !state.is(Blocks.FARMLAND) && !state.isSignalSource()
+                && (!mining() || (!inArea(pos) || !isStep(pos)) && fluidThreat(level, pos) == null);
+    }
+
+    /** Returns -1 on denial, 0 while breaking and 1 when the obstacle has been removed. */
+    int clearRouteBlock(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (!routeObstacle(level, pos, state) || !mayWorkAt(level, pos)) {
+            return -1;
+        }
+        if (!pos.equals(routeBreaking) || state != routeState) {
+            cancelRouteBreak();
+            routeBreaking = pos;
+            routeState = state;
+            if (mining()) {
+                equipFor(state);
+            }
+        }
+        android.getLookControl().setLookAt(Vec3.atCenterOf(pos));
+        routeProgress += breakSpeed(level, pos, state);
+        if (level.getGameTime() % 5 == 0) {
+            android.workSwing();
+            level.destroyBlockProgress(android.getId(), pos, Math.min(9, (int) (routeProgress * 10)));
+        }
+        if (routeProgress < 1.0f) {
+            return 0;
+        }
+        cancelRouteBreak();
+        return mayBreak(level, pos, state) && breakBlock(level, pos, state, true) ? 1 : -1;
+    }
+
+    void cancelRouteBreak() {
+        if (routeBreaking != null) {
+            android.level().destroyBlockProgress(android.getId(), routeBreaking, -1);
+            routeBreaking = null;
+            routeState = null;
+            routeProgress = 0;
+        }
+    }
+
+    boolean placeRouteBlock(ServerLevel level, BlockPos pos) {
+        int slot = fillerSlot();
+        if (slot < 0 || !level.isEmptyBlock(pos) || !mayWorkAt(level, pos)) {
+            return false;
+        }
+        ItemStack filler = android.gear().getItem(slot);
+        Direction side = routeSupport(level, pos);
+        if (side != null) {
+            BlockPos support = pos.relative(side);
+            FakePlayer player = standIn(level);
+            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(side, 0.5), side.getOpposite(), support, false);
+            if (!filler.useOn(new UseOnContext(level, player, InteractionHand.MAIN_HAND, filler, hit)).consumesAction()
+                    || level.isEmptyBlock(pos)) {
+                return false;
+            }
+            android.gear().setChanged();
+            android.workSwing();
+            used(level);
+            return true;
+        }
+        return false;
+    }
+
+    boolean hasRouteSupport(ServerLevel level, BlockPos pos) {
+        return routeSupport(level, pos) != null;
+    }
+
+    @Nullable
+    private static Direction routeSupport(ServerLevel level, BlockPos pos) {
+        for (Direction side : Direction.values()) {
+            BlockPos support = pos.relative(side);
+            if (level.isLoaded(support) && level.getBlockState(support).isFaceSturdy(level, support, side.getOpposite())) {
+                return side;
+            }
+        }
+        return null;
+    }
+
     /** Off faction land, or on the land of its owner's faction where the owner may use containers. */
-    private boolean mayWorkAt(ServerLevel level, BlockPos pos) {
+    boolean mayWorkAt(ServerLevel level, BlockPos pos) {
+        if (MultiblockTracker.contains(level, pos)) {
+            return false;
+        }
         // 1.8.0: the zones its console marked «do not touch»
         ConsoleBlockEntity console = console(level);
         if (console != null && console.untouchable(pos)) {
@@ -660,34 +855,16 @@ public final class AndroidWork {
 
     @Nullable
     private Job mineJob(ServerLevel level, BlockPos pos) {
-        if (plugged.contains(pos.asLong())) {
-            return null;
+        BlockPos wet = fluidThreat(level, pos);
+        if (wet != null) {
+            return sealJob(level, pos, wet);
         }
-        // 1.8.0: water and lava that would come in from outside the area: the wall is plugged first
-        Job seal = sealJob(level, pos);
-        if (seal != null) {
-            return seal;
-        }
-        if (isStep(pos)) {
+        if (plugged.contains(pos.asLong()) || isStep(pos)) {
             return null;
         }
         BlockState state = level.getBlockState(pos);
         if (state.isAir() || state.is(Blocks.TORCH) || state.is(Blocks.WALL_TORCH)) {
             return null;
-        }
-        if (state.getBlock() instanceof LiquidBlock) {
-            // 1.8.0: a source is filled (and the filler dug out on a later pass); flowing water or lava runs dry by itself once
-            // its sources are plugged, so it is left for now
-            if (!level.getFluidState(pos).isSource() || !mayWorkAt(level, pos)) {
-                skipped.add(pos.asLong());
-                return null;
-            }
-            if (fillerSlot() < 0) {
-                wantFillers(level);
-                skipped.add(pos.asLong());
-                return null;
-            }
-            return new Job(Kind.FILL, pos, true);
         }
         if (!mayBreak(level, pos, state)) {
             skipped.add(pos.asLong());
@@ -702,45 +879,50 @@ public final class AndroidWork {
                 && pos.getY() <= maxY();
     }
 
-    /**
-     * 1.8.0: for a cell at the wall or the top of its area, a liquid just outside it (beside, over it, or over the ground next to
-     * the top) to plug with a filler before the cell is opened; null when there is none (or no filler: then it fetches some).
-     */
     @Nullable
-    private Job sealJob(ServerLevel level, BlockPos pos) {
-        if (task.from().isEmpty() || task.to().isEmpty()) {
-            return null;
-        }
-        boolean top = pos.getY() == maxY();
-        boolean wall = pos.getX() == minX() || pos.getX() == maxX() || pos.getZ() == minZ() || pos.getZ() == maxZ();
-        if (!top && !wall) {
-            return null;
-        }
-        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
-            if (side == net.minecraft.core.Direction.DOWN) {
+    private BlockPos fluidThreat(ServerLevel level, BlockPos pos) {
+        for (Direction side : Direction.values()) {
+            if (side == Direction.DOWN) {
                 continue;
             }
             BlockPos near = pos.relative(side);
-            if (inArea(near)) {
-                continue;
+            if (wet(level, near)) {
+                return near;
             }
-            BlockPos wet = wet(level, near) ? near : top && side.getAxis().isHorizontal() && wet(level, near.above()) ? near.above() : null;
-            if (wet == null) {
-                continue;
+            if (pos.getY() == maxY() && side.getAxis().isHorizontal() && !inArea(near) && wet(level, near.above())) {
+                return near.above();
             }
-            if (fillerSlot() < 0) {
-                wantFillers(level);
-                return null;
-            }
-            // running water or lava: its spring is plugged (else it runs round the plug), when it is near
-            BlockPos spring = springOf(level, wet);
-            // a spring it could not get to: the cell at the wall is plugged instead
-            return new Job(Kind.FILL, skipped.contains(spring.asLong()) ? wet : spring, true);
         }
+        return wet(level, pos) ? pos : null;
+    }
+
+    @Nullable
+    private Job sealJob(ServerLevel level, BlockPos excavation, BlockPos wet) {
+        if (fillerSlot() < 0) {
+            wantFillers(level);
+        } else {
+            BlockPos spring = springOf(level, wet);
+            if (canSeal(level, spring)) {
+                return new Job(Kind.FILL, spring, true);
+            }
+            if (canSeal(level, wet)) {
+                return new Job(Kind.FILL, wet, true);
+            }
+        }
+        deferMineLayer(excavation);
         return null;
     }
 
-    /** The source a flowing liquid comes from (up its stream, at most 64 cells, outside the area), or the cell itself. */
+    private boolean canSeal(ServerLevel level, BlockPos pos) {
+        if (!wet(level, pos) || skipped.contains(pos.asLong())
+                || blockedJobs.getOrDefault(pos.asLong(), 0L) > level.getGameTime() || !mayWorkAt(level, pos)) {
+            return false;
+        }
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof LiquidBlock || mayBreakCheap(level, pos, state);
+    }
+
+    /** The source a flowing liquid comes from (up its stream, at most 64 cells), or the cell itself. */
     private BlockPos springOf(ServerLevel level, BlockPos wet) {
         net.minecraft.world.level.material.FluidState fluid = level.getFluidState(wet);
         if (fluid.isSource()) {
@@ -757,14 +939,14 @@ public final class AndroidWork {
                     continue;
                 }
                 BlockPos next = at.relative(side);
-                if (!seen.add(next.asLong()) || inArea(next) || !level.isLoaded(next)) {
+                if (!seen.add(next.asLong()) || !level.isLoaded(next)) {
                     continue;
                 }
                 net.minecraft.world.level.material.FluidState there = level.getFluidState(next);
                 if (there.isEmpty() || !there.getType().isSame(fluid.getType())) {
                     continue;
                 }
-                if (there.isSource() && mayWorkAt(level, next)) {
+                if (there.isSource() && canSeal(level, next)) {
                     return next;
                 }
                 // up the stream: the same level or higher, or from above
@@ -777,15 +959,17 @@ public final class AndroidWork {
     }
 
     private boolean wet(ServerLevel level, BlockPos pos) {
-        // one it could not get to is left for this pass (else it would try it again and again and dig nothing)
-        return level.isLoaded(pos) && !level.getFluidState(pos).isEmpty() && !plugged.contains(pos.asLong()) && !skipped.contains(pos.asLong())
-                && mayWorkAt(level, pos);
+        if (!level.isLoaded(pos)) {
+            return false;
+        }
+        var fluid = level.getFluidState(pos);
+        return fluid.is(FluidTags.WATER) || fluid.is(FluidTags.LAVA);
     }
 
-    /** No filler for water or lava: to its chest or storage for some (not again for two minutes). */
+    /** No filler for water or lava: to its chest or storage for some. */
     private void wantFillers(ServerLevel level) {
-        if (level.getGameTime() >= fillerRetryAt) {
-            fillerRetryAt = level.getGameTime() + 2400;
+        if (level.getGameTime() >= Math.max(fillerRetryAt, suppliesBlockedUntil)) {
+            fillerRetryAt = level.getGameTime() + RETRY_BLOCKED_TICKS;
             unloading = true;
         }
     }
@@ -852,7 +1036,7 @@ public final class AndroidWork {
                 && MineShaft.safeFiller(item.getBlock().defaultBlockState());
     }
 
-    private int fillerSlot() {
+    int fillerSlot() {
         SimpleContainer gear = android.gear();
         for (int i = 1; i < 36; i++) {
             if (isFiller(gear.getItem(i))) {
@@ -860,6 +1044,17 @@ public final class AndroidWork {
             }
         }
         return -1;
+    }
+
+    int fillerCount() {
+        int count = 0;
+        for (int slot = 1; slot < 36; slot++) {
+            ItemStack stack = android.gear().getItem(slot);
+            if (isFiller(stack)) {
+                count += stack.getCount();
+            }
+        }
+        return count;
     }
 
     // ------------------------------------------------------------------ the lumberjack
@@ -984,9 +1179,13 @@ public final class AndroidWork {
             return false;
         }
         if (!reach(pos, false)) {
-            if (++approach > GIVE_UP_TICKS) {
+            if (++approach > GIVE_UP_TICKS || route.blocked()) {
+                if (recoverOrStop(level)) {
+                    return true;
+                }
                 toPlant.remove(0);
                 approach = 0;
+                route.reset();
             }
             return true;
         }
@@ -1105,44 +1304,63 @@ public final class AndroidWork {
     /** Whether it reaches the block from where it stands; if not, it walks there. */
     private boolean reach(BlockPos pos, boolean tall) {
         Vec3 center = Vec3.atCenterOf(pos);
-        boolean near = tall
-                ? Math.pow(android.getX() - center.x, 2) + Math.pow(android.getZ() - center.z, 2) <= REACH * REACH && Math.abs(center.y - android.getY()) < 40
-                : android.getEyePosition().distanceToSqr(center) <= REACH * REACH;
-        if (near) {
+        if (withinReach(android.position(), center, tall)) {
+            route.reset();
             android.getNavigation().stop();
             android.getLookControl().setLookAt(center.x, center.y, center.z);
             return true;
         }
-        if (approach % 20 == 0) {
-            android.getNavigation().moveTo(pos.getX() + 0.5, tall ? android.getY() : pos.getY() + 1, pos.getZ() + 0.5, 1.0);
-            // 1.7.3, block F: a search that cannot reach the place goes through the whole range of a machine's path (up to
-            // thousands of nodes, several ms); count them, so that doJob skips such a place after two instead of ten
-            net.minecraft.world.level.pathfinder.Path path = android.getNavigation().getPath();
-            failedPaths = path == null || !path.canReach() ? failedPaths + 1 : 0;
+        if (route.walk((ServerLevel) android.level(), new Vec3(center.x, tall ? android.getY() : pos.getY() + 1, center.z), pos,
+                feet -> withinReach(Vec3.atBottomCenterOf(feet), center, tall), 1.0)) {
+            approach = 0;
         }
         return false;
+    }
+
+    private boolean withinReach(Vec3 feet, Vec3 center, boolean tall) {
+        return tall
+                ? Math.pow(feet.x - center.x, 2) + Math.pow(feet.z - center.z, 2) <= REACH * REACH && Math.abs(center.y - feet.y) < 40
+                : feet.add(0, android.getEyeHeight(), 0).distanceToSqr(center) <= REACH * REACH;
+    }
+
+    private boolean canUseContainer(Vec3 feet, BlockPos pos) {
+        if (feet.distanceToSqr(Vec3.atCenterOf(pos)) > 6.25) {
+            return false;
+        }
+        BlockHitResult hit = android.level().clip(new ClipContext(feet.add(0, android.getEyeHeight(), 0), Vec3.atCenterOf(pos),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, android));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getBlockPos().equals(pos);
     }
 
     private void doJob(ServerLevel level) {
         Job now = job;
         BlockState state = level.getBlockState(now.pos());
-        if (!level.isLoaded(now.pos())) {
+        if (!level.isLoaded(now.pos()) || !mayWorkAt(level, now.pos())) {
+            if (!level.isLoaded(now.pos())) {
+                deferMineLayer(now.pos());
+            }
+            skipped.add(now.pos().asLong());
             finishJob(false);
             return;
         }
-        if (approach == 0) {
-            failedPaths = 0;
-        }
         if (!reach(now.pos(), now.tall())) {
-            if (++approach > GIVE_UP_TICKS || failedPaths >= UNREACHABLE_SEARCHES) {
-                skipped.add(now.pos().asLong());
-                queue.clear();
-                finishJob(false);
+            if (++approach > GIVE_UP_TICKS || route.blocked()) {
+                if (!recoverOrStop(level)) {
+                    blockedJobs.put(now.pos().asLong(), level.getGameTime() + RETRY_BLOCKED_TICKS);
+                    deferMineLayer(now.pos());
+                    skipped.add(now.pos().asLong());
+                    finishJob(false);
+                }
             }
             return;
         }
         switch (now.kind()) {
             case BREAK -> {
+                if (mining() && fluidThreat(level, now.pos()) != null) {
+                    cursor = Math.max(0, cursor - 1);
+                    finishJob(false);
+                    return;
+                }
                 if (state.isAir() || !mayBreakCheap(level, now.pos(), state)) {
                     finishJob(false);
                     return;
@@ -1160,8 +1378,7 @@ public final class AndroidWork {
                     level.destroyBlockProgress(android.getId(), now.pos(), stage);
                 }
                 if (progress >= 1.0f) {
-                    breakBlock(level, now.pos(), state);
-                    finishJob(true);
+                    finishJob(breakBlock(level, now.pos(), state, false));
                     // leaves go one after another; other blocks with a short pause
                     pause = state.is(BlockTags.LEAVES) ? 1 : 5;
                 }
@@ -1180,20 +1397,6 @@ public final class AndroidWork {
                 finishJob(true);
             }
             case PLANT -> {
-                if (mining()) {
-                    int slot = fillerSlot();
-                    if (slot >= 0 && state.getBlock() instanceof LiquidBlock) {
-                        ItemStack filler = android.gear().getItem(slot);
-                        level.setBlockAndUpdate(now.pos(), ((BlockItem) filler.getItem()).getBlock().defaultBlockState());
-                        level.playSound(null, now.pos(), SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
-                        filler.shrink(1);
-                        android.gear().setChanged();
-                        plugged.add(now.pos().asLong());
-                        android.workSwing();
-                    }
-                    finishJob(slot >= 0);
-                    return;
-                }
                 int slot = seedSlot(level, now.pos());
                 if (slot >= 0 && state.isAir()) {
                     ItemStack seed = android.gear().getItem(slot);
@@ -1206,34 +1409,11 @@ public final class AndroidWork {
                 finishJob(slot >= 0);
             }
             case FILL -> {
-                int slot = fillerSlot();
-                if (slot < 0) {
-                    finishJob(false);
-                    return;
+                boolean sealed = sealLiquid(level, now.pos(), state);
+                if (!sealed && wet(level, now.pos())) {
+                    blockedJobs.put(now.pos().asLong(), level.getGameTime() + RETRY_BLOCKED_TICKS);
                 }
-                if (!state.isAir() && !(state.getBlock() instanceof LiquidBlock) && !state.canBeReplaced()) {
-                    if (MineShaft.safeFiller(state) && !MineShaft.falling(state)) {
-                        // already solid and safe
-                        finishJob(true);
-                        return;
-                    }
-                    if (!mayBreakCheap(level, now.pos(), state)) {
-                        finishJob(false);
-                        return;
-                    }
-                    breakBlock(level, now.pos(), state);
-                }
-                ItemStack filler = android.gear().getItem(slot);
-                level.setBlockAndUpdate(now.pos(), ((BlockItem) filler.getItem()).getBlock().defaultBlockState());
-                level.playSound(null, now.pos(), SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
-                filler.shrink(1);
-                android.gear().setChanged();
-                if (!(mining() && inArea(now.pos()))) {
-                    // in its own area a filled source is dug out later (the wall round it is plugged by then)
-                    plugged.add(now.pos().asLong());
-                }
-                android.workSwing();
-                finishJob(true);
+                finishJob(sealed);
             }
             case TORCH -> {
                 int slot = torchSlot();
@@ -1264,13 +1444,42 @@ public final class AndroidWork {
         }
     }
 
+    private boolean sealLiquid(ServerLevel level, BlockPos pos, BlockState state) {
+        int slot = fillerSlot();
+        if (slot < 0) {
+            wantFillers(level);
+            return false;
+        }
+        if (!canSeal(level, pos)) {
+            return false;
+        }
+        if (!(state.getBlock() instanceof LiquidBlock) && !state.canBeReplaced()
+                && (!mayBreak(level, pos, state) || !breakBlock(level, pos, state, false))) {
+            return false;
+        }
+        ItemStack filler = android.gear().getItem(slot);
+        if (!level.setBlockAndUpdate(pos, ((BlockItem) filler.getItem()).getBlock().defaultBlockState())) {
+            return false;
+        }
+        if (!inArea(pos)) {
+            plugged.add(pos.asLong());
+        }
+        filler.shrink(1);
+        android.gear().setChanged();
+        level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
+        android.workSwing();
+        return true;
+    }
+
     /** The checks that may change while it breaks (the rest were made when the job was found). */
     private static boolean mayBreakCheap(ServerLevel level, BlockPos pos, BlockState state) {
-        return !state.hasBlockEntity() && !state.is(PROTECTED) && state.getDestroySpeed(level, pos) >= 0.0f;
+        return !state.hasBlockEntity() && !state.is(PROTECTED) && !MultiblockTracker.contains(level, pos)
+                && state.getDestroySpeed(level, pos) >= 0.0f;
     }
 
     private void finishJob(boolean done) {
         abortBreak();
+        route.reset();
         job = null;
         approach = 0;
         if (done) {
@@ -1302,27 +1511,31 @@ public final class AndroidWork {
         return speed / hardness / (correct ? 30.0f : 100.0f) * RebirthConfig.androidStats(android.getBodyClass()).workSpeed().get().floatValue();
     }
 
-    private void breakBlock(ServerLevel level, BlockPos pos, BlockState state) {
+    private boolean breakBlock(ServerLevel level, BlockPos pos, BlockState state, boolean path) {
+        if (level.getBlockState(pos) != state || !mayBreakCheap(level, pos, state) || !mayWorkAt(level, pos)) {
+            return false;
+        }
         ItemStack tool = android.gear().getItem(0);
         if (!AndroidEntity.usable(tool)) {
             tool = ItemStack.EMPTY;
         }
-        boolean keep = !mining() || keepsAll() || isOre(state);
+        boolean keep = path || !mining() || keepsAll() || isOre(state);
         boolean correct = !state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state);
-        if (keep && correct) {
-            BlockEntity entity = level.getBlockEntity(pos);
-            for (ItemStack drop : Block.getDrops(state, level, pos, entity, android, tool)) {
-                store(drop);
-            }
+        List<ItemStack> drops = keep && correct ? Block.getDrops(state, level, pos, level.getBlockEntity(pos), android, tool) : List.of();
+        if (!level.destroyBlock(pos, false, android)) {
+            return false;
         }
-        level.destroyBlock(pos, false, android);
+        drops.forEach(this::store);
         if (!tool.isEmpty() && state.getDestroySpeed(level, pos) != 0.0f && tool.isDamageableItem()) {
             tool.hurtAndBreak(1, level, android, item -> {
             });
             android.gear().setChanged();
         }
-        replant(level, pos, state);
+        if (!path) {
+            replant(level, pos, state);
+        }
         used(level);
+        return true;
     }
 
     private void used(ServerLevel level) {
@@ -1339,7 +1552,7 @@ public final class AndroidWork {
         if (!left.isEmpty()) {
             android.spawnAtLocation(left);
             unloading = true;
-        } else if (freeSlots() == 0) {
+        } else if (!hasFreeCargoSlot()) {
             unloading = true;
         }
     }
@@ -1362,14 +1575,13 @@ public final class AndroidWork {
         return stack;
     }
 
-    private int freeSlots() {
-        int free = 0;
+    private boolean hasFreeCargoSlot() {
         for (int i = 1; i < 36; i++) {
             if (android.gear().getItem(i).isEmpty()) {
-                free++;
+                return true;
             }
         }
-        return free;
+        return false;
     }
 
     private TagKey<Item> toolTag() {
@@ -1397,6 +1609,9 @@ public final class AndroidWork {
     private int keep(ItemStack stack) {
         if (workTool(stack)) {
             return Integer.MAX_VALUE;
+        }
+        if (RebirthConfig.WORK_BUILD_PATH.get() && isFiller(stack)) {
+            return RebirthConfig.WORK_KEEP_SEEDS.get();
         }
         boolean wanted = switch (work()) {
             case "lumber" -> stack.is(ItemTags.SAPLINGS);
@@ -1428,29 +1643,29 @@ public final class AndroidWork {
     private void unload(ServerLevel level) {
         BlockPos chest = task.chest().get();
         if (!level.isLoaded(chest)) {
+            if (++approach > GIVE_UP_TICKS) {
+                postponeSupplies(level);
+            }
             return;
         }
         IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, chest, null);
         if (handler == null) {
-            report(ConsoleAlarm.CHEST_FULL, true);
-            unloading = false;
-            rest = RebirthConfig.WORK_REST_SECONDS.get() * 20;
+            postponeSupplies(level);
             return;
         }
-        if (android.distanceToSqr(Vec3.atCenterOf(chest)) > 6.25) {
-            if (approach++ % 20 == 0) {
-                android.getNavigation().moveTo(chest.getX() + 0.5, chest.getY(), chest.getZ() + 0.5, 1.0);
-            }
-            if (approach > GIVE_UP_TICKS * 2) {
-                // it cannot get there: as good as a chest it cannot use
+        if (!canUseContainer(android.position(), chest)) {
+            if (route.walk(level, Vec3.atBottomCenterOf(chest), chest, feet -> canUseContainer(Vec3.atBottomCenterOf(feet), chest), 1.0)) {
                 approach = 0;
-                report(ConsoleAlarm.CHEST_FULL, true);
-                unloading = false;
-                rest = RebirthConfig.WORK_REST_SECONDS.get() * 20;
+            }
+            if (++approach > GIVE_UP_TICKS * 2 || route.blocked()) {
+                if (!recoverOrStop(level)) {
+                    postponeSupplies(level);
+                }
             }
             return;
         }
         approach = 0;
+        route.reset();
         android.getNavigation().stop();
         android.getLookControl().setLookAt(Vec3.atCenterOf(chest));
         boolean full = handIn(handler);
@@ -1464,9 +1679,22 @@ public final class AndroidWork {
         report(ConsoleAlarm.CHEST_FULL, full);
         report(ConsoleAlarm.NO_TOOL, mining() && !tool);
         unloading = false;
-        if (full || mining() && !tool) {
+        suppliesBlockedUntil = 0;
+        if (full) {
+            postponeSupplies(level);
+        } else if (mining() && !tool) {
             rest = RebirthConfig.WORK_REST_SECONDS.get() * 20;
         }
+    }
+
+    private void postponeSupplies(ServerLevel level) {
+        approach = 0;
+        route.reset();
+        android.getNavigation().stop();
+        suppliesBlockedUntil = level.getGameTime() + RETRY_BLOCKED_TICKS;
+        toolRetryAt = Math.min(toolRetryAt, suppliesBlockedUntil);
+        report(ConsoleAlarm.CHEST_FULL, true);
+        unloading = false;
     }
 
     /** Hands in all but what it keeps; true when the chest had no room for all of it. */
@@ -1589,7 +1817,7 @@ public final class AndroidWork {
         ItemEntity best = null;
         double bestDistance = Double.MAX_VALUE;
         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, area, item -> item.isAlive() && !item.hasPickUpDelay()
-                && !ignoredItems.contains(item.getUUID()))) {
+                && !ignoredItems.contains(item.getUUID()) && blockedPickups.getOrDefault(item.getUUID(), 0L) <= level.getGameTime())) {
             double distance = android.distanceToSqr(item);
             if (distance < bestDistance) {
                 best = item;
@@ -1603,15 +1831,22 @@ public final class AndroidWork {
         ItemEntity item = pickup;
         if (item == null || !item.isAlive()) {
             pickup = null;
+            route.reset();
             return;
         }
         if (android.distanceToSqr(item) > 2.25) {
-            if (approach++ % 20 == 0) {
-                android.getNavigation().moveTo(item, 1.0);
+            if (route.walk((ServerLevel) android.level(), item.position(), item.blockPosition(),
+                    feet -> Vec3.atBottomCenterOf(feet).distanceToSqr(item.position()) <= 2.25, 1.0)) {
+                approach = 0;
             }
-            if (approach > GIVE_UP_TICKS) {
-                ignoredItems.add(item.getUUID());
-                pickup = null;
+            if (++approach > GIVE_UP_TICKS || route.blocked()) {
+                ServerLevel level = (ServerLevel) android.level();
+                if (!recoverOrStop(level)) {
+                    blockedPickups.put(item.getUUID(), level.getGameTime() + RETRY_BLOCKED_TICKS);
+                    ignoredItems.add(item.getUUID());
+                    pickup = null;
+                    route.reset();
+                }
             }
             return;
         }
@@ -1625,6 +1860,7 @@ public final class AndroidWork {
             unloading = true;
         }
         pickup = null;
+        route.reset();
         approach = 0;
     }
 
@@ -1642,6 +1878,7 @@ public final class AndroidWork {
 
     void stop() {
         abortBreak();
+        route.reset();
         if (job != null) {
             // the job is found again on the next look
             job = null;
@@ -1655,6 +1892,9 @@ public final class AndroidWork {
         CompoundTag work = new CompoundTag();
         MachineTask.CODEC.encodeStart(NbtOps.INSTANCE, task).result().ifPresent(found -> work.put("Task", found));
         work.putInt("Cursor", cursor);
+        if (deferredMineLayer != Integer.MAX_VALUE) {
+            work.putInt("DeferredMineLayer", deferredMineLayer);
+        }
         work.putLongArray("Plugged", plugged.stream().mapToLong(Long::longValue).toArray());
         work.putLongArray("Plant", toPlant.stream().mapToLong(BlockPos::asLong).toArray());
         int alarms = 0;
@@ -1670,6 +1910,7 @@ public final class AndroidWork {
         task = work.contains("Task") ? MachineTask.CODEC.parse(NbtOps.INSTANCE, work.get("Task")).result().orElse(MachineTask.STAND_DOWN)
                 : MachineTask.STAND_DOWN;
         cursor = work.getInt("Cursor");
+        deferredMineLayer = work.contains("DeferredMineLayer") ? work.getInt("DeferredMineLayer") : Integer.MAX_VALUE;
         // 1.8.0: for an order of its own the saved task is what it made of it: found again after loading
         order = own(task) ? MachineTask.STAND_DOWN : task;
         plugged.clear();

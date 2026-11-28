@@ -192,6 +192,27 @@ public class OwnWorkGameTests {
     // ------------------------------------------------------------------ the place of a mine
 
     @GameTest(template = TEMPLATE, batch = "own_work")
+    public static void quarriesKeepAFullBlockBetweenDifferentWorkers(GameTestHelper helper) {
+        WorkSites sites = new WorkSites();
+        var dimension = helper.getLevel().dimension();
+        BlockPos corner = helper.absolutePos(new BlockPos(3, GROUND, 3));
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        helper.assertTrue(sites.reserveMine(first, new WorkSites.Site("mine", dimension, corner, Direction.EAST, 0, 16)),
+                "The first worker reserves its quarry");
+        helper.assertFalse(sites.reserveMine(second, new WorkSites.Site("mine", dimension, corner.above(20), Direction.EAST, 0, 16)),
+                "A different height still means the same quarry");
+        helper.assertFalse(sites.reserveMine(second, new WorkSites.Site("mine", dimension, corner.east(16), Direction.EAST, 0, 16)),
+                "Directly adjacent quarry edges would touch");
+        helper.assertTrue(sites.reserveMine(second, new WorkSites.Site("mine", dimension, corner.east(17), Direction.EAST, 0, 16)),
+                "A full undug column separates the quarries");
+        sites.finishMine(first);
+        helper.assertFalse(sites.reserveMine(UUID.randomUUID(), new WorkSites.Site("mine", dimension, corner, Direction.EAST, 0, 16)),
+                "A completed quarry cannot be selected again");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = "own_work")
     public static void aMineGoesOnlyFarFromTheBaseAndOffAnyFactionsLand(GameTestHelper helper) {
         Runnable restore = smallMine(helper);
         ServerLevel level = helper.getLevel();
@@ -200,6 +221,13 @@ public class OwnWorkGameTests {
         helper.assertTrue(site != null && site.getY() == middle.getY(), "Open dry ground: a quarry fits, its top the ground: " + site);
         helper.assertTrue(MineShaft.siteAt(level, middle.getX(), middle.getZ(), List.of(middle.offset(10, 0, 0))) == null,
                 "Too near a storage, shelter or core: no mine");
+        for (int y = GROUND + 1; y <= GROUND + 9; y++) {
+            helper.setBlock(new BlockPos(12, y, 12), Blocks.STONE);
+        }
+        helper.setBlock(new BlockPos(12, GROUND + 10, 12), Blocks.OAK_LOG);
+        BlockPos slope = MineShaft.siteAt(level, middle.getX(), middle.getZ(), List.of());
+        helper.assertTrue(slope != null && slope.getY() == middle.getY() + 9,
+                "Uneven ground beyond the entrance fits and the tree is not counted as terrain: " + slope);
         // water on the square of the quarry: no mine
         helper.setBlock(new BlockPos(10, GROUND, 10), Blocks.WATER);
         helper.assertTrue(MineShaft.siteAt(level, middle.getX(), middle.getZ(), List.of()) == null, "Wet ground: no mine");

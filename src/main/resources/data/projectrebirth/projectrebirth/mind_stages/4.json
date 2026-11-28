@@ -8,6 +8,20 @@
       "seconds": 50,
       "cost": 8,
       "module": "projectrebirth:mind_factory_line"
+    },
+    {
+      "entity": "projectrebirth:mind_siege_crab",
+      "cap": 2,
+      "seconds": 210,
+      "cost": 100,
+      "module": "projectrebirth:mind_hangar"
+    },
+    {
+      "entity": "projectrebirth:mind_gatling",
+      "cap": 1,
+      "seconds": 120,
+      "cost": 48,
+      "module": "projectrebirth:mind_hangar"
     }
   ]
 }

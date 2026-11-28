@@ -70,6 +70,14 @@ public final class WastelandConfig {
 
     public static ModConfigSpec.DoubleValue SLEEP_SHELTER_TOXIN_SHARE;
 
+    public enum WaveOrder { OFF, GUARD, SHELTER }
+    public static ModConfigSpec.EnumValue<WaveOrder> WAVE_ORDER;
+    public static ModConfigSpec.BooleanValue EVENT_REQUIRE_PLAYERS;
+    public static ModConfigSpec.IntValue EVENT_NOISE_THRESHOLD, EVENT_WARNING_SECONDS, EVENT_WAVE_GAP, EVENT_COOLDOWN,
+            EVENT_PATROL_INTERVAL, EVENT_TIDE_SECONDS;
+    public static ModConfigSpec.DoubleValue EVENT_PACK_CHANCE, EVENT_BEHEMOTH_CHANCE, EVENT_TIDE_MULTIPLIER,
+            BEHEMOTH_HEALTH, BEHEMOTH_DAMAGE;
+
     public static ModConfigSpec.BooleanValue WANDERERS_ENABLED;
     public static ModConfigSpec.IntValue WANDERERS_INTERVAL;
     public static ModConfigSpec.DoubleValue WANDERERS_CHANCE;
@@ -90,7 +98,16 @@ public final class WastelandConfig {
     public static ModConfigSpec.IntValue WANDERERS_CAMPFIRE_MINUTES;
 
     /** 1.9.0, block F: the machine mind. */
-    public static ModConfigSpec.BooleanValue MIND_ENABLED;
+    public static ModConfigSpec.BooleanValue MIND_ENABLED, MIND_RAIDS, MIND_SIEGE_BREAKS, MIND_SIEGE_IGNITES;
+    public static ModConfigSpec.DoubleValue MIND_CRAB_HEALTH, MIND_CALAMITY_HEALTH, MIND_CRAB_MORTAR_POWER, MIND_CRAB_FLAME_DAMAGE,
+            MIND_CALA_ROCKET_POWER, MIND_CALAMITY_CANNON_DAMAGE, MIND_CALAMITY_GATLING_DAMAGE;
+    public static ModConfigSpec.IntValue MIND_CALAMITY_CHARGE, MIND_CALAMITY_RELOAD;
+    public static ModConfigSpec.IntValue MIND_RAID_RADIUS, MIND_RAID_INTERVAL, MIND_RAID_SIZE, MIND_RAID_DURATION, MIND_SUPPRESSION_TICKS;
+    public static ModConfigSpec.DoubleValue MIND_RATTLER_HEALTH, MIND_RATTLER_SPEED, MIND_RATTLER_DAMAGE, MIND_RATTLER_RANGE;
+    public static ModConfigSpec.IntValue MIND_RATTLER_RADIUS, MIND_RATTLER_INTERVAL;
+    public static ModConfigSpec.DoubleValue MIND_REAPER_HEALTH, MIND_REAPER_SPEED, MIND_REAPER_DAMAGE, MIND_REAPER_REACH;
+    public static ModConfigSpec.DoubleValue MIND_GATLING_SWORD_REACH, MIND_GATLING_SWORD_DAMAGE;
+    public static ModConfigSpec.IntValue MIND_REAPER_INTERVAL;
     public static ModConfigSpec.IntValue MIND_MAX_NODES, MIND_MIN_DISTANCE, MIND_AHEAD, MIND_START_RESOURCES, MIND_MAX_RESOURCES, MIND_BLOCK_COST, MIND_BLOCK_WORTH, MIND_INCOME,
             MIND_BUILD_TICKS, MIND_GATHER_RANGE, MIND_MODULE_DELAY, MIND_GENERATOR_DELAY, MIND_DRONE_DELAY;
     public static ModConfigSpec.DoubleValue MIND_STAGE_DAYS, MIND_STRUCTURE, MIND_CORE, MIND_MODULE_STRENGTH, MIND_REPAIR, MIND_BREAK_DAMAGE, MIND_EXPLOSION_DAMAGE;
@@ -116,6 +133,22 @@ public final class WastelandConfig {
         DEFAULT_MACHINE_MIND = builder.comment("rebirthMachineMind: the machine mind appears and grows").define("machineMind", true);
         DEFAULT_MIND_MAX_STAGE = builder.comment("rebirthMachineMindMaxStage: the highest stage of the machine mind, 1 to 5").defineInRange("machineMindMaxStage", 5, 1, 5);
         DEFAULT_WANDERERS = builder.comment("rebirthWanderers: neutral groups of wanderers walk the world").define("wanderers", true);
+        builder.pop();
+
+        builder.push("events");
+        EVENT_REQUIRE_PLAYERS = builder.define("wavesRequireNearbyPlayers", true);
+        EVENT_NOISE_THRESHOLD = builder.defineInRange("noiseThreshold", 30, 1, 200);
+        EVENT_WARNING_SECONDS = builder.defineInRange("warningSeconds", 120, 1, 600);
+        EVENT_WAVE_GAP = builder.defineInRange("waveGapSeconds", 45, 5, 600);
+        EVENT_COOLDOWN = builder.defineInRange("siteCooldownSeconds", 1800, 60, 86400);
+        EVENT_PATROL_INTERVAL = builder.defineInRange("roamingCheckSeconds", 240, 20, 86400);
+        EVENT_PACK_CHANCE = builder.defineInRange("packChance", 0.16, 0.0, 1.0);
+        EVENT_BEHEMOTH_CHANCE = builder.defineInRange("behemothChance", 0.035, 0.0, 1.0);
+        EVENT_TIDE_SECONDS = builder.defineInRange("tideSeconds", 240, 15, 3600);
+        EVENT_TIDE_MULTIPLIER = builder.defineInRange("tidePopulationMultiplier", 1.65, 1.0, 5.0);
+        BEHEMOTH_HEALTH = builder.defineInRange("behemothHealth", 380.0, 20.0, 2048.0);
+        BEHEMOTH_DAMAGE = builder.defineInRange("behemothDamage", 22.0, 0.0, 100.0);
+        WAVE_ORDER = builder.defineEnum("consoleWaveOrder", WaveOrder.OFF);
         builder.pop();
 
         builder.comment("Stages I–IV of the Wasteland: Stagnation, Leak, Rot, Decay. They grow with the days of the world (sleeping counts;",
@@ -252,6 +285,43 @@ public final class WastelandConfig {
         MIND_MODULE_DELAY = builder.comment("Minutes the next stage is put off by a destroyed module of the factory").defineInRange("moduleDelayMinutes", 20, 0, 10_000);
         MIND_GENERATOR_DELAY = builder.comment("Minutes, by a broken generator").defineInRange("generatorDelayMinutes", 10, 0, 10_000);
         MIND_DRONE_DELAY = builder.comment("Minutes, by a destroyed drone").defineInRange("droneDelayMinutes", 3, 0, 10_000);
+        builder.push("rattler");
+        MIND_RATTLER_HEALTH = builder.defineInRange("health", 22.0, 1.0, 1024.0);
+        MIND_RATTLER_SPEED = builder.defineInRange("speed", 0.29, 0.01, 1.0);
+        MIND_RATTLER_DAMAGE = builder.defineInRange("damage", 5.0, 0.0, 100.0);
+        MIND_RATTLER_RANGE = builder.defineInRange("detectionRange", 24.0, 4.0, 64.0);
+        MIND_RATTLER_RADIUS = builder.defineInRange("patrolRadius", 32, 4, 128);
+        MIND_RATTLER_INTERVAL = builder.defineInRange("attackIntervalTicks", 18, 1, 1200);
+        builder.pop();
+        builder.push("siege");
+        MIND_SIEGE_BREAKS = builder.define("explosionsBreakBlocks", true);
+        MIND_SIEGE_IGNITES = builder.define("attacksIgniteBlocks", true);
+        MIND_CRAB_HEALTH = builder.defineInRange("crabHealth", 150.0, 1.0, 1024.0);
+        MIND_CALAMITY_HEALTH = builder.defineInRange("calamityHealth", 420.0, 1.0, 1024.0);
+        MIND_CRAB_MORTAR_POWER = builder.defineInRange("mortarPower", 3.1, 0.1, 8.0);
+        MIND_CRAB_FLAME_DAMAGE = builder.defineInRange("flameDamage", 5.0, 0.0, 100.0);
+        MIND_CALA_ROCKET_POWER = builder.defineInRange("rocketPower", 2.6, 0.1, 8.0);
+        MIND_CALAMITY_CANNON_DAMAGE = builder.defineInRange("mainCannonDamage", 42.0, 0.0, 240.0);
+        MIND_CALAMITY_GATLING_DAMAGE = builder.defineInRange("gatlingDamage", 5.2, 0.0, 100.0);
+        MIND_CALAMITY_CHARGE = builder.defineInRange("mainCannonChargeTicks", 46, 15, 200);
+        MIND_CALAMITY_RELOAD = builder.defineInRange("mainCannonReloadTicks", 210, 60, 1600);
+        builder.pop();
+        MIND_RAIDS = builder.define("raids", true);
+        MIND_RAID_RADIUS = builder.defineInRange("raidRadius", 400, 16, 1024);
+        MIND_RAID_INTERVAL = builder.defineInRange("raidIntervalSeconds", 1200, 30, 86400);
+        MIND_RAID_SIZE = builder.defineInRange("raidSize", 5, 2, 24);
+        MIND_RAID_DURATION = builder.defineInRange("raidDurationSeconds", 180, 30, 3600);
+        MIND_SUPPRESSION_TICKS = builder.defineInRange("suppressionTicks", 24, 0, 1200);
+        com.projectrebirth.machinemind.MindRangedKind.configure(builder);
+        MIND_GATLING_SWORD_REACH = builder.defineInRange("gatlingSwordReach", 2.5, 1.0, 5.0);
+        MIND_GATLING_SWORD_DAMAGE = builder.defineInRange("gatlingSwordDamage", 13.0, 0.0, 100.0);
+        builder.push("reaper");
+        MIND_REAPER_HEALTH = builder.defineInRange("health", 84.0, 1.0, 1024.0);
+        MIND_REAPER_SPEED = builder.defineInRange("speed", 0.42, 0.01, 1.0);
+        MIND_REAPER_DAMAGE = builder.defineInRange("damage", 13.0, 0.0, 100.0);
+        MIND_REAPER_REACH = builder.defineInRange("sweepRange", 2.8, 1.0, 6.0);
+        MIND_REAPER_INTERVAL = builder.defineInRange("sweepIntervalTicks", 22, 1, 1200);
+        builder.pop();
         builder.pop();
 
         builder.comment("The numbers of the presets").push("presets");

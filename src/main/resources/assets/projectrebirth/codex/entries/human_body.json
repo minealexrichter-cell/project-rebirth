@@ -1,7 +1,7 @@
 {
   "icon": "minecraft:player_head",
-  "x": -5,
-  "y": 0,
+  "x": -1,
+  "y": 4,
   "parents": [
     "hostile_world"
   ],
@@ -11,16 +11,17 @@
       "text": "codex.projectrebirth.human_body.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.human_body.p2"
     },
     {
-      "type": "note",
+      "type": "item",
+      "value": "projectrebirth:antiseptic",
       "text": "codex.projectrebirth.human_body.p3"
     },
     {
-      "type": "text",
-      "text": "codex.projectrebirth.human_body.p4"
+      "type": "recipe",
+      "value": "projectrebirth:antiseptic"
     },
     {
       "type": "text",
@@ -31,13 +32,20 @@
       "text": "codex.projectrebirth.human_body.p6"
     },
     {
-      "type": "item",
-      "value": "projectrebirth:antiseptic",
+      "type": "text",
       "text": "codex.projectrebirth.human_body.p7"
     },
     {
-      "type": "recipe",
-      "value": "projectrebirth:antiseptic"
+      "type": "text",
+      "text": "codex.projectrebirth.human_body.p8"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.human_body.p9"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.fact.human_body"
     }
   ]
 }

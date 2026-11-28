@@ -69,6 +69,21 @@ public final class WeaponView implements GeoAnimatable {
         return views.computeIfAbsent(item, WeaponView::new);
     }
 
+    private boolean mindFinish;
+    private int mindEntityId;
+
+    public static WeaponView mindWeapon(LivingEntity holder, Item item, float partialTick) {
+        WeaponView view = of(holder, item);
+        view.mindFinish = true;
+        view.mindEntityId = holder.getId();
+        view.partialNow = partialTick;
+        return view;
+    }
+
+    String textureId() {
+        return id + (mindFinish ? "_mind" : "");
+    }
+
     public String id() {
         return id;
     }
@@ -113,12 +128,12 @@ public final class WeaponView implements GeoAnimatable {
 
     /** 0 at the moment of the shot, 1 when the flash is over; above 1 when there is none. */
     public float flashAge() {
-        return (now + partialNow - lastShotAt) / FLASH_TICKS;
+        return mindFinish ? MuzzleFlash.age(mindEntityId, partialNow) : (now + partialNow - lastShotAt) / FLASH_TICKS;
     }
 
     /** A number of its own for each shot, so that every flash is turned differently. */
     public long flashSeed() {
-        return lastShotAt * 31L + hashCode();
+        return mindFinish ? MuzzleFlash.seed(mindEntityId) : lastShotAt * 31L + hashCode();
     }
 
     /** 1 right after a shot, down to 0 over a few ticks. */

@@ -12,6 +12,7 @@ import com.projectrebirth.factions.Faction;
 import com.projectrebirth.factions.FactionData;
 import com.projectrebirth.factions.FactionService;
 import com.projectrebirth.logistics.Storages;
+import com.projectrebirth.multiblock.MultiblockTracker;
 import com.projectrebirth.shelter.Shelters;
 
 import net.minecraft.core.BlockPos;
@@ -26,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * 1.8.0, block J: the mine a miner of its own digs: a quarry, a square of mineSize (a whole chunk by default, on its borders) dug
+ * 1.8.0, block J: the mine a miner of its own digs: a quarry, a square of mineSize dug
  * layer by layer from the ground down to mineDepth, with a spiral stair along its wall (one block left standing a layer, each a
  * step lower, AndroidWork#isStep), and a torch on the stair every mineTorchEvery layers. Water and lava in it are plugged with
  * fillers that never fall ({@link #safeFiller}). The layer it got to is kept with the world ({@link WorkSites}), so it goes on
@@ -61,17 +62,20 @@ public final class MineShaft {
      * to twice that out, takes the nearest that fits.
      */
     @Nullable
-    public static BlockPos findSite(ServerLevel level, BlockPos from, @Nullable UUID owner, RandomSource random) {
+    public static BlockPos findSite(ServerLevel level, BlockPos from, @Nullable UUID owner, UUID miner, RandomSource random) {
         int base = RebirthConfig.MINE_BASE_DISTANCE.get();
         List<BlockPos> keepOff = keepOff(level, owner);
+        WorkSites sites = WorkSites.get(level.getServer());
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
         for (int attempt = 0; attempt < 48; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2.0;
             double distance = base + 8 + random.nextDouble() * (base + 16);
-            // on the borders of a chunk: a whole chunk dug out
-            int x = Mth.floor(from.getX() + Math.cos(angle) * distance) & ~15;
-            int z = Mth.floor(from.getZ() + Math.sin(angle) * distance) & ~15;
+            int x = Mth.floor(from.getX() + Math.cos(angle) * distance);
+            int z = Mth.floor(from.getZ() + Math.sin(angle) * distance);
+            if (!sites.mineAvailable(level.dimension(), new BlockPos(x, 0, z), size(), miner)) {
+                continue;
+            }
             BlockPos site = siteAt(level, x, z, keepOff);
             if (site != null && site.distSqr(from) < bestDistance) {
                 best = site;
@@ -102,11 +106,15 @@ public final class MineShaft {
         return out;
     }
 
-    /** The level over the ground of a column (barriers count as air: the walls round the plots of game tests). */
+    /** The ground below trees and above any fluids. */
     private static int surface(ServerLevel level, int x, int z) {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, y - 1, z);
-        while (at.getY() > level.getMinBuildHeight() && (level.getBlockState(at).isAir() || level.getBlockState(at).is(Blocks.BARRIER))) {
+        while (at.getY() > level.getMinBuildHeight()) {
+            BlockState state = level.getBlockState(at);
+            if (!state.isAir() && !state.is(Blocks.BARRIER) && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES)) {
+                break;
+            }
             at.move(0, -1, 0);
         }
         return at.getY() + 1;
@@ -121,7 +129,7 @@ public final class MineShaft {
         int base = RebirthConfig.MINE_BASE_DISTANCE.get();
         int size = size();
         BlockPos probe = new BlockPos(x, level.getSeaLevel(), z);
-        if (!level.hasChunkAt(probe) || !level.hasChunkAt(probe.offset(size - 1, 0, size - 1))) {
+        if (!level.hasChunksAt(probe, probe.offset(size - 1, 0, size - 1))) {
             return null;
         }
         BlockPos middle = new BlockPos(x + size / 2, surface(level, x + size / 2, z + size / 2), z + size / 2);
@@ -130,11 +138,12 @@ public final class MineShaft {
                 return null;
             }
         }
-        // the whole square: solid dry ground, no faction's land, no structure, not much up and down
-        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
-        for (int dx = 0; dx < size; dx += 2) {
-            for (int dz = 0; dz < size; dz += 2) {
-                int cx = x + Math.min(dx, size - 1), cz = z + Math.min(dz, size - 1);
+        // The entrance must be walkable; the rest can follow the terrain.
+        int entrance = surface(level, x, z);
+        int high = Integer.MIN_VALUE;
+        for (int dx = 0; dx < size; dx++) {
+            for (int dz = 0; dz < size; dz++) {
+                int cx = x + dx, cz = z + dz;
                 int top = surface(level, cx, cz);
                 BlockPos ground = new BlockPos(cx, top - 1, cz);
                 BlockState state = level.getBlockState(ground);
@@ -142,14 +151,17 @@ public final class MineShaft {
                         || !level.getFluidState(ground.above()).isEmpty() || state.is(BlockTags.LEAVES)) {
                     return null;
                 }
-                if (FactionService.territoryAt(level.getServer(), level, ground).isPresent() || level.structureManager().hasAnyStructureAt(ground)) {
+                if (dx < 3 && dz < 3 && (Math.abs(top - entrance) > 3 || falling(state))) {
                     return null;
                 }
-                low = Math.min(low, ground.getY());
+                if (FactionService.territoryAt(level.getServer(), level, ground).isPresent() || level.structureManager().hasAnyStructureAt(ground)
+                        || MultiblockTracker.contains(level, ground) || MultiblockTracker.contains(level, ground.above())) {
+                    return null;
+                }
                 high = Math.max(high, ground.getY());
             }
         }
-        if (high - low > 8 || high <= RebirthConfig.MINE_DEPTH.get()) {
+        if (high <= RebirthConfig.MINE_DEPTH.get()) {
             return null;
         }
         return new BlockPos(x, high, z);

@@ -8,6 +8,27 @@
       "seconds": 50,
       "cost": 8,
       "module": "projectrebirth:mind_factory_line"
+    },
+    {
+      "entity": "projectrebirth:mind_strider",
+      "cap": 2,
+      "seconds": 130,
+      "cost": 60,
+      "module": "projectrebirth:mind_foundry"
+    },
+    {
+      "entity": "projectrebirth:mind_reaper",
+      "cap": 2,
+      "seconds": 100,
+      "cost": 40,
+      "module": "projectrebirth:mind_foundry"
+    },
+    {
+      "entity": "projectrebirth:mind_automatic",
+      "cap": 2,
+      "seconds": 90,
+      "cost": 32,
+      "module": "projectrebirth:mind_foundry"
     }
   ]
 }

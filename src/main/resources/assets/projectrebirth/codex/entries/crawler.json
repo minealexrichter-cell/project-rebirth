@@ -11,17 +11,21 @@
       "text": "codex.projectrebirth.crawler.p1"
     },
     {
-      "type": "entity",
-      "value": "projectrebirth:crawler",
+      "type": "note",
       "text": "codex.projectrebirth.crawler.p2"
     },
     {
-      "type": "note",
+      "type": "entity",
+      "value": "projectrebirth:crawler",
       "text": "codex.projectrebirth.crawler.p3"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.crawler.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.crawler.p5"
     }
   ]
 }

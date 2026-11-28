@@ -1,0 +1,19 @@
+{
+  "icon": "projectrebirth:mind_reaper_spawn_egg",
+  "x": 8,
+  "y": 5,
+  "parents": [
+    "mind_stages"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_reaper.p1"
+    },
+    {
+      "type": "entity",
+      "value": "projectrebirth:mind_reaper",
+      "text": "codex.projectrebirth.mind_reaper.p2"
+    }
+  ]
+}

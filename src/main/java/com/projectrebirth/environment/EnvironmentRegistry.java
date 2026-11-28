@@ -167,6 +167,7 @@ public final class EnvironmentRegistry {
         MATERIALS.register(modEventBus);
         EnvironmentStatusPayload.register(modEventBus);
         CatastrophePayload.register(modEventBus);
+        LocalEventPayload.register(modEventBus);
         ITEMS.register(modEventBus);
         modEventBus.addListener(EnvironmentRegistry::registerDataRegistries);
     }

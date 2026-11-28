@@ -28,6 +28,10 @@
       "type": "recipe",
       "value": "projectrebirth:heater",
       "text": "codex.projectrebirth.thermal_gear.p5"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.thermal_gear.p6"
     }
   ]
 }

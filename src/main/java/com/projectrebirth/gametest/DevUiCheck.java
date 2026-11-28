@@ -159,7 +159,9 @@ public final class DevUiCheck {
         for (String scale : scales.split(",")) {
             scaleList.add(Integer.parseInt(scale.trim()));
         }
-        run = new Run(List.of(languages.split(",")), scaleList, minecraft.player.blockPosition().offset(2, 0, 3));
+        boolean onlyCodex = languages.equals("codex");
+        run = new Run(onlyCodex ? List.of("ru_ru", "en_us") : List.of(languages.split(",")), scaleList,
+                minecraft.player.blockPosition().offset(2, 0, 3), onlyCodex);
         return 1;
     }
 
@@ -190,7 +192,7 @@ public final class DevUiCheck {
 
         private enum Stage { BENCH, LANGUAGE, RELOADING, MOVE, OPEN, WAIT_OPEN, SCALE, SETTLE, NEXT, DONE }
 
-        Run(List<String> languages, List<Integer> scales, BlockPos origin) {
+        Run(List<String> languages, List<Integer> scales, BlockPos origin, boolean onlyCodex) {
             Minecraft minecraft = Minecraft.getInstance();
             this.languages = languages;
             this.scales = scales;
@@ -198,6 +200,11 @@ public final class DevUiCheck {
             this.out = minecraft.gameDirectory.toPath().resolve("ui_check");
             this.startLanguage = minecraft.options.languageCode;
             this.startScale = minecraft.options.guiScale().get();
+            if (onlyCodex) {
+                targets.add(new Target("codex", null, CodexScreen::new));
+                stage = Stage.LANGUAGE;
+                return;
+            }
             for (int i = 0; i < DevUiBench.BLOCKS.size(); i++) {
                 targets.add(new Target(DevUiBench.BLOCKS.get(i), DevUiBench.place(origin, i), null));
             }
@@ -341,6 +348,11 @@ public final class DevUiCheck {
                 if (x < 0 || y < 0 || x + w > screen.width || y + h > screen.height) {
                     found.add("window " + w + "x" + h + " does not fit the screen " + screen.width + "x" + screen.height);
                 }
+            }
+            if (screen instanceof CodexScreen book) {
+                found.addAll(book.auditBook());
+                line(t.name, scaleName, "checked " + com.projectrebirth.codex.CodexBook.entries().size()
+                        + " entries, including Archive");
             }
             Set<String> cut = UiText.audit == null ? Set.of() : UiText.audit;
             for (String text : cut) {

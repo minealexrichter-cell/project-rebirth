@@ -7,22 +7,26 @@
   ],
   "pages": [
     {
+      "type": "text",
+      "text": "codex.projectrebirth.radiation_sources.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.radiation_sources.p2"
+    },
+    {
       "type": "block",
       "value": "projectrebirth:radioactive_debris",
-      "text": "codex.projectrebirth.radiation_sources.p1"
+      "text": "codex.projectrebirth.radiation_sources.p3"
     },
     {
       "type": "block",
       "value": "projectrebirth:leaking_waste_barrel",
-      "text": "codex.projectrebirth.radiation_sources.p2"
+      "text": "codex.projectrebirth.radiation_sources.p4"
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.radiation_sources.p3"
-    },
-    {
-      "type": "note",
-      "text": "codex.projectrebirth.radiation_sources.p4"
+      "text": "codex.projectrebirth.radiation_sources.p5"
     }
   ]
 }

@@ -11,7 +11,7 @@
       "text": "codex.projectrebirth.catastrophes.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.catastrophes.p2"
     },
     {
@@ -19,8 +19,12 @@
       "text": "codex.projectrebirth.catastrophes.p3"
     },
     {
-      "type": "note",
+      "type": "text",
       "text": "codex.projectrebirth.catastrophes.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.catastrophes.p5"
     }
   ]
 }

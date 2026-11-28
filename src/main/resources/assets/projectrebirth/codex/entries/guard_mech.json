@@ -8,12 +8,12 @@
   ],
   "pages": [
     {
-      "type": "entity",
-      "value": "projectrebirth:guard_mech",
+      "type": "text",
       "text": "codex.projectrebirth.guard_mech.p1"
     },
     {
-      "type": "text",
+      "type": "entity",
+      "value": "projectrebirth:guard_mech",
       "text": "codex.projectrebirth.guard_mech.p2"
     },
     {
@@ -21,8 +21,8 @@
       "value": "projectrebirth:dock_guard_mech_gun_rocket"
     },
     {
-      "type": "recipe",
-      "value": "projectrebirth:mech_armor_hull"
+      "type": "text",
+      "text": "codex.projectrebirth.guard_mech.p4"
     },
     {
       "type": "text",
@@ -31,14 +31,6 @@
     {
       "type": "text",
       "text": "codex.projectrebirth.guard_mech.p6"
-    },
-    {
-      "type": "text",
-      "text": "codex.projectrebirth.guard_mech.p7"
-    },
-    {
-      "type": "text",
-      "text": "codex.projectrebirth.guard_mech.p8"
     }
   ]
 }

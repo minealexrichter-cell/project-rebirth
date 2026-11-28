@@ -11,7 +11,7 @@
       "text": "codex.projectrebirth.path.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.path.p2"
     },
     {
@@ -39,8 +39,16 @@
       "text": "codex.projectrebirth.path.p8"
     },
     {
-      "type": "note",
+      "type": "text",
       "text": "codex.projectrebirth.path.p9"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.path.p10"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.fact.path"
     }
   ]
 }

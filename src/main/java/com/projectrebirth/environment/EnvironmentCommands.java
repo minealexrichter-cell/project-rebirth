@@ -48,14 +48,14 @@ public final class EnvironmentCommands {
                                         .executes(ctx -> status(ctx, EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("event")
                                 .then(Commands.argument("type", StringArgumentType.word())
-                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Environment.EVENTS, builder))
+                                        .suggests(LocalEvents.suggestions())
                                         .executes(ctx -> startEvent(ctx, StringArgumentType.getString(ctx, "type"), -1.0f))
                                         .then(Commands.argument("intensity", FloatArgumentType.floatArg(MIN_INTENSITY, MAX_INTENSITY))
                                                 .executes(ctx -> startEvent(ctx, StringArgumentType.getString(ctx, "type"),
                                                         FloatArgumentType.getFloat(ctx, "intensity"))))))
                         .then(Commands.literal("warn")
                                 .then(Commands.argument("type", StringArgumentType.word())
-                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Environment.EVENTS, builder))
+                                        .suggests(LocalEvents.suggestions())
                                         .executes(ctx -> warnEvent(ctx, StringArgumentType.getString(ctx, "type"), -1.0f))
                                         .then(Commands.argument("intensity", FloatArgumentType.floatArg(MIN_INTENSITY, MAX_INTENSITY))
                                                 .executes(ctx -> warnEvent(ctx, StringArgumentType.getString(ctx, "type"),
@@ -274,6 +274,15 @@ public final class EnvironmentCommands {
     private static int begin(CommandContext<CommandSourceStack> ctx, String event, float givenIntensity, boolean warn) {
         CommandSourceStack source = ctx.getSource();
         ServerLevel level = source.getLevel();
+        if (LocalEvents.known(event)) {
+            int warning = warn ? com.projectrebirth.config.WastelandConfig.EVENT_WARNING_SECONDS.get() : 0;
+            if (!LocalEvents.get(level).start(level, event, BlockPos.containing(source.getPosition()), warning, givenIntensity > 0 ? givenIntensity : 1)) {
+                source.sendFailure(Component.translatable("wasteland.projectrebirth.refused", eventName(event)));
+                return 0;
+            }
+            source.sendSuccess(() -> Component.translatable("wasteland.projectrebirth.scheduled", eventName(event)), false);
+            return 1;
+        }
         RebirthConfig.EnvironmentEventStats stats = RebirthConfig.environmentEvent(event);
         String refusal = !Environment.isEnabled() ? "disabled" : stats == null ? "unknown_event"
                 : !stats.enabled().get() ? "event_disabled"
@@ -318,6 +327,7 @@ public final class EnvironmentCommands {
 
     private static int clear(CommandContext<CommandSourceStack> ctx) {
         ServerLevel level = ctx.getSource().getLevel();
+        LocalEvents.get(level).clear(level, BlockPos.containing(ctx.getSource().getPosition()));
         EnvironmentState state = EnvironmentState.get(level);
         String was = state.event();
         state.clear();

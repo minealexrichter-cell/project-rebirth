@@ -39,7 +39,8 @@ public class ShelterControlPanelBlockEntity extends BlockEntity implements MenuP
     public static final int DATA_BACKUP = 2;
     public static final int DATA_RESERVE = 3;
     public static final int DATA_ROOM_START = 4;
-    public static final int DATA_COUNT = DATA_ROOM_START + ROOMS_SHOWN * FIELDS_PER_ROOM;
+    public static final int DATA_NOISE = DATA_ROOM_START + ROOMS_SHOWN * FIELDS_PER_ROOM;
+    public static final int DATA_COUNT = DATA_NOISE + 1;
 
     /** Per room: 1 sealed, 2 leak to the sky, 3 leak to an unloaded area, 4 too large. */
     public static final int ROOM_STATE = 0;
@@ -140,6 +141,7 @@ public class ShelterControlPanelBlockEntity extends BlockEntity implements MenuP
             return;
         }
         java.util.Arrays.fill(values, 0);
+        values[DATA_NOISE] = com.projectrebirth.environment.LocalEvents.noise(server, worldPosition);
         leaks.clear();
         int worst = 0;
         List<Room> rooms = rooms();

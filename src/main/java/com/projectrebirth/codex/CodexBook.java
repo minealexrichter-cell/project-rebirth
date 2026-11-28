@@ -70,6 +70,19 @@ public final class CodexBook {
         return all;
     }
 
+    public static List<Category> categoriesForArchive(int mask) {
+        List<Category> visible = new ArrayList<>();
+        for (Category category : categories()) {
+            if (!category.id().equals("archive")) {
+                visible.add(category);
+                continue;
+            }
+            List<Entry> found = category.entries().stream().filter(entry -> CodexArchive.visible(entry.id(), mask)).toList();
+            if (!found.isEmpty()) visible.add(new Category(category.id(), category.icon(), found));
+        }
+        return List.copyOf(visible);
+    }
+
     private static JsonObject read(String path) {
         InputStream stream = CodexBook.class.getResourceAsStream(ROOT + path);
         if (stream == null) {

@@ -1,0 +1,30 @@
+{
+  "icon": "projectrebirth:work_module",
+  "x": 8,
+  "y": -5,
+  "parents": [
+    "work_android"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.work_android_supply.p1"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.work_android_supply.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.work_android_supply.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.work_android_supply.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.work_android_supply.p5"
+    }
+  ]
+}

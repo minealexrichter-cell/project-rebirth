@@ -8,57 +8,31 @@
       "text": "codex.projectrebirth.multiblocks.p1"
     },
     {
-      "type": "text",
+      "type": "recipe",
+      "value": "projectrebirth:energy_port",
       "text": "codex.projectrebirth.multiblocks.p2"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:energy_port",
+      "value": "projectrebirth:cargo_port",
       "text": "codex.projectrebirth.multiblocks.p3"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:cargo_port",
+      "value": "projectrebirth:assembly_plate",
       "text": "codex.projectrebirth.multiblocks.p4"
     },
     {
-      "type": "recipe",
-      "value": "projectrebirth:assembly_plate",
+      "type": "text",
       "text": "codex.projectrebirth.multiblocks.p5"
     },
     {
-      "type": "recipe",
-      "value": "projectrebirth:assembly_frame",
+      "type": "text",
       "text": "codex.projectrebirth.multiblocks.p6"
     },
     {
-      "type": "recipe",
-      "value": "projectrebirth:heavy_frame",
-      "text": "codex.projectrebirth.multiblocks.p7"
-    },
-    {
-      "type": "recipe",
-      "value": "projectrebirth:crane_beam",
-      "text": "codex.projectrebirth.multiblocks.p8"
-    },
-    {
       "type": "text",
-      "text": "codex.projectrebirth.multiblocks.p9"
-    },
-    {
-      "type": "recipe",
-      "value": "projectrebirth:welding_manipulator",
-      "text": "codex.projectrebirth.multiblocks.p10"
-    },
-    {
-      "type": "recipe",
-      "value": "projectrebirth:gripper_manipulator",
-      "text": "codex.projectrebirth.multiblocks.p11"
-    },
-    {
-      "type": "recipe",
-      "value": "projectrebirth:screwdriver_manipulator",
-      "text": "codex.projectrebirth.multiblocks.p12"
+      "text": "codex.projectrebirth.multiblocks.p7"
     }
   ]
 }

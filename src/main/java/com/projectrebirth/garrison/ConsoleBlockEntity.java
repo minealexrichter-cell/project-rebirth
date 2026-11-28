@@ -99,6 +99,8 @@ public class ConsoleBlockEntity extends BlockEntity {
     private final Deque<Logged> log = new ArrayDeque<>();
     private boolean powered;
     private int signal;
+    private com.projectrebirth.environment.LocalEvents.Alert waveAlert;
+    private com.projectrebirth.config.WastelandConfig.WaveOrder waveOrder;
     private int comparator;
 
     public ConsoleBlockEntity(BlockPos pos, BlockState state) {
@@ -214,7 +216,23 @@ public class ConsoleBlockEntity extends BlockEntity {
 
     public MachineTask taskFor(UUID machine) {
         Link link = machines.get(machine);
-        return link == null ? MachineTask.STAND_DOWN : link.task;
+        if (link == null) return MachineTask.STAND_DOWN;
+        if (waveAlert == null || sheltering || !powered) return link.task;
+        return switch (waveOrder()) {
+            case OFF -> link.task;
+            case GUARD -> MachineTask.at(MachineTask.Type.GUARD, worldPosition);
+            case SHELTER -> MachineTask.simple(MachineTask.Type.SHELTER);
+        };
+    }
+
+    public com.projectrebirth.config.WastelandConfig.WaveOrder waveOrder() {
+        return waveOrder == null ? com.projectrebirth.config.WastelandConfig.WAVE_ORDER.get() : waveOrder;
+    }
+
+    public void cycleWaveOrder() {
+        var orders = com.projectrebirth.config.WastelandConfig.WaveOrder.values();
+        waveOrder = orders[(waveOrder().ordinal() + 1) % orders.length];
+        setChanged();
     }
 
     public int groupOf(UUID machine) {
@@ -494,7 +512,7 @@ public class ConsoleBlockEntity extends BlockEntity {
 
     /** The worst alarm going on as a signal strength, and the share of the machines in working order for a comparator. */
     public void refreshSignal() {
-        int worst = 0;
+        int worst = waveAlert == null ? 0 : 13;
         int working = 0;
         for (Link link : machines.values()) {
             for (ConsoleAlarm alarm : link.active) {
@@ -532,6 +550,16 @@ public class ConsoleBlockEntity extends BlockEntity {
         if (powered && weatherLink) {
             weather(server);
         }
+        var previousWave = waveAlert;
+        waveAlert = powered ? com.projectrebirth.environment.LocalEvents.alert(server, worldPosition) : null;
+        if (waveAlert != null && (previousWave == null || previousWave.active() != waveAlert.active()
+                || previousWave.direction() != waveAlert.direction())) {
+            for (ServerPlayer player : ShelterAlerts.recipients(server, owner)) {
+                player.sendSystemMessage(waveAlert.message());
+            }
+            server.playSound(null, worldPosition, com.projectrebirth.core.ModSounds.GARRISON_CONSOLE_ALARM.get(),
+                    net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1.0f);
+        }
         refreshSignal();
         // block I: the HUD mark of the worst alarm told in chat, for its owner and faction while it lasts
         ConsoleAlarm worst = null;
@@ -545,7 +573,9 @@ public class ConsoleBlockEntity extends BlockEntity {
         if (worst != null) {
             ConsoleNetwork.AlarmPayload payload = new ConsoleNetwork.AlarmPayload(worldPosition, worst.ordinal());
             for (ServerPlayer player : ShelterAlerts.recipients(server, owner)) {
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload);
+                if (player.connection.hasChannel(ConsoleNetwork.AlarmPayload.TYPE)) {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload);
+                }
             }
         }
         for (ServerPlayer player : server.players()) {
@@ -741,6 +771,7 @@ public class ConsoleBlockEntity extends BlockEntity {
         tag.putIntArray("group_rules", groupRules);
         tag.putBoolean("intruders", intruderMode);
         tag.putBoolean("weather", weatherLink);
+        if (waveOrder != null) tag.putString("wave_order", waveOrder.name());
         net.minecraft.nbt.ListTag zoneList = new net.minecraft.nbt.ListTag();
         for (ConsoleView.Zone zone : zones) {
             zoneList.add(new net.minecraft.nbt.IntArrayTag(new int[] {zone.x1(), zone.z1(), zone.x2(), zone.z2()}));
@@ -805,6 +836,10 @@ public class ConsoleBlockEntity extends BlockEntity {
         }
         intruderMode = tag.getBoolean("intruders");
         weatherLink = tag.getBoolean("weather");
+        waveOrder = null;
+        for (var order : com.projectrebirth.config.WastelandConfig.WaveOrder.values()) {
+            if (order.name().equals(tag.getString("wave_order"))) waveOrder = order;
+        }
         zones.clear();
         for (net.minecraft.nbt.Tag entry : tag.getList("zones", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
             int[] c = ((net.minecraft.nbt.IntArrayTag) entry).getAsIntArray();

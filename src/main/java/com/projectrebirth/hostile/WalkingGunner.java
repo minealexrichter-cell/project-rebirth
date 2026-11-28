@@ -162,10 +162,14 @@ public abstract class WalkingGunner extends Monster implements GeoEntity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (Gunnery.isMechanism(source.getEntity()) || Gunnery.isMechanism(source.getDirectEntity())) {
+        if (ignoresDamageFrom(source.getEntity()) || ignoresDamageFrom(source.getDirectEntity())) {
             return false;
         }
         return super.hurt(source, amount);
+    }
+
+    protected boolean ignoresDamageFrom(net.minecraft.world.entity.Entity attacker) {
+        return Gunnery.isMechanism(attacker);
     }
 
     @Override
@@ -194,7 +198,8 @@ public abstract class WalkingGunner extends Monster implements GeoEntity {
 
     /** Whether a target is still worth fighting: alive, fair, within range of it and not too far from its post. */
     protected boolean fair(LivingEntity target) {
-        if (target == null || !target.isAlive() || target instanceof Player player && (player.isCreative() || player.isSpectator())) {
+        if (target == null || !target.isAlive() || RemainsEntity.isWreck(target)
+                || target instanceof Player player && (player.isCreative() || player.isSpectator())) {
             return false;
         }
         double reach = postRadius() + range();
@@ -206,8 +211,38 @@ public abstract class WalkingGunner extends Monster implements GeoEntity {
         if (current != null && fair(current)) {
             return;
         }
-        Player seen = Gunnery.nearestVisiblePlayer(this, range());
+        LivingEntity seen = findNewTarget();
         setTarget(seen != null && fair(seen) ? seen : null);
+    }
+
+    protected LivingEntity findNewTarget() {
+        return Gunnery.nearestVisiblePlayer(this, range());
+    }
+
+    protected boolean withinCombatPost(LivingEntity target) {
+        return post == null || target.distanceToSqr(Vec3.atCenterOf(post)) <= (double) postRadius() * postRadius();
+    }
+
+    protected boolean keepCombatPath(LivingEntity target, double distance, boolean sees) {
+        return false;
+    }
+
+    protected boolean canShoot() {
+        return true;
+    }
+
+    protected void onWindup() {}
+
+    protected void onBurstFinished() {}
+
+    protected void onWindupInterrupted() {}
+
+    protected boolean windupEachBurst() {
+        return false;
+    }
+
+    protected void fireAt(LivingEntity target) {
+        Gunnery.fire(this, muzzle(), target, spread(), bulletDamage(), range() + 4.0, shotPitch());
     }
 
     /** Whether its gun points at the target closely enough to fire. */
@@ -262,6 +297,7 @@ public abstract class WalkingGunner extends Monster implements GeoEntity {
         public void stop() {
             entityData.set(AIMING, false);
             lastTarget = null;
+            onWindupInterrupted();
             lockTicks = 0;
             shotsLeft = 0;
             getNavigation().stop();
@@ -278,6 +314,7 @@ public abstract class WalkingGunner extends Monster implements GeoEntity {
             getLookControl().setLookAt(target, 30.0f, 30.0f);
             if (target != lastTarget) {
                 lastTarget = target;
+                onWindupInterrupted();
                 lockTicks = 0;
                 playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 1.2f, 1.5f);
             }
@@ -285,9 +322,11 @@ public abstract class WalkingGunner extends Monster implements GeoEntity {
                 getNavigation().stop();
                 return;
             }
-            boolean inPost = post == null || target.distanceToSqr(Vec3.atCenterOf(post)) <= (double) postRadius() * postRadius();
+            boolean inPost = withinCombatPost(target);
             if (hovering()) {
                 getNavigation().stop();
+            } else if (keepCombatPath(target, distance, sees)) {
+                // The variant owns movement while seeking a better firing position.
             } else if (!sees || distance > shootingDistance()) {
                 if (inPost || !sees) {
                     getNavigation().moveTo(target, 1.0);
@@ -297,11 +336,21 @@ public abstract class WalkingGunner extends Monster implements GeoEntity {
             } else {
                 getNavigation().stop();
             }
-            if (!sees || distance > range()) {
+            if (!canShoot() || !sees || distance > range()) {
+                if (lockTicks > 0) {
+                    onWindupInterrupted();
+                }
                 lockTicks = 0;
                 return;
             }
+            if (windupEachBurst() && cooldown > 0 && shotsLeft == 0) {
+                cooldown--;
+                return;
+            }
             if (lockTicks < lockTicks()) {
+                if (lockTicks == 0) {
+                    onWindup();
+                }
                 lockTicks++;
                 return;
             }
@@ -315,22 +364,30 @@ public abstract class WalkingGunner extends Monster implements GeoEntity {
             if (shotsLeft <= 0) {
                 shotsLeft = burst();
             }
-            Gunnery.fire(WalkingGunner.this, muzzle(), target, spread(), bulletDamage(), range() + 4.0, shotPitch());
+            fireAt(target);
             onShot();
             shotsLeft--;
             cooldown = shotsLeft > 0 ? shotInterval() : burstPause();
+            if (shotsLeft == 0) {
+                onBurstFinished();
+                if (windupEachBurst()) {
+                    lockTicks = 0;
+                }
+            }
         }
     }
 
     /** What it leaves when destroyed. */
+    @javax.annotation.Nullable
     protected abstract RemainsEntity.Kind remainsKind();
 
     /** Destroyed, it leaves its wreck where it stood (taken apart with the wrench for parts) instead of falling over. */
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (!level().isClientSide && isRemoved() == false) {
-            RemainsEntity.leave(this, remainsKind());
+        RemainsEntity.Kind remains = remainsKind();
+        if (!level().isClientSide && !isRemoved() && remains != null) {
+            RemainsEntity.leave(this, remains);
             dropExperience(source.getEntity());
             discard();
         }

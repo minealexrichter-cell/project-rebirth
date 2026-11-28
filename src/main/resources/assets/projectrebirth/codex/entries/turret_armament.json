@@ -1,0 +1,38 @@
+{
+  "icon": "projectrebirth:machine_gun_turret",
+  "x": 14,
+  "y": -3,
+  "parents": [
+    "defence_turrets"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.turret_armament.p1"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:dock_rocket_turret"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:rocket"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:stabilizer"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.turret_armament.p5"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.turret_armament.p6"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.turret_armament.p7"
+    }
+  ]
+}

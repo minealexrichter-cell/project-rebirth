@@ -70,7 +70,8 @@ public class WeatherStationBlockEntity extends BlockEntity implements MenuProvid
     public static final int DATA_HORIZON = 15;
     /** Then for each past catastrophe: its kind, intensity in percent, length in minutes, game day. */
     public static final int DATA_PAST = 16;
-    public static final int DATA_COUNT = DATA_PAST + 4 * EnvironmentState.HISTORY;
+    public static final int DATA_RAID_DIRECTION = DATA_PAST + 4 * EnvironmentState.HISTORY;
+    public static final int DATA_COUNT = DATA_RAID_DIRECTION + 1;
 
     private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
         @Override
@@ -179,6 +180,7 @@ public class WeatherStationBlockEntity extends BlockEntity implements MenuProvid
             return;
         }
         update(serverLevel);
+        shown[DATA_RAID_DIRECTION] = com.projectrebirth.machinemind.MindRaids.warning(serverLevel, worldPosition);
         TechSounds.setWorking(this, state == STATE_CLEAR || state == STATE_FORECAST || state == STATE_ACTIVE);
         seconds++;
         if (forecast != null && seconds % SEND_SECONDS == 0) {

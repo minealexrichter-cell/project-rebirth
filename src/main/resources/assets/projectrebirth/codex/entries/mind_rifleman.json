@@ -1,0 +1,19 @@
+{
+  "icon": "projectrebirth:mind_rifleman_spawn_egg",
+  "x": 7,
+  "y": 4,
+  "parents": [
+    "mind_stages"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_rifleman.p1"
+    },
+    {
+      "type": "entity",
+      "value": "projectrebirth:mind_rifleman",
+      "text": "codex.projectrebirth.mind_rifleman.p2"
+    }
+  ]
+}

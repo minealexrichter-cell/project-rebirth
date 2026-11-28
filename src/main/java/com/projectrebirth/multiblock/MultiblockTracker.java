@@ -36,6 +36,19 @@ public final class MultiblockTracker {
         }
     }
 
+    /** Includes incomplete builds and the space reserved for their assembly zone. */
+    public static boolean contains(ServerLevel level, BlockPos pos) {
+        Map<BlockPos, BoundingBox> map = BOUNDS.get(level);
+        if (map != null) {
+            for (BoundingBox bounds : map.values()) {
+                if (bounds.isInside(pos)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @SubscribeEvent
     static void onNeighborNotify(BlockEvent.NeighborNotifyEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) {

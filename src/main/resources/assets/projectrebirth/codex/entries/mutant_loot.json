@@ -57,6 +57,10 @@
       "type": "recipe",
       "value": "projectrebirth:decontamination_solution_from_mutagen",
       "text": "codex.projectrebirth.mutant_loot.p11"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mutant_loot.p12"
     }
   ]
 }

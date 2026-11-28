@@ -60,7 +60,15 @@ final class CodexPages {
         int usedHeight() {
             return (title ? TITLE : 0) + (picture && page != null ? pictureHeight(page) : 0) + (lines.size() + 1) * LINE;
         }
+
+        int drawnHeight() {
+            return (title ? TITLE : 0) + (picture && page != null ? pictureHeight(page) : 0)
+                    + lines.size() * LINE + (note && !lines.isEmpty() ? 6 : 0)
+                    + (trailingNote.isEmpty() ? 0 : (lines.isEmpty() ? 0 : LINE) + trailingNote.size() * LINE + 6);
+        }
     }
+
+    record Sheet(List<Layout> blocks, float zoom) {}
 
     private CodexPages() {
     }
@@ -76,13 +84,37 @@ final class CodexPages {
         };
     }
 
-    static List<Layout> layout(Font font, CodexBook.Entry entry, int width, int height) {
+    static List<Sheet> layout(Font font, CodexBook.Entry entry, int width, int height) {
+        List<Sheet> sheets = List.of();
+        for (int size = 100; size >= 55; size -= 5) {
+            float zoom = size / 100.0f;
+            int virtualHeight = (int) (height / zoom);
+            sheets = new ArrayList<>();
+            List<Layout> group = new ArrayList<>();
+            int used = 0;
+            for (Layout block : blocks(font, entry, (int) (width / zoom), virtualHeight)) {
+                int need = block.drawnHeight();
+                if (!group.isEmpty() && used + 3 + need > virtualHeight) {
+                    sheets.add(new Sheet(List.copyOf(group), zoom));
+                    group.clear();
+                    used = 0;
+                }
+                used += (group.isEmpty() ? 0 : 3) + need;
+                group.add(block);
+            }
+            if (!group.isEmpty()) sheets.add(new Sheet(List.copyOf(group), zoom));
+            if (sheets.size() <= 4 && sheets.stream().noneMatch(sheet -> sheet.blocks().stream().anyMatch(b -> b.drawnHeight() > virtualHeight))) return sheets;
+        }
+        return sheets;
+    }
+
+    private static List<Layout> blocks(Font font, CodexBook.Entry entry, int width, int height) {
         List<Layout> pages = new ArrayList<>();
         boolean first = true;
         for (CodexBook.Page page : entry.pages()) {
             boolean note = "note".equals(page.type());
             List<FormattedCharSequence> lines = page.text() == null ? List.of()
-                    : font.split(Component.translatable(page.text()), note ? width - 10 : width);
+                    : font.split(CodexFacts.text(page.text()), note ? width - 10 : width);
             int picture = pictureHeight(page);
             int start = 0;
             // a short note goes below the page before, whole, if it fits there
@@ -124,11 +156,30 @@ final class CodexPages {
         return pages;
     }
 
-    static void draw(CodexScreen screen, GuiGraphics graphics, Font font, Layout page, int x, int y, int width, int height,
+    static void drawSheet(CodexScreen screen, GuiGraphics graphics, Font font, Sheet sheet, int x, int y, int width,
+                          int mouseX, int mouseY, float partialTick) {
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(x, y, 0);
+        pose.scale(sheet.zoom(), sheet.zoom(), 1);
+        drawOriginX = x;
+        drawOriginY = y;
+        drawZoom = sheet.zoom();
+        int cursor = 0;
+        for (Layout page : sheet.blocks()) {
+            draw(screen, graphics, font, page, 0, cursor, (int) (width / drawZoom),
+                    (int) ((mouseX - x) / drawZoom), (int) ((mouseY - y) / drawZoom), partialTick);
+            cursor += page.drawnHeight() + 3;
+        }
+        pose.popPose();
+    }
+
+    private static void draw(CodexScreen screen, GuiGraphics graphics, Font font, Layout page, int x, int y, int width,
                      int mouseX, int mouseY, float partialTick) {
         if (page.title()) {
             Component title = Component.translatable(page.titleKey());
-            graphics.drawString(font, title, x + (width - font.width(title)) / 2, y, CodexScreen.RED_INK, false);
+            int titleWidth = Math.min(font.width(title), width);
+            label(graphics, font, title, x + (width - titleWidth) / 2, y, titleWidth);
             graphics.fill(x + width / 2 - 40, y + 12, x + width / 2 + 40, y + 13, 0x80FFB648);
             y += TITLE;
         }
@@ -201,6 +252,8 @@ final class CodexPages {
     /** Where the last plan was drawn, for the mouse wheel. */
     private static String scrollPlan;
     private static int scrollX, scrollY, scrollW, scrollH;
+    private static int drawOriginX, drawOriginY;
+    private static float drawZoom = 1;
 
     /** The plan of a multiblock as a turning model up to the chosen layer, with the layer named below. */
     private static void drawMultiblock(GuiGraphics graphics, Font font, String id, int x, int y, int width, int height, int mouseX, int mouseY,
@@ -217,11 +270,13 @@ final class CodexPages {
         com.projectrebirth.client.multiblock.MultiblockView.draw3d(graphics, schema, layer, x + width / 2, y + (height - 12) / 2, height - 16, partialTick);
         Component label = Component.translatable("screen.projectrebirth.codex.multiblock_layer", layer, layers);
         graphics.drawString(font, label, x + (width - font.width(label)) / 2, y + height - 10, CodexScreen.INK, false);
-        scrollPlan = id;
-        scrollX = x;
-        scrollY = y;
-        scrollW = width;
-        scrollH = height;
+        if (mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height) {
+            scrollPlan = id;
+            scrollX = drawOriginX + (int) (x * drawZoom);
+            scrollY = drawOriginY + (int) (y * drawZoom);
+            scrollW = (int) (width * drawZoom);
+            scrollH = (int) (height * drawZoom);
+        }
     }
 
     /** The mouse wheel over a plan picks its layer; returns whether it was over one. */

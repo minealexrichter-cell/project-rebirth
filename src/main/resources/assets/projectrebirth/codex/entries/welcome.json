@@ -8,18 +8,22 @@
       "text": "codex.projectrebirth.welcome.p1"
     },
     {
-      "type": "item",
-      "value": "projectrebirth:rebirth_codex",
+      "type": "note",
       "text": "codex.projectrebirth.welcome.p2"
     },
     {
-      "type": "note",
+      "type": "item",
+      "value": "projectrebirth:rebirth_codex",
       "text": "codex.projectrebirth.welcome.p3"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:rebirth_codex",
       "text": "codex.projectrebirth.welcome.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.welcome.p5"
     }
   ]
 }

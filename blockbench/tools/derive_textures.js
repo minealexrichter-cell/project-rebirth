@@ -42,17 +42,28 @@
         const soot = [], rust = [];
         for (let i = 0; i < w * h / 90; i++) soot.push([rand() * w, rand() * h, 1.5 + rand() * 3.5]);
         for (let i = 0; i < w * h / 160; i++) rust.push([rand() * w, rand() * h, 1 + rand() * 2.5]);
-        const near = (list, x, y) => list.some(([cx, cy, r]) => (x - cx) * (x - cx) + (y - cy) * (y - cy) < r * r);
+        const wear = new Uint8Array(w * h);
+        const stamp = (spots, mark) => {
+            for (const [cx, cy, radius] of spots) {
+                for (let y = Math.max(0, Math.ceil(cy - radius)); y <= Math.min(h - 1, Math.floor(cy + radius)); y++) {
+                    for (let x = Math.max(0, Math.ceil(cx - radius)); x <= Math.min(w - 1, Math.floor(cx + radius)); x++) {
+                        if ((x - cx) ** 2 + (y - cy) ** 2 < radius ** 2) wear[y * w + x] = mark;
+                    }
+                }
+            }
+        };
+        stamp(rust, 1);
+        stamp(soot, 2);
         const p = t.d.data;
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 const i = (y * w + x) * 4;
                 if (p[i + 3] === 0) continue;
                 let r = p[i] * 0.72, g = p[i + 1] * 0.7, b = p[i + 2] * 0.68;
-                if (near(soot, x, y)) {
+                if (wear[i / 4] === 2) {
                     const k = 0.35 + rand() * 0.2;
                     r *= k; g *= k; b *= k;
-                } else if (near(rust, x, y)) {
+                } else if (wear[i / 4] === 1) {
                     r = r * 0.4 + 120 * 0.6; g = g * 0.4 + 62 * 0.6; b = b * 0.4 + 34 * 0.6;
                 }
                 const n = 1 + (rand() - 0.5) * 0.12;
@@ -134,5 +145,25 @@
         return [w, h];
     }
 
-    window.RebirthDerived = {wreck, glowmask, icon};
+    async function mindWeapon(id) {
+        const path = '../item/weapon/' + id;
+        const t = await load(path);
+        const data = t.d.data;
+        for (let y = 0; y < t.c.height; y++) {
+            for (let x = 0; x < t.c.width; x++) {
+                const i = (y * t.c.width + x) * 4;
+                if (!data[i + 3]) continue;
+                const gray = 0.22 * data[i] + 0.70 * data[i + 1] + 0.08 * data[i + 2];
+                const stripe = (x + 3 * Math.floor(y / 16)) % 23;
+                const lit = data[i + 2] > data[i] * 1.16 && gray > 90;
+                const red = lit || gray > 64 && stripe >= 18 && stripe <= 21;
+                data[i] = red ? (lit ? 218 : 31 + gray * 0.66) : 8 + gray * 0.49;
+                data[i + 1] = red ? 8 + gray * 0.11 : 7 + gray * 0.40;
+                data[i + 2] = red ? 13 + gray * 0.14 : 11 + gray * 0.45;
+            }
+        }
+        save(t, path + '_mind');
+    }
+
+    window.RebirthDerived = {wreck, glowmask, icon, mindWeapon};
 })();

@@ -4,15 +4,20 @@ import java.util.UUID;
 
 import com.projectrebirth.bodies.BodyClass;
 import com.projectrebirth.bodies.BodyItems;
+import com.projectrebirth.ProjectRebirth;
 import com.projectrebirth.garrison.AiCoreItem;
 import com.projectrebirth.garrison.AndroidEntity;
 import com.projectrebirth.garrison.Androids;
 import com.projectrebirth.garrison.ConsoleAlarm;
 import com.projectrebirth.garrison.GarrisonRegistry;
 import com.projectrebirth.garrison.MachineTask;
+import com.projectrebirth.multiblock.MultiblockControllerBlockEntity;
+import com.projectrebirth.multiblock.MultiblockRegistry;
+import com.projectrebirth.multiblock.MultiblockTracker;
 import com.projectrebirth.shelter.ShelterRegistry;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -27,6 +32,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -83,6 +89,206 @@ public class AndroidWorkGameTests {
             }
         }
         return total;
+    }
+
+    private static void loadMiner(AndroidEntity android) {
+        android.gear().setItem(0, new ItemStack(Items.IRON_PICKAXE));
+        for (int slot = 1; slot < 36; slot++) {
+            android.gear().setItem(slot, new ItemStack(Items.RAW_IRON));
+        }
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 240)
+    public static void aMinerThatStartsFullHandsInBeforeMining(GameTestHelper helper) {
+        BlockPos supplies = new BlockPos(1, 2, 4);
+        BlockPos ore = new BlockPos(7, 2, 4);
+        Container chest = chest(helper, supplies);
+        helper.setBlock(ore, Blocks.IRON_ORE);
+        AndroidEntity android = worker(helper, new BlockPos(4, 2, 4));
+        loadMiner(android);
+        order(helper, android, "mine", ore, ore, supplies);
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(count(chest, Items.RAW_IRON) == 35, "The miner handed in all its starting cargo");
+            helper.assertBlockPresent(Blocks.IRON_ORE, ore);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 600)
+    public static void aMinerWithNoCargoSpaceWaitsAndRetriesAFullChest(GameTestHelper helper) {
+        BlockPos supplies = new BlockPos(1, 2, 4);
+        BlockPos ore = new BlockPos(7, 2, 4);
+        Container chest = chest(helper, supplies);
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            chest.setItem(slot, new ItemStack(Items.STICK, 64));
+        }
+        helper.setBlock(ore, Blocks.IRON_ORE);
+        AndroidEntity android = worker(helper, new BlockPos(3, 2, 4));
+        loadMiner(android);
+        order(helper, android, "mine", ore, ore, supplies);
+
+        helper.runAfterDelay(100, () -> {
+            helper.assertTrue(android.workReported(ConsoleAlarm.CHEST_FULL), "The miner reports the full chest");
+            helper.assertTrue(count(android.gear(), Items.RAW_IRON) == 35, "It keeps its cargo while waiting");
+            helper.assertBlockPresent(Blocks.IRON_ORE, ore);
+            chest.setItem(0, ItemStack.EMPTY);
+        });
+        helper.succeedWhen(() -> helper.assertTrue(count(chest, Items.RAW_IRON) == 35, "The miner retries once space is available"));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1000)
+    public static void theMinerFetchesFillerAndSealsBothLiquidsBeforeOpeningTheWall(GameTestHelper helper) {
+        BlockPos ore = new BlockPos(4, 2, 4);
+        BlockPos water = ore.north();
+        BlockPos lava = ore.south();
+        helper.setBlock(ore, Blocks.IRON_ORE);
+        for (BlockPos source : new BlockPos[] {water, lava}) {
+            helper.setBlock(source.below(), Blocks.BEDROCK);
+            helper.setBlock(source.east(), Blocks.BEDROCK);
+            helper.setBlock(source.west(), Blocks.BEDROCK);
+        }
+        helper.setBlock(water.north(), Blocks.BEDROCK);
+        helper.setBlock(lava.south(), Blocks.BEDROCK);
+        helper.setBlock(water, Blocks.WATER);
+        helper.setBlock(lava, Blocks.LAVA);
+        BlockPos supplies = new BlockPos(1, 2, 4);
+        Container chest = chest(helper, supplies);
+        AndroidEntity android = worker(helper, new BlockPos(2, 2, 4));
+        android.gear().setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
+        order(helper, android, "mine_ore", ore, ore, supplies);
+
+        helper.runAfterDelay(40, () -> {
+            helper.assertBlockPresent(Blocks.IRON_ORE, ore);
+            helper.assertBlockPresent(Blocks.WATER, water);
+            helper.assertBlockPresent(Blocks.LAVA, lava);
+            chest.setItem(0, new ItemStack(Items.COBBLESTONE, 4));
+        });
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.COBBLESTONE, water);
+            helper.assertBlockPresent(Blocks.COBBLESTONE, lava);
+            helper.assertBlockPresent(Blocks.AIR, ore);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 360)
+    public static void theMinerLeavesAnIncompleteMultiblockAndKeepsWorking(GameTestHelper helper) {
+        BlockPos controller = new BlockPos(4, 2, 5);
+        BlockPos member = new BlockPos(3, 2, 3);
+        BlockPos ore = new BlockPos(2, 2, 3);
+        helper.setBlock(controller, MultiblockRegistry.CONTROLLER.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        helper.setBlock(member, Blocks.IRON_BLOCK);
+        helper.setBlock(ore, Blocks.IRON_ORE);
+        MultiblockControllerBlockEntity entity = (MultiblockControllerBlockEntity) helper.getBlockEntity(controller);
+        entity.setSchema(ProjectRebirth.id("test_frame"));
+        helper.assertTrue(MultiblockTracker.contains(helper.getLevel(), helper.absolutePos(member)), "The build is protected before it is complete");
+
+        BlockPos supplies = new BlockPos(1, 2, 2);
+        chest(helper, supplies);
+        AndroidEntity android = worker(helper, new BlockPos(2, 2, 2));
+        android.gear().setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
+        order(helper, android, "mine", ore, member, supplies);
+
+        helper.runAfterDelay(220, () -> {
+            helper.assertBlockPresent(Blocks.IRON_BLOCK, member);
+            helper.assertBlockPresent(Blocks.AIR, ore);
+            helper.succeed();
+        });
+    }
+
+    private static void corridor(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 1, 3), new BlockPos(8, 4, 5))) {
+            if (pos.getZ() != 4 || pos.getX() == 0 || pos.getX() == 8) {
+                helper.setBlock(pos, Blocks.BEDROCK);
+            } else if (pos.getY() == 1 && pos.getX() != 4 && pos.getX() != 5) {
+                helper.setBlock(pos, Blocks.STONE);
+            } else {
+                helper.setBlock(pos, Blocks.AIR);
+            }
+        }
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 240)
+    public static void theWorkerEscapesASealedPitAndGetsItsTool(GameTestHelper helper) {
+        BlockPos pit = new BlockPos(3, 3, 4);
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(1, 6, 3), new BlockPos(8, 6, 5))) {
+            helper.setBlock(pos, Blocks.BEDROCK);
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(2, 2, 3), new BlockPos(4, 6, 5))) {
+            if (pos.getY() == 2 || pos.getX() != pit.getX() || pos.getZ() != pit.getZ()) {
+                helper.setBlock(pos, Blocks.BEDROCK);
+            } else {
+                helper.setBlock(pos, Blocks.AIR);
+            }
+        }
+        BlockPos supplies = new BlockPos(7, 7, 4);
+        Container chest = chest(helper, supplies);
+        chest.setItem(0, new ItemStack(Items.IRON_HOE));
+        AndroidEntity android = worker(helper, pit);
+        order(helper, android, "farm", new BlockPos(6, 7, 4), new BlockPos(6, 7, 4), supplies);
+
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.BEDROCK, pit.east());
+            helper.assertTrue(android.gear().getItem(0).is(Items.IRON_HOE), "The escaped worker continued to the chest");
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 450)
+    public static void theFarmerWillNotCutAPathThroughAMultiblock(GameTestHelper helper) {
+        corridor(helper);
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 0, 3), new BlockPos(8, 0, 5))) {
+            helper.setBlock(pos, Blocks.BEDROCK);
+            helper.setBlock(pos.above(4), Blocks.BEDROCK);
+        }
+        BlockPos controller = new BlockPos(4, 2, 5);
+        BlockPos wall = new BlockPos(3, 2, 4);
+        helper.setBlock(controller, MultiblockRegistry.CONTROLLER.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        ((MultiblockControllerBlockEntity) helper.getBlockEntity(controller)).setSchema(ProjectRebirth.id("test_frame"));
+        helper.setBlock(wall, Blocks.IRON_BLOCK);
+        helper.setBlock(wall.above(), Blocks.IRON_BLOCK);
+        helper.setBlock(wall.above(2), Blocks.BEDROCK);
+        BlockPos supplies = new BlockPos(7, 2, 4);
+        Container chest = chest(helper, supplies);
+        chest.setItem(0, new ItemStack(Items.IRON_HOE));
+        AndroidEntity android = worker(helper, new BlockPos(1, 2, 4));
+        android.gear().setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
+        android.gear().setItem(1, new ItemStack(Items.COBBLESTONE, 2));
+        BlockPos crop = new BlockPos(2, 2, 4);
+        helper.setBlock(crop.below(), Blocks.FARMLAND);
+        helper.setBlock(crop, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        order(helper, android, "farm", crop, crop, supplies);
+
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.IRON_BLOCK, wall);
+            helper.assertBlockPresent(Blocks.IRON_BLOCK, wall.above());
+            helper.assertFalse(android.gear().getItem(0).is(Items.IRON_HOE), "The worker could not reach supplies through the protected wall");
+            helper.assertTrue(count(android.gear(), Items.WHEAT) > 0, "The worker left the blocked chest and harvested nearby wheat");
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 700)
+    public static void theFarmerClearsAPathAndBridgesAGapToItsSupplies(GameTestHelper helper) {
+        corridor(helper);
+        BlockPos obstacle = new BlockPos(3, 2, 4);
+        helper.setBlock(new BlockPos(4, 0, 4), Blocks.AIR);
+        helper.setBlock(new BlockPos(5, 0, 4), Blocks.AIR);
+        helper.setBlock(obstacle, Blocks.DIRT);
+        helper.setBlock(obstacle.above(), Blocks.DIRT);
+        helper.setBlock(obstacle.above(2), Blocks.BEDROCK);
+        BlockPos supplies = new BlockPos(7, 2, 4);
+        Container chest = chest(helper, supplies);
+        chest.setItem(0, new ItemStack(Items.IRON_HOE));
+        AndroidEntity android = worker(helper, new BlockPos(1, 2, 4));
+        android.gear().setItem(1, new ItemStack(Items.COBBLESTONE, 2));
+        order(helper, android, "farm", new BlockPos(6, 2, 4), new BlockPos(6, 2, 4), supplies);
+
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.AIR, obstacle);
+            helper.assertBlockPresent(Blocks.BEDROCK, obstacle.above(2));
+            helper.assertBlockPresent(Blocks.COBBLESTONE, new BlockPos(4, 1, 4));
+            helper.assertBlockPresent(Blocks.COBBLESTONE, new BlockPos(5, 1, 4));
+            helper.assertTrue(android.gear().getItem(0).is(Items.IRON_HOE), "The worker reached the supply chest");
+            helper.assertTrue(count(android.gear(), Items.COBBLESTONE) == 0, "The bridge used blocks from its gear");
+        });
     }
 
     /** Stone from (2, 2, 2) to (5, 3, 5) with an iron ore, a barrel and a shelter hatch in it. */

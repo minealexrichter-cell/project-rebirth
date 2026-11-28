@@ -19,6 +19,10 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  */
 public class MutantRenderer<T extends MutantEntity> extends GeoEntityRenderer<T> {
     public MutantRenderer(EntityRendererProvider.Context context, String name, float shadow, boolean glows) {
+        this(context, name, shadow, glows, 1);
+    }
+
+    public MutantRenderer(EntityRendererProvider.Context context, String name, float shadow, boolean glows, float scale) {
         super(context, new DefaultedEntityGeoModel<T>(ProjectRebirth.id(name)) {
             @Override
             public void setCustomAnimations(T mutant, long instanceId, AnimationState<T> state) {
@@ -31,6 +35,7 @@ public class MutantRenderer<T extends MutantEntity> extends GeoEntityRenderer<T>
             }
         });
         this.shadowRadius = shadow;
+        withScale(scale);
         if (glows) {
             addRenderLayer(new AutoGlowingGeoLayer<>(this));
         }

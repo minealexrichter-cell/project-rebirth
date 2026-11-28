@@ -11,12 +11,16 @@
       "text": "codex.projectrebirth.stations.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.stations.p2"
     },
     {
-      "type": "note",
+      "type": "text",
       "text": "codex.projectrebirth.stations.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.stations.p4"
     }
   ]
 }

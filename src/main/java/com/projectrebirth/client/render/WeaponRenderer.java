@@ -52,7 +52,7 @@ public final class WeaponRenderer extends GeoObjectRenderer<WeaponView> {
 
             @Override
             public ResourceLocation getTextureResource(WeaponView view) {
-                return ProjectRebirth.id("textures/item/weapon/" + view.id() + ".png");
+                return ProjectRebirth.id("textures/item/weapon/" + view.textureId() + ".png");
             }
 
             @Override

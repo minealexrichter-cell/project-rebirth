@@ -18,6 +18,10 @@
     {
       "type": "recipe",
       "value": "projectrebirth:rescue_tool"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.emergency.p4"
     }
   ]
 }

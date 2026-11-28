@@ -1,0 +1,19 @@
+{
+  "icon": "projectrebirth:mind_gatling_spawn_egg",
+  "x": 9,
+  "y": 4,
+  "parents": [
+    "mind_stages"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_gatling.p1"
+    },
+    {
+      "type": "entity",
+      "value": "projectrebirth:mind_gatling",
+      "text": "codex.projectrebirth.mind_gatling.p2"
+    }
+  ]
+}

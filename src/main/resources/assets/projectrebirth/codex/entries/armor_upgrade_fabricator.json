@@ -7,18 +7,22 @@
   ],
   "pages": [
     {
-      "type": "block",
-      "value": "projectrebirth:armor_upgrade_fabricator",
+      "type": "text",
       "text": "codex.projectrebirth.armor_upgrade_fabricator.p1"
     },
     {
-      "type": "recipe",
+      "type": "block",
       "value": "projectrebirth:armor_upgrade_fabricator",
       "text": "codex.projectrebirth.armor_upgrade_fabricator.p2"
     },
     {
-      "type": "text",
+      "type": "recipe",
+      "value": "projectrebirth:armor_upgrade_fabricator",
       "text": "codex.projectrebirth.armor_upgrade_fabricator.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.armor_upgrade_fabricator.p4"
     }
   ]
 }

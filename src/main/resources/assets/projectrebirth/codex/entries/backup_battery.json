@@ -7,9 +7,13 @@
   ],
   "pages": [
     {
+      "type": "text",
+      "text": "codex.projectrebirth.backup_battery.p1"
+    },
+    {
       "type": "block",
       "value": "projectrebirth:backup_battery",
-      "text": "codex.projectrebirth.backup_battery.p1"
+      "text": "codex.projectrebirth.backup_battery.p2"
     },
     {
       "type": "recipe",
@@ -17,7 +21,7 @@
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.backup_battery.p3"
+      "text": "codex.projectrebirth.backup_battery.p4"
     }
   ]
 }

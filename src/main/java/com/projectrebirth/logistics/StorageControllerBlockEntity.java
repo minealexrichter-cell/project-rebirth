@@ -408,6 +408,10 @@ public class StorageControllerBlockEntity extends BlockEntity implements MenuPro
     public void onLoad() {
         super.onLoad();
         dirty = true;
+        MultiblockSchema schema = schema();
+        if (level instanceof ServerLevel server && schema != null && schema.available()) {
+            MultiblockTracker.track(server, worldPosition, schema.boundsAt(worldPosition, facing()));
+        }
     }
 
     @Override

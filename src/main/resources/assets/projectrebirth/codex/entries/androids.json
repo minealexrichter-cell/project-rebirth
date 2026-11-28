@@ -12,10 +12,6 @@
       "text": "codex.projectrebirth.androids.p1"
     },
     {
-      "type": "text",
-      "text": "codex.projectrebirth.androids.p2"
-    },
-    {
       "type": "recipe",
       "value": "projectrebirth:workshop_android_basic_robot_body"
     },
@@ -25,7 +21,15 @@
     },
     {
       "type": "text",
+      "text": "codex.projectrebirth.androids.p4"
+    },
+    {
+      "type": "text",
       "text": "codex.projectrebirth.androids.p5"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.androids.p6"
     }
   ]
 }

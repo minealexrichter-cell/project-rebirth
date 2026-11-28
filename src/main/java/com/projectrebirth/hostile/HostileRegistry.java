@@ -59,6 +59,9 @@ public final class HostileRegistry {
     public static final DeferredHolder<EntityType<?>, EntityType<BruteEntity>> BRUTE = ENTITY_TYPES.register("brute",
             () -> EntityType.Builder.of(BruteEntity::new, MobCategory.MONSTER).sized(1.3f, 2.5f).eyeHeight(2.2f).clientTrackingRange(10).build("brute"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<BehemothEntity>> BEHEMOTH = ENTITY_TYPES.register("behemoth",
+            () -> EntityType.Builder.of(BehemothEntity::new, MobCategory.MONSTER).sized(4.25f, 8.4f).eyeHeight(6.9f).clientTrackingRange(12).build("behemoth"));
+
     /** 1.9.0, block C: farm animals changed by a contaminated place. */
     public static final DeferredHolder<EntityType<?>, EntityType<MutatedAnimalEntity>> MUTATED_COW = ENTITY_TYPES.register("mutated_cow",
             () -> EntityType.Builder.<MutatedAnimalEntity>of((type, level) -> new MutatedAnimalEntity(type, level, MutatedAnimalEntity.Kind.COW), MobCategory.MONSTER)
@@ -107,6 +110,9 @@ public final class HostileRegistry {
     public static final DeferredItem<Item> BRUTE_SPAWN_EGG = ITEMS.register("brute_spawn_egg",
             () -> new DeferredSpawnEggItem(BRUTE, 0x8A6A5A, 0x5A3A2A, new Item.Properties()));
 
+    public static final DeferredItem<Item> BEHEMOTH_SPAWN_EGG = ITEMS.register("behemoth_spawn_egg",
+            () -> new DeferredSpawnEggItem(BEHEMOTH, 0x754A43, 0xA1262F, new Item.Properties()));
+
     public static final DeferredItem<Item> MUTATED_COW_SPAWN_EGG = ITEMS.register("mutated_cow_spawn_egg",
             () -> new DeferredSpawnEggItem(MUTATED_COW, 0x5A4A3E, 0xB0607A, new Item.Properties()));
     public static final DeferredItem<Item> MUTATED_PIG_SPAWN_EGG = ITEMS.register("mutated_pig_spawn_egg",
@@ -150,6 +156,7 @@ public final class HostileRegistry {
         event.put(MUTATED_HOUND.get(), MutatedHoundEntity.createAttributes().build());
         event.put(GLOWING_GHOUL.get(), GlowingGhoulEntity.createAttributes().build());
         event.put(BRUTE.get(), BruteEntity.createAttributes().build());
+        event.put(BEHEMOTH.get(), BruteEntity.createAttributes().build());
         event.put(CRAWLER.get(), CrawlerEntity.createAttributes().build());
         event.put(SCREAMER.get(), ScreamerEntity.createAttributes().build());
         event.put(RAT.get(), RatEntity.createAttributes().build());

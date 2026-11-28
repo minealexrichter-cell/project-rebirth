@@ -106,6 +106,10 @@ public final class SnapshotMapSource implements UiMap.Source {
                     color = ContaminationMapView.MIND;
                     label = ContaminationMapView.mindLabel(marker);
                 }
+                case Snapshot.PACK -> {
+                    color = 0xFFFFA94D;
+                    label = Component.translatable("environment.projectrebirth.event.pack_migration");
+                }
                 case Snapshot.STRUCTURE -> {
                     color = ContaminationMapView.RUIN;
                     label = Component.translatable("screen.projectrebirth.contamination.legend.ruin");

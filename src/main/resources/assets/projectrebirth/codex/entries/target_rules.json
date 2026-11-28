@@ -13,6 +13,10 @@
     {
       "type": "text",
       "text": "codex.projectrebirth.target_rules.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.target_rules.p3"
     }
   ]
 }

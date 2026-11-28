@@ -8,6 +8,13 @@
       "seconds": 60,
       "cost": 8,
       "module": "projectrebirth:mind_factory_line"
+    },
+    {
+      "entity": "projectrebirth:mind_rifleman",
+      "cap": 3,
+      "seconds": 75,
+      "cost": 24,
+      "module": "projectrebirth:mind_factory_line"
     }
   ]
 }

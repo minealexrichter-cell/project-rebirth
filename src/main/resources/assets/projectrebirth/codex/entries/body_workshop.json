@@ -39,6 +39,10 @@
     {
       "type": "recipe",
       "value": "projectrebirth:workshop_premium_synthetic_body"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.body_workshop.p9"
     }
   ]
 }

@@ -11,17 +11,21 @@
       "text": "codex.projectrebirth.rat_swarm.p1"
     },
     {
-      "type": "entity",
-      "value": "projectrebirth:rat",
+      "type": "note",
       "text": "codex.projectrebirth.rat_swarm.p2"
     },
     {
-      "type": "note",
+      "type": "entity",
+      "value": "projectrebirth:rat",
       "text": "codex.projectrebirth.rat_swarm.p3"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.rat_swarm.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.rat_swarm.p5"
     }
   ]
 }

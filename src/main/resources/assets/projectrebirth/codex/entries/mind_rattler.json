@@ -1,0 +1,27 @@
+{
+  "icon": "projectrebirth:mind_rattler_spawn_egg",
+  "x": 5,
+  "y": 4,
+  "parents": [
+    "mind_stages"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_rattler.p1"
+    },
+    {
+      "type": "entity",
+      "value": "projectrebirth:mind_rattler",
+      "text": "codex.projectrebirth.mind_rattler.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_rattler.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_rattler.p4"
+    }
+  ]
+}

@@ -101,6 +101,13 @@ public final class ContaminationMapView {
                         hover = mindLabel(marker);
                     }
                 }
+                case Snapshot.PACK -> {
+                    graphics.fill(mx - 2, my - 2, mx + 3, my + 3, 0xFF19120C);
+                    graphics.fill(mx - 1, my - 1, mx + 2, my + 2, 0xFFFFA94D);
+                    if (Math.abs(mouseX - mx) <= 3 && Math.abs(mouseY - my) <= 3) {
+                        hover = Component.translatable("environment.projectrebirth.event.pack_migration");
+                    }
+                }
                 case Snapshot.SHELTER -> {
                     graphics.fill(mx - 2, my - 2, mx + 2, my + 2, 0xFF000000);
                     graphics.fill(mx - 1, my - 1, mx + 1, my + 1, SHELTER);

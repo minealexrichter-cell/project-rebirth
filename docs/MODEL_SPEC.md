@@ -256,7 +256,38 @@ GeckoLib-блоки (`geo/block`, `textures/block`, свечение `_glowmask`
 | `mind_factory_line` | 48×32 | `belt`, `part`, `press`, `arm_l` > `_2` > `_3`, `arm_r` так же |
 | `mind_foundry` | 48×48 | `melt`, `hoist` |
 | `mind_hangar` | 80×64 | `door_l`, `door_r`, `crane` |
-| `mind_drone` (сущность) | 64×64 текстура | `body`, `rotor_1..4`, `arm` > `finger_l/r`; `fly`, `work` |
+| `mind_drone` (сущность) | 64×64 текстура | `body`, `rotor_1..4`, `arm` > `wrist` > `finger_l/r`; `fly`, `work` |
+
+## Роботы разума (1.9.0, блок G)
+
+`mind_rattler` — GeckoLib, высота 31 px, текстура 128×128 и маска свечения `_glowmask`. Кости `root`, `body`, `head`, `arm_left/right`, `leg_left/right`. Анимации `animation.mind_rattler.idle`, `walk`, `strike`.
+
+Все боевые роботы используют `geo/entity`, `textures/entity`, `animations/entity` и маску `_glowmask`. Источник — `blockbench/tools/build_models.js`.
+
+| Модели | Текстура | Дополнительные кости и анимации |
+|---|---|---|
+| `mind_archer`, `mind_crossbow`, `mind_rifleman`, `mind_automatic` | 128×128 | `held_weapon` под опорным предплечьем, отдельные модели винтовки и автомата, лука и арбалета. Лук и арбалет имеют состояния с натянутой тетивой (`blockbench/tools/build_mind_held_weapons.js`). `shot` и `windup` либо `reload` |
+| `mind_gatling` | 256×256 | `elbow_right` > `weapon` > `barrels`, `elbow_left` > `sword`; `shot`, `windup`, `sword` |
+| `mind_reaper` | 256×256 | Две пары рук под `body` с отдельными локтями; `sweep` (полный оборот корня), `cleave`, `thrust`, `charge_ready`, `charge_run` |
+
+У боевых роботов `elbow_left/right` и `shin_left/right` двигаются отдельно от плеч и бёдер. Цикл простоя боевых роботов длится 3,2 с. Текстуры `battle_rifle_mind.png` и `assault_rifle_mind.png` использует только рендер роботов.
+
+## Мехи разума (1.9.0, блок H)
+
+| Модель | Текстура | Кости и анимации |
+|---|---|---|
+| `mind_strider` | 256×256, маска свечения | `root > hull > gun_left/right > cannon_muzzle_left/right`; независимые `hip > knee > hock > foot` для каждой ноги; `idle`, `walk`, `shot`, `reload` |
+
+| `mind_siege_crab` | 1024×1024, маска свечения, хитбокс 7×4 блока | Шесть пар `leg_* > shin_*`, `hull > mortar, flamer`; ходьба, отдача миномёта, огнемёт, полёт |
+| `mind_calamity` | PNG 512×512, маска свечения, хитбокс 15×10 блоков | 329 кубов, 75 костей. Четыре ноги с отдельными бёдрами, коленями, голенями и ступнями, пушка с подвижным стволом, две установки по шесть ракетных ячеек, два гатлинга по шесть стволов. 11 анимаций, включая `turn_left` и `turn_right`. |
+
+Редактируемый проект — `blockbench/mind_calamity.bbmodel`. Анимации `damage` и `death` подготовлены в проекте. Текстура и маска свечения экспортируются отдельно. В игре `main_cannon`, `gatling_*` и `rocket_aim_*` плавно наводятся по двум осям. Отдача и вращение стволов выполняются на дочерних костях.
+
+Все 11 машин Разума используют для остова собственную геометрию, анимацию `animation.<id>.dead` с удержанием последнего кадра и отдельную обгоревшую текстуру `<id>_wreck.png` без свечения. Правка позы выполняется в `build_models.js`, текстура выводится `RebirthDerived.wreck(id)`.
+
+## Бегемот (1.9.0, блок I)
+
+Проект `blockbench/behemoth.bbmodel` использует скелет мутанта с отдельной костью `carapace` для наростов на спине. Текстура 256×256. Анимации `idle`, `walk` и `attack`. Масштаб рендера 2,3, размеры хитбокса 3 × 5,8 блока.
 
 ## Странники (1.9.0, блок E)
 

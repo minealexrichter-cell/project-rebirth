@@ -229,6 +229,38 @@
           ]
         }
       ]
+    },
+    {
+      "name": "projectrebirth_archive",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_order",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_t1",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_sealing",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_letter",
+          "weight": 4
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.4
+        }
+      ]
     }
   ]
 }

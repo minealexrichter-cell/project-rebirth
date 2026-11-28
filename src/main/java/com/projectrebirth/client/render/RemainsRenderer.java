@@ -63,7 +63,11 @@ public class RemainsRenderer extends GeoEntityRenderer<RemainsEntity> {
         // a brute's body sinks into the ground in the last fifth of its time
         float sink = Math.max(0.0f, (remains.decay() - 0.8f) / 0.2f);
         if (sink > 0.0f) {
-            poseStack.translate(0.0f, -sink * 1.1f, 0.0f);
+            poseStack.translate(0.0f, -sink * (remains.kind() == RemainsEntity.Kind.BEHEMOTH ? 3.5f : 1.1f), 0.0f);
+        }
+        if (remains.kind() == RemainsEntity.Kind.BEHEMOTH) {
+            float scale = com.projectrebirth.hostile.BehemothEntity.MODEL_SCALE;
+            poseStack.scale(scale, scale, scale);
         }
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - remains.getYRot()));
     }

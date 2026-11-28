@@ -105,7 +105,8 @@ public class BruteEntity extends MutantEntity {
     }
 
     private boolean fair(LivingEntity target) {
-        return target != null && target.isAlive() && !(target instanceof Player player && (player.isCreative() || player.isSpectator()));
+        return target != null && target.isAlive() && !RemainsEntity.isWreck(target)
+                && !(target instanceof Player player && (player.isCreative() || player.isSpectator()));
     }
 
     /** Roars, then runs straight at where the target was, hitting whoever is in its way; a wall stuns it. */

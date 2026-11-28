@@ -1,0 +1,11 @@
+{
+  "icon": "projectrebirth:archive_ghoul",
+  "x": 3,
+  "y": 1,
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.archive_ghoul.p1"
+    }
+  ]
+}

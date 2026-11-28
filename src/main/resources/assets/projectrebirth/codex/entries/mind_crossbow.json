@@ -1,0 +1,19 @@
+{
+  "icon": "projectrebirth:mind_crossbow_spawn_egg",
+  "x": 7,
+  "y": 5,
+  "parents": [
+    "mind_stages"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_crossbow.p1"
+    },
+    {
+      "type": "entity",
+      "value": "projectrebirth:mind_crossbow",
+      "text": "codex.projectrebirth.mind_crossbow.p2"
+    }
+  ]
+}

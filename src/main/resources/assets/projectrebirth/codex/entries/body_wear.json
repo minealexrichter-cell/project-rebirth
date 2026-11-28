@@ -11,22 +11,26 @@
       "text": "codex.projectrebirth.body_wear.p1"
     },
     {
-      "type": "text",
-      "text": "codex.projectrebirth.body_wear.p2"
-    },
-    {
-      "type": "text",
-      "text": "codex.projectrebirth.body_wear.p3"
-    },
-    {
       "type": "recipe",
       "value": "projectrebirth:actuator",
-      "text": "codex.projectrebirth.body_wear.p4"
+      "text": "codex.projectrebirth.body_wear.p2"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:circuit_board",
+      "text": "codex.projectrebirth.body_wear.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.body_wear.p4"
+    },
+    {
+      "type": "text",
       "text": "codex.projectrebirth.body_wear.p5"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.body_wear.p6"
     }
   ]
 }

@@ -1,0 +1,19 @@
+{
+  "icon": "projectrebirth:mind_strider_spawn_egg",
+  "x": 9,
+  "y": 5,
+  "parents": [
+    "mind_stages"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_strider.p1"
+    },
+    {
+      "type": "entity",
+      "value": "projectrebirth:mind_strider",
+      "text": "codex.projectrebirth.mind_strider.p2"
+    }
+  ]
+}

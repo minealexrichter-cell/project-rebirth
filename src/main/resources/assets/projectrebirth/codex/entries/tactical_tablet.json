@@ -11,7 +11,8 @@
       "text": "codex.projectrebirth.tactical_tablet.p1"
     },
     {
-      "type": "text",
+      "type": "recipe",
+      "value": "projectrebirth:tactical_tablet",
       "text": "codex.projectrebirth.tactical_tablet.p2"
     },
     {
@@ -19,13 +20,16 @@
       "text": "codex.projectrebirth.tactical_tablet.p3"
     },
     {
-      "type": "recipe",
-      "value": "projectrebirth:tactical_tablet",
+      "type": "text",
       "text": "codex.projectrebirth.tactical_tablet.p4"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.tactical_tablet.p5"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.tactical_tablet.p6"
     }
   ]
 }

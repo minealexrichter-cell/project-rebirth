@@ -1,7 +1,7 @@
 {
   "icon": "minecraft:carrot",
-  "x": -5,
-  "y": 2,
+  "x": 0,
+  "y": 4,
   "parents": [
     "human_body"
   ],
@@ -11,16 +11,20 @@
       "text": "codex.projectrebirth.contaminated_food.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.contaminated_food.p2"
     },
     {
-      "type": "note",
+      "type": "text",
       "text": "codex.projectrebirth.contaminated_food.p3"
     },
     {
       "type": "text",
       "text": "codex.projectrebirth.contaminated_food.p4"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.contaminated_food.p5"
     }
   ]
 }

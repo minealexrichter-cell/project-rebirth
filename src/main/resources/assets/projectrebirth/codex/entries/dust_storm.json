@@ -11,12 +11,16 @@
       "text": "codex.projectrebirth.dust_storm.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.dust_storm.p2"
     },
     {
-      "type": "note",
+      "type": "text",
       "text": "codex.projectrebirth.dust_storm.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.dust_storm.p4"
     }
   ]
 }

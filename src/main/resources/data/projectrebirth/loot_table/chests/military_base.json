@@ -228,6 +228,33 @@
           ]
         }
       ]
+    },
+    {
+      "name": "projectrebirth_archive",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_severance",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_circuit",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_last_transmission",
+          "weight": 1
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.4
+        }
+      ]
     }
   ]
 }

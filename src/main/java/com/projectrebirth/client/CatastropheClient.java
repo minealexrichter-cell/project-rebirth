@@ -38,6 +38,9 @@ public final class CatastropheClient {
 
     private static CatastrophePayload state = CatastrophePayload.CALM;
     private static long receivedAt;
+    private static com.projectrebirth.environment.LocalEventPayload local = com.projectrebirth.environment.LocalEventPayload.CALM;
+    private static ClientLevel localLevel;
+    private static long localReceivedAt;
     /** Shown strength, eased toward the target so that nothing jumps. */
     private static float shown;
     /** Outdoors 1, under a roof less. */
@@ -65,6 +68,11 @@ public final class CatastropheClient {
         CatastrophePayload.clientHandler = payload -> Minecraft.getInstance().execute(() -> {
             state = payload;
             receivedAt = ticks();
+        });
+        com.projectrebirth.environment.LocalEventPayload.clientHandler = payload -> Minecraft.getInstance().execute(() -> {
+            local = payload;
+            localLevel = Minecraft.getInstance().level;
+            localReceivedAt = ticks();
         });
     }
 
@@ -98,6 +106,8 @@ public final class CatastropheClient {
         ClientLevel level = minecraft.level;
         if (player == null || level == null) {
             state = CatastrophePayload.CALM;
+            local = com.projectrebirth.environment.LocalEventPayload.CALM;
+            localLevel = null;
             shown = 0.0f;
             zoneShown = 0.0f;
             return;
@@ -405,6 +415,15 @@ public final class CatastropheClient {
         // 1.6.0, block D: a weather station's forecast, before the catastrophe and (long range) in place of the rough warning
         com.projectrebirth.weather.ForecastPayload forecast = ForecastClient.current();
         boolean calm = state.phase() == EventPhase.CALM || state.event().isEmpty();
+        long age = ticks() - localReceivedAt;
+        var alert = minecraft.level == localLevel && age >= 0 && age < 60 ? local.alert((int) age / 20) : null;
+        if (alert != null && (state.phase() != EventPhase.ACTIVE || ticks() % 160 < 80)) {
+            var tone = alert.active() ? com.projectrebirth.client.ui.UiSprites.Tone.ERROR : com.projectrebirth.client.ui.UiSprites.Tone.WARNING;
+            renderBanner(graphics, minecraft, alert.message(),
+                    Component.translatable("wasteland.projectrebirth.advice." + alert.kind().id), tone,
+                    com.projectrebirth.environment.Hazard.POLLUTION, alert.active() || com.projectrebirth.client.hud.HudDraw.blinkOn(500));
+            return;
+        }
         if (forecast != null && (calm || state.phase() == EventPhase.WARNING && forecast.exact() && forecast.event().equals(state.event()))) {
             renderLine(graphics, minecraft, ForecastClient.line(), forecast.event(), calm ? 0xFF8FD3F5 : (ticks() / 10) % 2 == 0 ? 0xFFFFFF55 : 0xFFFF8A24);
             return;
@@ -431,23 +450,26 @@ public final class CatastropheClient {
      * its time in words, and what to do about it on a second line. The forecast of a weather station shows the same way.
      */
     private static void renderLine(GuiGraphics graphics, Minecraft minecraft, Component text, String event, int color) {
-        com.projectrebirth.client.hud.HudElement element = com.projectrebirth.client.hud.HudElement.CATASTROPHE;
-        if (!element.visible()) {
-            return;
-        }
         boolean active = state.phase() == EventPhase.ACTIVE && event.equals(state.event());
         boolean forecastOnly = state.phase() == EventPhase.CALM || state.event().isEmpty();
         com.projectrebirth.client.ui.UiSprites.Tone tone = forecastOnly ? com.projectrebirth.client.ui.UiSprites.Tone.INFO
                 : active ? com.projectrebirth.client.ui.UiSprites.Tone.ERROR : com.projectrebirth.client.ui.UiSprites.Tone.WARNING;
         Component advice = Component.translatable("hud.projectrebirth.catastrophe.advice." + event);
+        renderBanner(graphics, minecraft, text, advice, tone, hazardOf(event),
+                state.phase() != EventPhase.WARNING || com.projectrebirth.client.hud.HudDraw.blinkOn(500));
+    }
+
+    private static void renderBanner(GuiGraphics graphics, Minecraft minecraft, Component text, Component advice,
+                                     com.projectrebirth.client.ui.UiSprites.Tone tone,
+                                     com.projectrebirth.environment.Hazard hazard, boolean lit) {
+        com.projectrebirth.client.hud.HudElement element = com.projectrebirth.client.hud.HudElement.CATASTROPHE;
+        if (!element.visible()) return;
         int width = Math.min(element.width, Math.max(minecraft.font.width(text), minecraft.font.width(advice)) + 22);
         int[] at = element.position(graphics.guiWidth(), graphics.guiHeight());
         graphics.pose().pushPose();
         graphics.pose().translate(at[0] + (element.width - width) * element.scale() / 2.0f, at[1], 0.0f);
         graphics.pose().scale(element.scale(), element.scale(), 1.0f);
         com.projectrebirth.client.ui.UiSprites.draw(graphics, tone.plate, 0, 0, width, 26);
-        com.projectrebirth.environment.Hazard hazard = hazardOf(event);
-        boolean lit = !(state.phase() == EventPhase.WARNING) || com.projectrebirth.client.hud.HudDraw.blinkOn(500);
         if (hazard != null && lit) {
             GuiAtlas.hazardMark(graphics, 4, 4, hazard);
         }

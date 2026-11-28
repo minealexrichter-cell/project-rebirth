@@ -140,3 +140,8 @@
 | `mutated_cow`, `mutated_pig`, `mutated_chicken` (первая версия, модели в коде) | `docs/screenshots/1.9/c_textures.png` | «никуда не годятся»; переделать в Blockbench, референс — Scape and Run: Parasites, стиль старых мутантов | переделаны |
 | `mutated_cow`, `mutated_pig`, `mutated_chicken` (GeckoLib) | `docs/screenshots/1.9/bb_mutated_*.png`, `c_mutated_*_v2.png` | — | **принято** 2026-11-23 |
 | `crawler`, `screamer`, `rat`, `hunter`, `drowner` (GeckoLib) | `docs/screenshots/1.9/bb_*.png`, `d_new_mutants_day.png`, `d_new_mutants_night.png` | — | **принято** 2026-11-23 |
+| Модели блока F: узел, компьютер, модули завода, `mind_drone` | `docs/screenshots/1.9/` (блок F в STATUS) | — | **принято** 2026-11-24 |
+| Роботы разума: `mind_rattler`, `mind_archer`, `mind_crossbow`, `mind_rifleman`, `mind_automatic`, `mind_gatling`, `mind_reaper` (оружие в руках, дульные вспышки) | `mind_*_blockbench.jpg`, `mind_robots_rework.png`, `mind_concept_pair.png`, `mind_concept_weapons.png`, `mind_reaper_attacks.gif` | — | ждёт владельца |
+| Мехи разума: `mind_strider`, `mind_siege_crab`, `mind_calamity` | `mind_strider_blockbench.jpg`, `mind_large_crab.png`, `mind_siege_crab_motion.mp4`, `calamity_new_views.png`, `calamity_new_minecraft.png`, `calamity_aim_minecraft.png` | — | ждёт владельца |
+| Остовы 11 машин разума, остов Бегемота | `mind_calamity_wreck_blockbench.png` | — | ждёт владельца |
+| `behemoth` | `behemoth_blockbench.png`, `behemoth_minecraft.png`, `behemoth_attacks.png` | — | ждёт владельца |

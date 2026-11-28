@@ -7,9 +7,13 @@
   ],
   "pages": [
     {
+      "type": "text",
+      "text": "codex.projectrebirth.filter_cartridges.p1"
+    },
+    {
       "type": "item",
       "value": "projectrebirth:filter_cartridge",
-      "text": "codex.projectrebirth.filter_cartridges.p1"
+      "text": "codex.projectrebirth.filter_cartridges.p2"
     },
     {
       "type": "recipe",
@@ -18,11 +22,11 @@
     {
       "type": "recipe",
       "value": "projectrebirth:filter_cartridge_refill",
-      "text": "codex.projectrebirth.filter_cartridges.p3"
+      "text": "codex.projectrebirth.filter_cartridges.p4"
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.filter_cartridges.p4"
+      "text": "codex.projectrebirth.filter_cartridges.p5"
     }
   ]
 }

@@ -2,6 +2,15 @@
   "values": [
     "projectrebirth:airlock_door",
     "projectrebirth:sealed_hatch",
+    "projectrebirth:assembly_frame",
+    "projectrebirth:assembly_plate",
+    "projectrebirth:crane_beam",
+    "projectrebirth:heavy_frame",
+    "projectrebirth:welding_manipulator",
+    "projectrebirth:gripper_manipulator",
+    "projectrebirth:screwdriver_manipulator",
+    "projectrebirth:storage_rack",
+    "projectrebirth:storage_roof",
     "minecraft:spawner",
     "minecraft:end_portal_frame",
     "minecraft:reinforced_deepslate"

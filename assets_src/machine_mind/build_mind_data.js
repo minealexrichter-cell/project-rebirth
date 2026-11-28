@@ -44,6 +44,7 @@ function stage(n) {
     } else if (n === 3) {
         b.set(10, 0, 22, unit('mind_foundry'));
         b.set(22, 0, 22, unit('mind_factory_line'));
+        b.set(20, 0, 18, ['minecraft:barrel', {facing:'up', open:'false'}]);
         b.box(12, 0, 22, 14, 0, 22, CABLE); b.box(18, 0, 22, 20, 0, 22, CABLE);
         for (let y = 0; y < 4; y++) for (let i = 3; i <= 29; i++) {
             for (const [x, z] of [[i, 3], [i, 29], [3, i], [29, i]]) {
@@ -89,9 +90,21 @@ start.box(M - 1, 0, 21, M + 1, 0, 23, PLATE);
 write(path.join(DATA, 'structure/mind/start.nbt'), nbtFile(start.toNbt()));
 
 // ------------------------------------------------------------------ stages (block G adds its robots)
+const combat = [
+    ['mind_siege_crab', 4, 2, 210, 100, 'mind_hangar', P + 'assault_rifle_ammo'],
+    ['mind_calamity', 5, 1, 340, 240, 'mind_hangar'],
+    ['mind_strider', 3, 2, 130, 60, 'mind_foundry', P + 'assault_rifle_ammo'],
+    ['mind_reaper', 3, 2, 100, 40, 'mind_foundry'],
+    ['mind_archer', 1, 2, 75, 16, 'mind_factory_line', 'minecraft:arrow'],
+    ['mind_crossbow', 1, 2, 85, 18, 'mind_factory_line', 'minecraft:arrow'],
+    ['mind_rifleman', 2, 3, 75, 24, 'mind_factory_line', P + 'battle_rifle_ammo'],
+    ['mind_automatic', 3, 2, 90, 32, 'mind_foundry', P + 'assault_rifle_ammo'],
+    ['mind_gatling', 4, 1, 120, 48, 'mind_hangar', P + 'assault_rifle_ammo']
+];
 const drone = (cap, seconds) => ({entity: P + 'mind_drone', cap, seconds, cost: 8, module: P + 'mind_factory_line'});
 [[2, 60], [3, 60], [4, 50], [5, 50], [6, 40]].forEach(([cap, seconds], i) =>
-    write(path.join(DATA, `projectrebirth/mind_stages/${i + 1}.json`), {stage: i + 1, template: `${P}mind/stage_${i + 1}`, robots: [drone(cap, seconds)]}));
+    write(path.join(DATA, `projectrebirth/mind_stages/${i + 1}.json`), {stage: i + 1, template: `${P}mind/stage_${i + 1}`, robots: [drone(cap, seconds), ...(i === 0 ? [{entity: P + 'mind_rattler', cap: 4, seconds: 50, cost: 12, module: P + 'mind_factory_line'}] : []), ...combat.filter(([, stage]) => stage === i + 1)
+        .map(([id, , cap, seconds, cost, module]) => ({entity: P + id, cap, seconds, cost, module: P + module}))]}));
 
 // ------------------------------------------------------------------ world generation
 write(path.join(DATA, 'worldgen/structure/mind_node.json'), {
@@ -120,7 +133,7 @@ const MC = path.join(ROOT, 'data/minecraft/tags/block');
 addTag(path.join(MC, 'mineable/pickaxe.json'), ALL);
 addTag(path.join(MC, 'needs_iron_tool.json'), ALL);
 addTag(path.join(MC, 'fence_gates.json'), [P + 'mind_gate']);
-addTag(path.join(DATA, 'tags/entity_type/wanderer_foes.json'), [P + 'mind_drone']);
+addTag(path.join(DATA, 'tags/entity_type/wanderer_foes.json'), [P + 'mind_drone', P + 'mind_rattler', ...combat.map(([id]) => P + id)]);
 
 // ------------------------------------------------------------------ loot
 const item = (name, min, max, chance) => ({rolls: 1, entries: [{type: 'minecraft:item', name, functions: [{function: 'minecraft:set_count',
@@ -198,4 +211,25 @@ model('mind_computer_wreck', {textures: {0: B('mind_plating'), 1: B('mind_wreck'
 itemModel('mind_computer_wreck', {parent: B('mind_computer_wreck')});
 itemModel('mind_chip', {parent: 'minecraft:item/generated', textures: {layer0: 'projectrebirth:item/mind_chip'}});
 itemModel('mind_drone_spawn_egg', {parent: 'minecraft:item/template_spawn_egg'});
+itemModel('mind_rattler_spawn_egg', {parent: 'minecraft:item/template_spawn_egg'});
+for (const [id, , , , , , ammo] of combat) {
+    itemModel(id + '_spawn_egg', {parent: 'minecraft:item/template_spawn_egg'});
+    write(path.join(DATA, 'loot_table/entities', id + '.json'), loot('minecraft:entity', [
+        ...(id === 'mind_calamity' ? [
+            item(P + 'damaged_ai_core', 1, 2), item(P + 'titanium_ingot', 4, 8), item(P + 'mind_chip', 2, 4)
+        ] : [item('minecraft:iron_nugget', 2, 5)]), ...(ammo ? [item(ammo, 1, 4, 0.75)] : []), item(P + 'circuit_board', 1, 1, 0.35),
+        item(P + 'damaged_ai_core', 1, 1, 0.04)
+    ]));
+}
+write(path.join(DATA, 'loot_table/entities/mind_rattler.json'), loot('minecraft:entity', [
+    item('minecraft:iron_nugget', 1, 4), item(P + 'circuit_board', 1, 1, 0.25), item(P + 'damaged_ai_core', 1, 1, 0.04)
+]));
+for (const id of ['mind_drone', 'mind_rattler', ...combat.map(([id]) => id)]) {
+    const siege = id === 'mind_calamity' || id === 'mind_siege_crab';
+    chest(id + '_wreck', [
+        siege ? item(P + 'titanium_ingot', 1, id === 'mind_calamity' ? 4 : 2) : item('minecraft:iron_nugget', 2, 6),
+        item(P + 'cable', 1, siege ? 4 : 2, siege ? 1 : 0.6),
+        item(P + 'circuit_board', 1, 1, siege ? 0.8 : 0.4)
+    ]);
+}
 console.log('machine mind data written');

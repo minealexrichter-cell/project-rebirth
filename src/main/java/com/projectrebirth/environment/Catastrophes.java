@@ -60,6 +60,7 @@ public final class Catastrophes {
                 if (event != null) {
                     ContaminationZones.leaveSpots(level, event, state.intensity());
                 }
+                if (Environment.RADIATION_BURST.equals(event)) LocalEvents.get(level).afterBurst(level, state.intensity());
             }
             case ENDED -> ended(level, before);
             default -> {

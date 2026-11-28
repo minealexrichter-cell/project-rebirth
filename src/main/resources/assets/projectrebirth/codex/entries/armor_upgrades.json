@@ -15,10 +15,6 @@
       "value": "projectrebirth:upgrade_mounting_tool"
     },
     {
-      "type": "text",
-      "text": "codex.projectrebirth.armor_upgrades.p3"
-    },
-    {
       "type": "recipe",
       "value": "projectrebirth:armor_titanium_plating"
     },
@@ -29,6 +25,14 @@
     {
       "type": "recipe",
       "value": "projectrebirth:floodlight"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.armor_upgrades.p6"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.armor_upgrades.p7"
     }
   ]
 }

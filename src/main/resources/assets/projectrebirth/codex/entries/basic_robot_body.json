@@ -7,14 +7,18 @@
   ],
   "pages": [
     {
+      "type": "text",
+      "text": "codex.projectrebirth.basic_robot_body.p1"
+    },
+    {
       "type": "entity",
       "value": "projectrebirth:basic_robot_body",
-      "text": "codex.projectrebirth.basic_robot_body.p1"
+      "text": "codex.projectrebirth.basic_robot_body.p2"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:basic_robot_body",
-      "text": "codex.projectrebirth.basic_robot_body.p2"
+      "text": "codex.projectrebirth.basic_robot_body.p3"
     }
   ]
 }

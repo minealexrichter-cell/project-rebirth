@@ -11,12 +11,16 @@
       "text": "codex.projectrebirth.large_structures.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.large_structures.p2"
     },
     {
-      "type": "note",
+      "type": "text",
       "text": "codex.projectrebirth.large_structures.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.large_structures.p4"
     }
   ]
 }

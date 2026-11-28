@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "name": "projectrebirth_archive",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_calamity",
+          "weight": 4
+        }
+      ]
+    },
+    {
+      "name": "projectrebirth_archive",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_node",
+          "weight": 4
+        }
+      ]
+    }
+  ]
+}

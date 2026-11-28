@@ -1,0 +1,22 @@
+{
+  "icon": "projectrebirth:console",
+  "x": 8,
+  "y": 2,
+  "parents": [
+    "console"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.console_duties.p1"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.console_duties.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.console_duties.p3"
+    }
+  ]
+}

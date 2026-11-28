@@ -8,21 +8,25 @@
   ],
   "pages": [
     {
-      "type": "block",
-      "value": "projectrebirth:monitoring_station",
+      "type": "text",
       "text": "codex.projectrebirth.monitoring_station.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.monitoring_station.p2"
+    },
+    {
+      "type": "block",
+      "value": "projectrebirth:monitoring_station",
+      "text": "codex.projectrebirth.monitoring_station.p3"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:monitoring_station"
     },
     {
-      "type": "note",
-      "text": "codex.projectrebirth.monitoring_station.p4"
+      "type": "text",
+      "text": "codex.projectrebirth.monitoring_station.p5"
     }
   ]
 }

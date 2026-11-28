@@ -7,18 +7,22 @@
   ],
   "pages": [
     {
+      "type": "text",
+      "text": "codex.projectrebirth.radioisotope_generator.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.radioisotope_generator.p2"
+    },
+    {
       "type": "block",
       "value": "projectrebirth:radioisotope_generator",
-      "text": "codex.projectrebirth.radioisotope_generator.p1"
+      "text": "codex.projectrebirth.radioisotope_generator.p3"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:radioisotope_generator",
-      "text": "codex.projectrebirth.radioisotope_generator.p2"
-    },
-    {
-      "type": "note",
-      "text": "codex.projectrebirth.radioisotope_generator.p3"
+      "text": "codex.projectrebirth.radioisotope_generator.p4"
     }
   ]
 }

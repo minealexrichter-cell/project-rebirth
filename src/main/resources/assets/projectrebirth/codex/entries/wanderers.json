@@ -11,7 +11,7 @@
       "text": "codex.projectrebirth.wanderers.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.wanderers.p2"
     },
     {
@@ -20,7 +20,7 @@
       "text": "codex.projectrebirth.wanderers.p3"
     },
     {
-      "type": "note",
+      "type": "text",
       "text": "codex.projectrebirth.wanderers.p4"
     },
     {
@@ -30,6 +30,10 @@
     {
       "type": "text",
       "text": "codex.projectrebirth.wanderers.p6"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.wanderers.p7"
     }
   ]
 }

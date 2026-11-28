@@ -11,17 +11,17 @@
       "text": "codex.projectrebirth.mind_node.p1"
     },
     {
-      "type": "item",
-      "value": "projectrebirth:mind_computer",
+      "type": "note",
       "text": "codex.projectrebirth.mind_node.p2"
     },
     {
       "type": "item",
-      "value": "projectrebirth:mind_factory_line",
+      "value": "projectrebirth:mind_computer",
       "text": "codex.projectrebirth.mind_node.p3"
     },
     {
-      "type": "note",
+      "type": "item",
+      "value": "projectrebirth:mind_factory_line",
       "text": "codex.projectrebirth.mind_node.p4"
     },
     {
@@ -31,6 +31,14 @@
     {
       "type": "text",
       "text": "codex.projectrebirth.mind_node.p6"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mind_node.p7"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.fact.mind_node"
     }
   ]
 }

@@ -7,24 +7,28 @@
   ],
   "pages": [
     {
-      "type": "block",
-      "value": "projectrebirth:assembly_station",
+      "type": "text",
       "text": "codex.projectrebirth.assembly_station.p1"
     },
     {
-      "type": "recipe",
+      "type": "block",
       "value": "projectrebirth:assembly_station",
       "text": "codex.projectrebirth.assembly_station.p2"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:actuator",
+      "value": "projectrebirth:assembly_station",
       "text": "codex.projectrebirth.assembly_station.p3"
     },
     {
       "type": "recipe",
-      "value": "projectrebirth:synthetic_fiber",
+      "value": "projectrebirth:actuator",
       "text": "codex.projectrebirth.assembly_station.p4"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:synthetic_fiber",
+      "text": "codex.projectrebirth.assembly_station.p5"
     }
   ]
 }

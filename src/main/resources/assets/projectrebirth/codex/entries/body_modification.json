@@ -7,9 +7,13 @@
   ],
   "pages": [
     {
+      "type": "text",
+      "text": "codex.projectrebirth.body_modification.p1"
+    },
+    {
       "type": "block",
       "value": "projectrebirth:body_modification_station",
-      "text": "codex.projectrebirth.body_modification.p1"
+      "text": "codex.projectrebirth.body_modification.p2"
     },
     {
       "type": "recipe",
@@ -17,7 +21,7 @@
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.body_modification.p3"
+      "text": "codex.projectrebirth.body_modification.p4"
     }
   ]
 }

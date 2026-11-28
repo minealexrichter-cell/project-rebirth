@@ -82,7 +82,7 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, chaseSpeed(), false));
+        goalSelector.addGoal(2, meleeGoal());
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -91,6 +91,10 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
         // 1.9.0, block C: they are beasts of the Wasteland: villagers, animals and machines are prey too, and they keep from fire
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false, MutantEntity::isPrey));
         goalSelector.addGoal(1, new FleeFireGoal(this));
+    }
+
+    protected MeleeAttackGoal meleeGoal() {
+        return new MeleeAttackGoal(this, chaseSpeed(), false);
     }
 
     /** Tag of further creatures mutants go for (the wanderers and the robots of the machine mind of later blocks). */
@@ -128,6 +132,10 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
     @Override
     public boolean doHurtTarget(Entity target) {
         triggerAnim("action", "attack");
+        return dealMeleeDamage(target);
+    }
+
+    protected boolean dealMeleeDamage(Entity target) {
         return super.doHurtTarget(target);
     }
 

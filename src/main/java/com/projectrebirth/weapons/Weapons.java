@@ -294,6 +294,7 @@ public final class Weapons {
     }
 
     private static void showEffects(ServerPlayer player, List<WeaponShotPayload.Pellet> pellets) {
+        com.projectrebirth.environment.LocalEvents.sound(player.serverLevel(), player.blockPosition(), 6);
         // Test players have no real client behind them.
         if (player.connection.hasChannel(WeaponShotPayload.TYPE)) {
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new WeaponShotPayload(player.getId(), pellets));

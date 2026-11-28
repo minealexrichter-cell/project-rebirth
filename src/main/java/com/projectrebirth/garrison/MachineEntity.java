@@ -126,6 +126,16 @@ public abstract class MachineEntity extends PathfinderMob implements GarrisonMac
         return MachineCore.State.byId(entityData.get(STATE));
     }
 
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return shownState() != MachineCore.State.WRECK && super.canBeSeenAsEnemy();
+    }
+
+    @Override
+    public boolean canBeHitByProjectile() {
+        return shownState() != MachineCore.State.WRECK && super.canBeHitByProjectile();
+    }
+
     public Optional<UUID> shownOwner() {
         return entityData.get(OWNER);
     }

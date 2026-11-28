@@ -36,6 +36,7 @@ public record Snapshot(int centerX, int centerZ, int radius, byte[] radiation, b
     public static final int STRUCTURE = 4;
     /** 1.9.0, block F: a node of the machine mind; its name is the stage, 1 to 5. */
     public static final int MIND = 5;
+    public static final int PACK = 6;
 
     /** A mark on the map: its kind, block coordinates, a name for a player. */
     public record Marker(int kind, int x, int z, String name) {
@@ -165,7 +166,7 @@ public record Snapshot(int centerX, int centerZ, int radius, byte[] radiation, b
     public Snapshot withoutPlayers() {
         List<Marker> kept = new ArrayList<>();
         for (Marker marker : markers) {
-            if (marker.kind() != PLAYER) {
+            if (marker.kind() != PLAYER && marker.kind() != PACK) {
                 kept.add(marker);
             }
         }

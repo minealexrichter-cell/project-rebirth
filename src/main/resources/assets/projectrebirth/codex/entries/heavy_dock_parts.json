@@ -1,0 +1,38 @@
+{
+  "icon": "projectrebirth:heavy_dock_controller",
+  "x": 3,
+  "y": 3,
+  "parents": [
+    "heavy_dock"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.heavy_dock_parts.p1"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:combat_armor_hull"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:mobile_armor_hull"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:worker_armor_hull"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:dock_power_armor"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:dock_mobile_power_armor"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:dock_worker_power_armor"
+    }
+  ]
+}

@@ -7,25 +7,29 @@
   ],
   "pages": [
     {
-      "type": "item",
-      "value": "projectrebirth:dosimeter",
+      "type": "text",
       "text": "codex.projectrebirth.dosimeter.p1"
     },
     {
-      "type": "recipe",
-      "value": "projectrebirth:dosimeter"
+      "type": "note",
+      "text": "codex.projectrebirth.dosimeter.p2"
     },
     {
       "type": "note",
       "text": "codex.projectrebirth.dosimeter.p3"
     },
     {
-      "type": "text",
+      "type": "item",
+      "value": "projectrebirth:dosimeter",
       "text": "codex.projectrebirth.dosimeter.p4"
     },
     {
-      "type": "note",
-      "text": "codex.projectrebirth.dosimeter.p5"
+      "type": "recipe",
+      "value": "projectrebirth:dosimeter"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.dosimeter.p6"
     }
   ]
 }

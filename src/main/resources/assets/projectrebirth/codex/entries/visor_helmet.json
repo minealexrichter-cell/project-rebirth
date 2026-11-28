@@ -13,6 +13,10 @@
     {
       "type": "text",
       "text": "codex.projectrebirth.visor_helmet.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.visor_helmet.p3"
     }
   ]
 }

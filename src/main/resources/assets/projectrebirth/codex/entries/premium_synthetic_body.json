@@ -7,14 +7,18 @@
   ],
   "pages": [
     {
+      "type": "text",
+      "text": "codex.projectrebirth.premium_synthetic_body.p1"
+    },
+    {
       "type": "entity",
       "value": "projectrebirth:premium_synthetic_body",
-      "text": "codex.projectrebirth.premium_synthetic_body.p1"
+      "text": "codex.projectrebirth.premium_synthetic_body.p2"
     },
     {
       "type": "recipe",
       "value": "projectrebirth:premium_synthetic_body",
-      "text": "codex.projectrebirth.premium_synthetic_body.p2"
+      "text": "codex.projectrebirth.premium_synthetic_body.p3"
     }
   ]
 }

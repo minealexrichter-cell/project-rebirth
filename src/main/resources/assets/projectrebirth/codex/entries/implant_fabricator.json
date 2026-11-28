@@ -7,18 +7,22 @@
   ],
   "pages": [
     {
-      "type": "block",
-      "value": "projectrebirth:implant_fabricator",
+      "type": "text",
       "text": "codex.projectrebirth.implant_fabricator.p1"
     },
     {
-      "type": "recipe",
+      "type": "block",
       "value": "projectrebirth:implant_fabricator",
       "text": "codex.projectrebirth.implant_fabricator.p2"
     },
     {
-      "type": "text",
+      "type": "recipe",
+      "value": "projectrebirth:implant_fabricator",
       "text": "codex.projectrebirth.implant_fabricator.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.implant_fabricator.p4"
     }
   ]
 }

@@ -8,9 +8,13 @@
       "text": "codex.projectrebirth.consciousness.p1"
     },
     {
+      "type": "note",
+      "text": "codex.projectrebirth.consciousness.p2"
+    },
+    {
       "type": "block",
       "value": "projectrebirth:transfer_capsule",
-      "text": "codex.projectrebirth.consciousness.p2"
+      "text": "codex.projectrebirth.consciousness.p3"
     },
     {
       "type": "recipe",
@@ -18,11 +22,11 @@
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.consciousness.p4"
+      "text": "codex.projectrebirth.consciousness.p5"
     },
     {
-      "type": "note",
-      "text": "codex.projectrebirth.consciousness.p5"
+      "type": "text",
+      "text": "codex.projectrebirth.consciousness.p6"
     }
   ]
 }

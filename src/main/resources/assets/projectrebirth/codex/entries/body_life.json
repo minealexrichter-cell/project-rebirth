@@ -11,7 +11,7 @@
       "text": "codex.projectrebirth.body_life.p1"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.body_life.p2"
     },
     {
@@ -24,8 +24,12 @@
       "value": "projectrebirth:repair_kit"
     },
     {
-      "type": "note",
+      "type": "text",
       "text": "codex.projectrebirth.body_life.p5"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.body_life.p6"
     }
   ]
 }

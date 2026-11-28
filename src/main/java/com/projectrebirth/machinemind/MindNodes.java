@@ -35,7 +35,11 @@ public final class MindNodes extends SavedData {
     public record Node(UUID id, int number, ResourceKey<Level> dimension, BlockPos pos, int stage, boolean alive) {
     }
 
+    public record Raid(BlockPos target, long until) {}
+
     private final Map<UUID, Node> nodes = new LinkedHashMap<>();
+    private final Map<UUID, Raid> raids = new LinkedHashMap<>();
+    private final Map<UUID, UUID> calamities = new LinkedHashMap<>();
 
     public static MindNodes get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(MindNodes::new, MindNodes::load), NAME);
@@ -50,6 +54,12 @@ public final class MindNodes extends SavedData {
                 UUID id = node.getUUID("id");
                 out.nodes.put(id, new Node(id, node.getInt("number"), ResourceKey.create(Registries.DIMENSION, dimension),
                         BlockPos.of(node.getLong("pos")), node.getInt("stage"), node.getBoolean("alive")));
+                if (node.getBoolean("alive") && node.hasUUID("calamity")) {
+                    out.calamities.put(id, node.getUUID("calamity"));
+                }
+                if (node.getBoolean("alive") && node.contains("raid_target")) {
+                    out.raids.put(id, new Raid(BlockPos.of(node.getLong("raid_target")), node.getLong("raid_until")));
+                }
             }
         }
         return out;
@@ -66,6 +76,13 @@ public final class MindNodes extends SavedData {
             entry.putLong("pos", node.pos().asLong());
             entry.putInt("stage", node.stage());
             entry.putBoolean("alive", node.alive());
+            UUID calamity = calamities.get(node.id());
+            if (calamity != null) entry.putUUID("calamity", calamity);
+            Raid raid = raids.get(node.id());
+            if (raid != null) {
+                entry.putLong("raid_target", raid.target().asLong());
+                entry.putLong("raid_until", raid.until());
+            }
             list.add(entry);
         }
         tag.put("nodes", list);
@@ -88,6 +105,9 @@ public final class MindNodes extends SavedData {
 
     public void update(UUID id, int stage, boolean alive) {
         Node node = nodes.get(id);
+        if (!alive) {
+            clearRaid(id);
+        }
         if (node != null && (node.stage() != stage || node.alive() != alive)) {
             nodes.put(id, new Node(id, node.number(), node.dimension(), node.pos(), stage, alive));
             setDirty();
@@ -113,8 +133,39 @@ public final class MindNodes extends SavedData {
         return nodes.values();
     }
 
+    @Nullable
+    Raid raid(UUID id) {
+        return raids.get(id);
+    }
+
+    void recordRaid(UUID id, BlockPos target, long until) {
+        raids.put(id, new Raid(target.immutable(), until));
+        setDirty();
+    }
+
+    void clearRaid(UUID id) {
+        if (raids.remove(id) != null) {
+            setDirty();
+        }
+    }
+
+    boolean hasCalamity(UUID node) {
+        return calamities.containsKey(node);
+    }
+
+    void recordCalamity(UUID node, UUID unit) {
+        calamities.put(node, unit);
+        setDirty();
+    }
+
+    void clearCalamity(UUID node, UUID unit) {
+        if (calamities.remove(node, unit)) setDirty();
+    }
+
     /** Forgets a node (tests). */
     public void forget(UUID id) {
+        calamities.remove(id);
+        clearRaid(id);
         if (nodes.remove(id) != null) {
             setDirty();
         }

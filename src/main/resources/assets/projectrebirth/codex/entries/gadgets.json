@@ -54,6 +54,10 @@
       "type": "item",
       "value": "projectrebirth:emi_shielding",
       "text": "codex.projectrebirth.gadgets.p11"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.gadgets.p12"
     }
   ]
 }

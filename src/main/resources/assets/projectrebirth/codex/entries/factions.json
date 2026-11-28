@@ -10,6 +10,10 @@
     {
       "type": "note",
       "text": "codex.projectrebirth.factions.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.factions.p3"
     }
   ]
 }

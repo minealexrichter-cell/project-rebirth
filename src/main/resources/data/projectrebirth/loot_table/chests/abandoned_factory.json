@@ -264,6 +264,28 @@
           ]
         }
       ]
+    },
+    {
+      "name": "projectrebirth_archive",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_caravan",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:archive_first_day",
+          "weight": 4
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.52
+        }
+      ]
     }
   ]
 }

@@ -784,9 +784,14 @@ public class MachineMindGameTests {
         row.forEach(pos -> level.setBlockAndUpdate(pos, state));
         boolean alongX = row.stream().allMatch(pos -> pos.getZ() == first.getZ());
         BlockPos end = row.stream().min(java.util.Comparator.comparingInt(pos -> alongX ? pos.getX() : pos.getZ())).orElseThrow();
-        BlockPos out = end.relative(alongX ? net.minecraft.core.Direction.NORTH : net.minecraft.core.Direction.WEST);
+        // the robot stands on the inner side: the wall lies past the edge of the floor, and outside it the robot may be in a chunk
+        // where entities do not tick (it failed so on CI when the floor began at a chunk border)
+        net.minecraft.core.Direction inward = alongX
+                ? (center.getZ() > end.getZ() ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH)
+                : (center.getX() > end.getX() ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST);
+        BlockPos out = end.relative(inward);
         if (level.getBlockState(out).isSolid()) {
-            out = end.relative(alongX ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.EAST);
+            out = end.relative(inward.getOpposite());
         }
         var own = helper.spawn(MindRegistry.RATTLER.get(), helper.relativePos(out));
         own.setNode(computer.nodeId());

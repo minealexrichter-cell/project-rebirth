@@ -6286,9 +6286,11 @@
         }
     }
 
-    // 2026-11-29, owner's change (second pass): the heavy's sword cut rises. It sinks on bent knees with the blade
-    // low and back at its left hip, holds a beat, then steps in and rips it up diagonally across the front to high on its
-    // right; the contact at tick 10 matches MindRangedEntity (swordImpact). Authored after the reflection above, on the
+    // 2026-11-29, owner's change (third pass): the heavy's sword cut rises from its left hip (the sword side) to
+    // high just right of its head. It sinks on bent knees with the blade low and back at the left hip, holds a beat,
+    // then steps in, passes the point before its chest at the contact (tick 10, MindRangedEntity.swordImpact) and
+    // finishes overhead. Blade tip, checked on the built rig: start beside the left hip, contact before the chest,
+    // finish about 7 px right of the head's centre line and 19 px over it. Authored after the reflection above, on the
     // final rig: -X swings a limb forward, +Z brings the sword arm across the chest, +Y on the body brings the sword
     // shoulder forward.
     {
@@ -6297,17 +6299,17 @@
         const rest = {root:{p:[0, 0, 0]}, body:r(0), head:r(0), arm_left:r(0), elbow_left:r(0), sword:r(0),
             arm_right:r(0), elbow_right:r(0), leg_left:r(0), shin_left:r(0), leg_right:r(0), shin_right:r(0)};
         const pose = extra => ({...rest, ...extra});
-        const drawn = pose({root:{p:[0, -1.6, 1]}, body:r(12, 26, -4), head:r(-6, -18, 0),
-            arm_left:r(-22, 0, 64), elbow_left:r(-34), sword:r(-10, 0, 60),
+        const drawn = pose({root:{p:[0, -1.6, 1]}, body:r(10, -28, 6), head:r(-6, 20, 0),
+            arm_left:r(30, 0, -34), elbow_left:r(-16), sword:r(-20, 0, 0),
             arm_right:r(-14, 0, 10), elbow_right:r(-10),
             leg_left:r(-14, 0, -4), shin_left:r(26), leg_right:r(-22, 0, 4), shin_right:r(32)});
-        const coiled = pose({...drawn, root:{p:[0, -2, 1.2]}, body:r(14, 30, -5), arm_left:r(-18, 0, 70), elbow_left:r(-38)});
-        const cut = pose({root:{p:[0, -.8, -2.5]}, body:r(-4, -14, 4), head:r(-10, 10, 0),
-            arm_left:r(-96, 0, 8), elbow_left:r(-12), sword:r(-6, 0, 10),
+        const coiled = pose({...drawn, root:{p:[0, -2, 1.2]}, body:r(12, -32, 7), arm_left:r(36, 0, -38), elbow_left:r(-20)});
+        const cut = pose({root:{p:[0, -.8, -2.5]}, body:r(0, 10, -2), head:r(-10, -6, 0),
+            arm_left:r(-95, 0, 10), elbow_left:r(-10), sword:r(0, 0, 40),
             arm_right:r(22, 0, -6), elbow_right:r(-8),
             leg_left:r(-32, 0, -3), shin_left:r(24), leg_right:r(18, 0, 4), shin_right:r(10)});
-        const through = pose({...cut, root:{p:[0, -.4, -3]}, body:r(-12, -26, 7), head:r(-16, 16, 0),
-            arm_left:r(-158, 0, -30), elbow_left:r(-18), sword:r(-12, 0, -20)});
+        const through = pose({...cut, root:{p:[0, -.4, -3]}, body:r(-10, 20, -4), head:r(-18, -10, 0),
+            arm_left:r(-150, 0, 10), elbow_left:r(-20), sword:r(0, 0, 110)});
         const keys = [[0, rest], [7, drawn, 'out'], [8, coiled, 'lin'], [10, cut, 'in'], [13, through, 'out'],
             [16, through], [24, rest]];
         SPECS.mind_gatling.animations['animation.mind_gatling.sword'] = {length: 24/20, bones: sample(keys, 24)};

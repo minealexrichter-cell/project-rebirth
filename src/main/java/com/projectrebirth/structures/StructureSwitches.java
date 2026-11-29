@@ -41,6 +41,12 @@ public final class StructureSwitches {
         return outsideSafeArea(chunkX, chunkZ);
     }
 
+    /** Owner's change to 1.9.0: no new base of the machine mind while as many nodes live as may at once. */
+    public static boolean room(String key) {
+        return !key.equals(MIND) || !RebirthConfig.SERVER_SPEC.isLoaded()
+                || !com.projectrebirth.machinemind.MindNodes.full(com.projectrebirth.config.WastelandConfig.MIND_MAX_NODES.get());
+    }
+
     public static boolean enabled(String key) {
         if (!RebirthConfig.SERVER_SPEC.isLoaded()) {
             return true;

@@ -23,11 +23,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
- * 1.9.0, block F: the nodes of the machine mind that woke in the world, alive and destroyed (a destroyed one keeps its number;
- * since the owner's change only the living count towards maxNodes, so a sleeping base may wake in its place). Kept with the Overworld.
+ * 1.9.0, block F: the nodes of the machine mind that woke in the world, alive and destroyed (a destroyed one keeps its number).
+ * Owner's change: maxNodes is how many live at once; while that many live no new base is generated, and a destroyed one frees
+ * its place (a base generated in a race sleeps and asks again). Kept with the Overworld.
  */
+@EventBusSubscriber(modid = ProjectRebirth.MOD_ID)
 public final class MindNodes extends SavedData {
     private static final String NAME = ProjectRebirth.MOD_ID + "_mind_nodes";
 
@@ -41,8 +47,50 @@ public final class MindNodes extends SavedData {
     private final Map<UUID, Raid> raids = new LinkedHashMap<>();
     private final Map<UUID, UUID> calamities = new LinkedHashMap<>();
 
+    /**
+     * The living nodes of the running server, for the world generation threads (they may not read the list itself); -1 before it
+     * is known. Only the list of the world publishes it, never one a test makes.
+     */
+    private static volatile int published = -1;
+    private boolean shared;
+
     public static MindNodes get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(MindNodes::new, MindNodes::load), NAME);
+        return of(server.overworld());
+    }
+
+    private static MindNodes of(ServerLevel overworld) {
+        MindNodes data = overworld.getDataStorage().computeIfAbsent(new Factory<>(MindNodes::new, MindNodes::load), NAME);
+        if (!data.shared) {
+            data.shared = true;
+            data.publish();
+        }
+        return data;
+    }
+
+    /** Whether the world has as many living nodes as may be at once: then no new base is generated. */
+    public static boolean full(int max) {
+        int living = published;
+        return living >= 0 && living >= max;
+    }
+
+    /** The Overworld loads, before its first chunks are generated: its count is told to the world generation. */
+    @SubscribeEvent
+    static void onLevelLoad(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
+            of(level);
+        }
+    }
+
+    /** The server stopped: the next world tells its own. */
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        published = -1;
+    }
+
+    private void publish() {
+        if (shared) {
+            published = living();
+        }
     }
 
     public static MindNodes load(CompoundTag tag, HolderLookup.Provider registries) {
@@ -103,6 +151,7 @@ public final class MindNodes extends SavedData {
         int number = nodes.values().stream().mapToInt(Node::number).max().orElse(0) + 1;
         nodes.put(id, new Node(id, number, level.dimension(), pos.immutable(), stage, true));
         setDirty();
+        publish();
         return true;
     }
 
@@ -114,6 +163,7 @@ public final class MindNodes extends SavedData {
         if (node != null && (node.stage() != stage || node.alive() != alive)) {
             nodes.put(id, new Node(id, node.number(), node.dimension(), node.pos(), stage, alive));
             setDirty();
+            publish();
         }
     }
 
@@ -175,6 +225,7 @@ public final class MindNodes extends SavedData {
         clearRaid(id);
         if (nodes.remove(id) != null) {
             setDirty();
+            publish();
         }
     }
 

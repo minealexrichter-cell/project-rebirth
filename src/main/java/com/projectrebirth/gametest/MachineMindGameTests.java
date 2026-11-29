@@ -849,6 +849,18 @@ public class MachineMindGameTests {
         helper.assertFalse(nodes.wake(d, level, BlockPos.ZERO, 1, 2, false), "Two living: a fourth sleeps");
         helper.assertTrue(nodes.wake(d, level, BlockPos.ZERO, 1, 2, true), "Over the limit only by the command");
         nodes.forget(d);
+        // the list of the world: with as many living as may be, no base of a node is generated
+        MindNodes world = MindNodes.get(level.getServer());
+        List<UUID> extra = new java.util.ArrayList<>();
+        for (int i = 0; i < WastelandConfig.MIND_MAX_NODES.get(); i++) {
+            UUID id = UUID.randomUUID();
+            extra.add(id);
+            world.wake(id, level, BlockPos.ZERO, 1, 0, true);
+        }
+        boolean room = StructureSwitches.room(StructureSwitches.MIND);
+        extra.forEach(world::forget);
+        helper.assertFalse(room, "No new base while as many nodes live as may");
+        helper.assertTrue(StructureSwitches.room(StructureSwitches.LAB), "Other structures are not held back");
         MindNodes copy = MindNodes.load(nodes.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
         helper.assertTrue(copy.all().size() == 3 && !copy.alive(a) && copy.byId(a).stage() == 3 && copy.byNumber(2).id().equals(b), "Kept with the world");
         helper.assertTrue(copy.near(level, 490, 0, 32).size() == 1 && copy.near(level, 0, 0, 32).size() == 1, "Only the living are seen, within range");

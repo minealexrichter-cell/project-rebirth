@@ -331,7 +331,7 @@ public final class WastelandConfig {
         // 2026-11-29, owner's change: the Calamity is a two-legged giant with a sword
         MIND_CALAMITY_SWORD_DAMAGE = builder.comment("Damage of a sword blow of the Calamity (the blow from above 1.3 times that)").defineInRange("swordDamage", 24.0, 0.0, 240.0);
         MIND_CALAMITY_STOMP_DAMAGE = builder.comment("Damage of its stomp next to it (less farther away)").defineInRange("stompDamage", 14.0, 0.0, 240.0);
-        MIND_CALAMITY_DEPLOY = builder.comment("Rattlers it lets out when a phase begins (and one drone)").defineInRange("deployRattlers", 2, 0, 8);
+        MIND_CALAMITY_DEPLOY = builder.comment("Rattlers it lets out when a phase begins (and one random machine: a Rattler, a Reaper or a ranged robot)").defineInRange("deployRattlers", 2, 0, 8);
         MIND_CALAMITY_SHIELD_SECONDS = builder.comment("Seconds of its shield at the beginning of phase III").defineInRange("shieldSeconds", 12, 0, 120);
         MIND_CALAMITY_SHIELD_BLOCK = builder.comment("Share of damage the shield takes away").defineInRange("shieldBlock", 0.8, 0.0, 1.0);
         // 2026-11-29, owner's change: the main cannon throws a visible ball of red energy

@@ -552,7 +552,14 @@ public class MachineMindGameTests {
             var out = level.getEntitiesOfClass(com.projectrebirth.machinemind.MindRattlerEntity.class, boss.getBoundingBox().inflate(8),
                     unit -> unit != boss);
             helper.assertTrue(out.size() >= WastelandConfig.MIND_CALAMITY_DEPLOY.get(), "Phase II lets Rattlers out: " + out.size());
-            out.forEach(net.minecraft.world.entity.Entity::discard);
+            // 2026-11-29, owner's change: one random machine instead of the drone, never a crab or a drone
+            var machines = level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, boss.getBoundingBox().inflate(8),
+                    unit -> unit != boss && com.projectrebirth.machinemind.MindCalamityEntity.deployPool().contains(unit.getType()));
+            helper.assertTrue(machines.size() >= WastelandConfig.MIND_CALAMITY_DEPLOY.get() + 1, "Rattlers and a random machine: " + machines.size());
+            helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, boss.getBoundingBox().inflate(8),
+                    unit -> unit.getType() == MindRegistry.DRONE.get() || unit.getType() == MindRegistry.SIEGE_CRAB.get()).isEmpty(),
+                    "No drone and no crab from the hatch");
+            machines.forEach(net.minecraft.world.entity.Entity::discard);
             boss.setHealth(boss.getMaxHealth() * 0.3f);
             helper.runAfterDelay(3, () -> {
                 helper.assertTrue(boss.shielded(), "Phase III raises the shield");

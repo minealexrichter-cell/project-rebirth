@@ -47,7 +47,7 @@ import software.bernie.geckolib.animation.RawAnimation;
  * 2026-11-29, owner's change: the Calamity is a two-legged giant that walks; it no longer flies. It fires the gatlings on
  * its shoulders while it walks, cuts with a great sword up close (a wide sweep, and a blow from above after which the
  * blade sticks in the ground and it is open for a while), charges its main cannon with a red aiming beam, from phase II
- * marks the ground for a rocket salvo and stamps out a shock wave, lets out Rattlers and a drone when a phase begins, and
+ * marks the ground for a rocket salvo and stamps out a shock wave, lets out Rattlers and a random machine when a phase begins, and
  * in phase III raises a red shield for a while. One per node, a boss bar with the phase.
  */
 public final class MindCalamityEntity extends MindRattlerEntity {
@@ -356,12 +356,15 @@ public final class MindCalamityEntity extends MindRattlerEntity {
         }
     }
 
-    /** Machines out of the back hatch: Rattlers to hold the ground and a drone to mend. */
+    /**
+     * Machines out of the back hatch: Rattlers to hold the ground and one random machine of the Mind.
+     * 2026-11-29, owner's change: the random machine replaces the mending drone; never a crab, a drone or a Calamity.
+     */
     private void deploy(ServerLevel server) {
         Vec3 back = position().add(forward().scale(-1.8)).add(0, 0.5, 0);
         int rattlers = WastelandConfig.MIND_CALAMITY_DEPLOY.get();
         for (int i = 0; i <= rattlers; i++) {
-            EntityType<? extends net.minecraft.world.entity.Mob> type = i < rattlers ? MindRegistry.RATTLER.get() : MindRegistry.DRONE.get();
+            EntityType<? extends net.minecraft.world.entity.Mob> type = i < rattlers ? MindRegistry.RATTLER.get() : randomMachine();
             var unit = type.create(server, null, BlockPos.containing(back.add(right().scale(i - rattlers / 2.0))), MobSpawnType.MOB_SUMMONED, false, false);
             if (unit == null) continue;
             if (unit instanceof MindUnit member) member.setNode(node());
@@ -370,6 +373,20 @@ public final class MindCalamityEntity extends MindRattlerEntity {
             server.sendParticles(ParticleTypes.LARGE_SMOKE, unit.getX(), unit.getY() + 0.6, unit.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
         }
         playSound(SoundEvents.IRON_DOOR_OPEN, 2, 0.5f);
+    }
+
+    /** The machines the hatch can let out besides the Rattlers: a Rattler, a Reaper or any ranged robot. */
+    public static List<EntityType<? extends net.minecraft.world.entity.Mob>> deployPool() {
+        List<EntityType<? extends net.minecraft.world.entity.Mob>> pool = new java.util.ArrayList<>();
+        pool.add(MindRegistry.RATTLER.get());
+        pool.add(MindRegistry.REAPER.get());
+        MindRegistry.RANGED.forEach(ranged -> pool.add(ranged.entity().get()));
+        return pool;
+    }
+
+    private EntityType<? extends net.minecraft.world.entity.Mob> randomMachine() {
+        var pool = deployPool();
+        return pool.get(getRandom().nextInt(pool.size()));
     }
 
     private List<LivingEntity> victims(double radius) {

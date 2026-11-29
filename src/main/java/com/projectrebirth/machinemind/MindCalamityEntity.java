@@ -63,7 +63,7 @@ public final class MindCalamityEntity extends MindRattlerEntity {
 
     /** Weapons aimed by the code: pivot in model pixels (+X is its left, -Z its front) and the length to the muzzle. */
     public enum Mount {
-        CANNON("main_cannon", 29, 100, 0, 62, 40, -40, 40),
+        CANNON("main_cannon", 29, 100, 0, 79, 40, -40, 40),
         GATLING_LEFT("gatling_left", 28, 118, 2, 38, 55, -45, 35),
         GATLING_RIGHT("gatling_right", -28, 118, 2, 38, 55, -45, 35);
 

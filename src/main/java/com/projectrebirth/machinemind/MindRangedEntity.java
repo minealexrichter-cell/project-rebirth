@@ -140,8 +140,8 @@ public final class MindRangedEntity extends MindRattlerEntity {
             return true;
         }
         if (sees && distance <= reach && tickCount >= swordReady) {
-            swordImpact = tickCount + 8;
-            swordReady = tickCount + 26;
+            swordImpact = tickCount + 10;
+            swordReady = tickCount + 28;
             triggerAnim("action", "sword");
             return true;
         }

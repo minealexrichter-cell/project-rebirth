@@ -5321,10 +5321,12 @@
         }
         hull.push(box(-9,30,-14,7,5,7,iron),box(-9,30,-18,4,2,2,hot));
 
-        const stride=1.2, wave=t=>Math.sin(2*Math.PI*t);
+        const stride=1.1, wave=t=>Math.sin(2*Math.PI*t);
         const idle={hull:cycle(3,t=>[.65*wave(t),0,.45*wave(t+.25)])};
-        const walk={hull:{p:looped(stride,STEP_TIME,t=>[.6*wave(t),.65*(1-Math.cos(4*Math.PI*t)),0]),
-            r:looped(stride,STEP_TIME,t=>[1.1*wave(2*t),1.6*wave(t),1.7*wave(t+.25)])}};
+        const DUTY=.56, LIFT=[26,12,14];
+        // The hull settles a little just after each tripod lands and leans over the side carrying more weight.
+        const walk={hull:{p:looped(stride,STEP_TIME,t=>[.5*wave(t),-1.1*Math.cos(4*Math.PI*(t-.09)),0]),
+            r:looped(stride,STEP_TIME,t=>[.9*Math.cos(4*Math.PI*(t-.09)),1.4*wave(t),2.2*wave(t+.2)])}};
         const fly={hull:cycle(1.4,t=>[2+1.5*wave(t),0,1.4*wave(t+.25)])};
         const fire={mortar_slide:keys([0,.05,.15,.32,.70],[zero,[0,-3.6,1.6],[0,-3.1,1.4],[0,.45,-.2],zero],'p'),
             hull:keys([0,.1,.28,.7],[zero,[-4,0,0],[1.5,0,0],zero])};
@@ -5352,11 +5354,19 @@
                     link(knee,foot,2,2,plate,.19,.75,[s*-3,0,2.2])]);
                 add(toe,shin,foot,[box(foot[0],2,foot[2],8,4,9,iron),
                     ...[-1,1].map(d=>box(foot[0]+d*2.1,1.5,foot[2]-4.6,3,3,4,plate))]);
+                // Alternating tripods. A planted foot slides straight back under the hull at an even pace;
+                // a lifted foot rises high, swings forward with an ease and comes down for the next push.
                 const offset=(i+(s<0?1:0))*.5;
-                const lift=t=>Math.max(0,wave(t+offset));
-                walk[leg]=cycle(stride,t=>[0,s*13*Math.cos(2*Math.PI*(t+offset)),-s*12*lift(t)]);
-                walk[shin]=cycle(stride,t=>[0,0,s*20*lift(t)]);
-                walk[toe]=cycle(stride,t=>[0,0,-s*8*lift(t)]);
+                const gait=t=>{
+                    const p=((t+offset)%1+1)%1;
+                    if(p<DUTY)return {sweep:1-2*p/DUTY,lift:0};
+                    const q=(p-DUTY)/(1-DUTY);
+                    return {sweep:-1+2*q*q*(3-2*q),lift:Math.sin(Math.PI*Math.min(1,q*1.12))};
+                };
+                const reach=i===1?14:17;
+                walk[leg]=cycle(stride,t=>{const g=gait(t);return [0,s*reach*g.sweep,-s*LIFT[0]*g.lift];});
+                walk[shin]=cycle(stride,t=>{const g=gait(t);return [0,0,s*LIFT[1]*g.lift];});
+                walk[toe]=cycle(stride,t=>{const g=gait(t);return [0,0,-s*LIFT[2]*g.lift];});
                 fly[leg]=cycle(1.4,t=>[rank*7,s*rank*11,s*(13+2*wave(t+offset))]);
                 fly[shin]=cycle(1.4,t=>[0,0,-s*(45+4*wave(t+offset))]);
                 fire[leg]=keys([0,.09,.22,.7],[zero,[rank*2,0,s*5],[0,0,s*3],zero]);
@@ -5436,8 +5446,57 @@
     (() => {
         const black={c:'#111116',n:0.14}, iron={c:'#25252d',n:0.12}, edge={c:'#45434a',n:0.13};
         const wine={c:'#760d18',n:0.12}, red={c:'#d51b2b',n:0.05}, glow={c:'#ff263b',n:0.015,edge:false};
+        // 2026-11-29, owner's change: surface detail on the level of the Siege crab. Each face is cut into panels by
+        // a bevelled seam (a dark line with a lit line beside it), the panels carry corner bolts, some get a vent grille or
+        // a stencil mark, and the whole face has scratches, chipped edges and grime along the bottom. Nothing here
+        // reaches the glow test (red 245+), so the glow mask stays the lights alone.
+        black.pal={seam:'#060608',lit:'#24232b',bolt:'#3e3c46',dim:'#08080b',scratch:'#2e2d36',mark:'#4c1219'};
+        iron.pal={seam:'#121217',lit:'#393842',bolt:'#5b5965',dim:'#17171c',scratch:'#44434d',mark:'#8e1a26'};
+        edge.pal={seam:'#28272d',lit:'#5d5b65',bolt:'#7b7884',dim:'#302f35',scratch:'#6a6772',mark:'#9c1e2b'};
+        wine.pal={seam:'#3e060c',lit:'#9a1a27',bolt:'#b83542',dim:'#4f0910',scratch:'#8c2430',mark:'#1a0f12'};
+        red.pal={seam:'#7a0f19',lit:'#e6404d',bolt:'#e8606a',dim:'#8f1420',scratch:'#e2505a',mark:'#3a0a10'};
+        const grain=random(30591);
+        function cuts(n){
+            const k=n>=18?Math.max(2,Math.round(n/15)):1, out=[];
+            for(let i=1;i<k;i++)out.push(Math.round(i*n/k+(grain()-.5)*2));
+            return out;
+        }
+        function faceOps(pal,W,H,side){
+            const ops=[];
+            if(W<4||H<4)return ops;
+            const xs=cuts(W), ys=side?cuts(H):[];
+            for(const x of xs)ops.push([x,1,1,H-2,pal.seam],[x+1,1,1,H-2,pal.lit]);
+            for(const y of ys)ops.push([1,y,W-2,1,pal.seam],[1,y+1,W-2,1,pal.lit]);
+            const xb=[0,...xs.map(v=>v+1),W], yb=[0,...ys.map(v=>v+1),H];
+            for(let i=0;i<xb.length-1;i++)for(let j=0;j<yb.length-1;j++){
+                const x0=xb[i]+1,x1=xb[i+1]-1,y0=yb[j]+1,y1=yb[j+1]-1,pw=x1-x0,ph=y1-y0;
+                if(pw>=6&&ph>=6)for(const [bx,by] of [[x0+1,y0+1],[x1-2,y0+1],[x0+1,y1-2],[x1-2,y1-2]])
+                    ops.push([bx,by,1,1,pal.bolt],[bx+1,by+1,1,1,pal.seam]);
+                const roll=grain();
+                if(pw>=9&&ph>=8&&roll<.3){
+                    // a vent grille: dark slots with a lit lip under each
+                    const gw=Math.min(pw-4,10), gx=x0+Math.floor((pw-gw)/2), gy=y0+2;
+                    for(let r=0;r<Math.min(4,Math.floor((ph-4)/2));r++)ops.push([gx,gy+r*2,gw,1,pal.dim],[gx,gy+r*2+1,gw,1,pal.lit]);
+                }else if(pw>=8&&ph>=6&&roll<.5){
+                    // a stencil mark: an upright bar by the left edge, clear of the corner bolts
+                    ops.push([x0+2,y0+3,1,Math.min(6,ph-6),pal.mark],[x0+3,y0+3,1,1,pal.mark]);
+                }
+            }
+            for(let i=0;i<Math.ceil(W*H/55);i++){
+                const long=grain()<.5, x=Math.floor(grain()*(W-3))+1, y=Math.floor(grain()*(H-3))+1;
+                ops.push([x,y,long?2+Math.floor(grain()*3):1,long?1:1+Math.floor(grain()*2),pal.scratch]);
+            }
+            for(let i=0;i<Math.ceil(W/7);i++)ops.push([Math.floor(grain()*(W-2))+1,0,1+Math.floor(grain()*2),1,pal.lit]);
+            if(side&&H>=8)ops.push([1,H-3,W-2,1,pal.dim],[Math.floor(grain()*W),H-4,2+Math.floor(grain()*4),1,pal.dim]);
+            return ops;
+        }
+        function decorate(mat,w,h,d){
+            if(!mat.pal)return mat;
+            return {...mat,f:faceOps(mat.pal,w,h,true),k:faceOps(mat.pal,w,h,true),l:faceOps(mat.pal,d,h,true),
+                r:faceOps(mat.pal,d,h,true),tp:faceOps(mat.pal,w,d,false)};
+        }
         const bones=[], add=(name,parent,pivot,cubes=[])=>bones.push({name,parent,pivot,cubes});
-        const box=(x,y,z,w,h,d,mat)=>C([x,y,z],[w,h,d],mat);
+        const box=(x,y,z,w,h,d,mat)=>C([x,y,z],[w,h,d],decorate(mat,w,h,d));
         add('root',undefined,[0,0,0]);
         add('hips','root',[0,60,0],[box(-15,56,-10,30,14,20,black),box(-17,59,-11,34,6,22,iron),box(-6,50,-12,12,9,5,wine)]);
         for(const [side,s] of [['right',-1],['left',1]]){
@@ -5466,10 +5525,20 @@
             box(-32,48,-10,4,4,9,edge),box(-37,45,-15,14,10,4,wine),
             box(-32,47,-91,4,6,76,black),box(-31,46,-91,2,1,76,glow),box(-31,49,-97,2,4,6,red)]);
         add('shoulder_left','torso',[29,100,0],[box(24,78,-7,11,24,14,black),box(23,84,-9,14,13,18,iron)]);
-        add('main_cannon','shoulder_left',[30,78,-1],[box(23,52,-10,14,27,20,iron),box(25,50,-15,10,12,5,black),
-            box(22,64,-6,1,10,10,glow)]);
-        add('main_cannon_barrel','main_cannon',[30,56,-15],[box(27,53,-49,6,6,34,black),
-            box(25,51,-25,10,10,3,glow),box(25,51,-35,10,10,3,glow),box(26,52,-53,8,8,4,wine)]);
+        // 2026-11-29, owner's change: a heavier main cannon. A broad reactor housing with armour cheeks and a row of
+        // charge cells, a thick barrel in heat-sink collars with glowing coils between them, a rail on top, a capacitor
+        // under it and a slotted muzzle brake. The muzzle face stays where the code puts the orb (Mount.CANNON).
+        add('main_cannon','shoulder_left',[30,78,-1],[box(22,52,-11,16,27,22,iron),box(24,49,-16,12,14,6,black),
+            box(20,55,-9,2,20,18,edge),box(38,55,-9,2,20,18,edge),box(19,62,-6,1,10,12,glow),
+            box(40,62,-6,1,10,12,glow),box(23,60,10,14,14,4,black),
+            ...[0,1,2].map(i=>box(24+i*4,74,11,3,4,3,i===1?red:wine)),box(25,52,11,10,6,2,glow)]);
+        add('main_cannon_barrel','main_cannon',[30,56,-15],[box(26,52,-65,8,8,51,black),
+            box(23,49,-21,14,14,4,black),
+            ...[-27,-33,-39,-45,-51,-57].map(z=>box(24,50,z,12,12,2,iron)),
+            box(25,51,-30,10,10,2,glow),box(25,51,-42,10,10,2,glow),box(25,51,-54,10,10,2,glow),
+            box(28,60,-62,4,3,42,edge),box(27,46,-55,6,6,35,iron),box(29,45,-53,2,1,30,glow),
+            box(22,48,-72,16,16,7,wine),box(21,54,-70,1,4,4,glow),box(38,54,-70,1,4,4,glow),
+            box(27,53,-73,6,6,1,glow)]);
         // shoulder gatlings: six barrels round an axis along -Z
         for(const [side,s] of [['right',-1],['left',1]]){
             const cx=s*28;
@@ -5909,6 +5978,217 @@
         return {projectName:'Мясник',seed:72483,res:256,visibleBox:[9,9,3.5],separateFaces:true,bones,animations};
     })();
 
+    // Shared by the late clip rewrites: poses keyed in server ticks, eased, sampled every tick.
+    // A pose is {bone: {r, p}}; a clip is a list of [tick, pose, easing] where every pose names the same bones.
+    const TickClips = (() => {
+        const ease = {
+            io: x => x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3)/2,
+            in: x => x*x*x, out: x => 1 - Math.pow(1 - x, 3), lin: x => x,
+            snap: x => 1 - Math.pow(1 - x, 5),
+            back: x => 1 + 2.2*Math.pow(x - 1, 3) + 1.2*Math.pow(x - 1, 2)
+        };
+        function sample(keys, ticks) {
+            const bones = {};
+            for (const [, pose] of keys) for (const [bone, ch] of Object.entries(pose)) for (const c of Object.keys(ch)) {
+                (bones[bone] ||= {})[c] = {};
+            }
+            for (const [bone, channels] of Object.entries(bones)) for (const c of Object.keys(channels)) {
+                const value = pose => (pose[bone] && pose[bone][c]) || [0, 0, 0];
+                for (let i = 0; i < keys.length - 1; i++) {
+                    const [a, pa] = keys[i], [b, pb, kind] = keys[i + 1], f = ease[kind || 'io'];
+                    const va = value(pa), vb = value(pb);
+                    for (let t = a; t < (i === keys.length - 2 ? b + 1 : b); t++) {
+                        const k = b === a ? 1 : f((t - a)/(b - a));
+                        channels[c][(t/20).toFixed(3)] = va.map((v, j) => Math.round((v + (vb[j] - v)*k)*100)/100);
+                    }
+                }
+                if (keys[keys.length - 1][0] > ticks) throw new Error('Key past the clip end');
+            }
+            return bones;
+        }
+        // Left-side values are given; the right side mirrors yaw, roll and the x offset.
+        const flip = ([x, y, z], c) => c === 'p' ? [-x, y, z] : [x, -y, -z];
+        function sided(left, right, names) {
+            const out = {};
+            for (const [part, bone] of Object.entries(names)) {
+                if (left[part]) out[bone + 'left'] = left[part];
+                const r = (right || left)[part];
+                if (r) out[bone + 'right'] = Object.fromEntries(Object.entries(r).map(([c, v]) => [c, flip(v, c)]));
+            }
+            return out;
+        }
+        const merge = (...poses) => {
+            const out = {};
+            for (const pose of poses) for (const [bone, ch] of Object.entries(pose || {})) out[bone] = {...(out[bone] || {}), ...ch};
+            return out;
+        };
+        return {sample, sided, merge};
+    })();
+
+    // 2026-11-29, owner's change: every Reaper clip redone. It stands like a mantis: the upper scythes cocked
+    // before the chest, the lower ones low and wide, knees bent. Contacts match MindReaperEntity.Attack
+    // (sweep 7; flurry 6, 16, 26, 36; cross_strike 9; charge_stab 3). Every attack ends in the guard pose, so the
+    // idle takes over without a jump. Authoring axes (checked on the built rig): -X rotation swings a limb
+    // forward, +Z rotation lifts a left limb outward, +Y on the body turns its front to the left.
+    (() => {
+        const {sample, sided, merge} = TickClips;
+        const spec = SPECS.mind_reaper, P = 'animation.mind_reaper.';
+        const names = {arm:'arm_', elbow:'elbow_', blade:'dorsal_blade_', low:'arm_lower_', wrist:'elbow_lower_',
+            sickle:'ventral_blade_', leg:'leg_', shin:'shin_'};
+        // A pose from the trunk and the left side (mirrored unless a right side is given).
+        const pose = (trunk, left, right) => merge(trunk, sided(left, right, names));
+        const r = (x, y = 0, z = 0) => ({r: [x, y, z]});
+        const GUARD_ARMS = {arm:r(-96, -10, 16), elbow:r(70, 0, -6), blade:r(-30, 0, 4),
+            low:r(-36, 0, 48), wrist:r(-30, 0, -10), sickle:r(-36, 0, 12)};
+        const GUARD_LEGS = {leg:r(-20, 0, 6), shin:r(34, 0, 0)};
+        const GUARD = pose({root:{p:[0, 0, 0]}, body:r(10), head:r(-10)}, {...GUARD_ARMS, ...GUARD_LEGS});
+        const clip = (name, ticks, keys, loop = 'once') => {
+            spec.animations[P + name] = {length: ticks/20, loop, bones: sample(keys, ticks)};
+        };
+        const loopClip = (name, seconds, fn, loop = 'loop') => {
+            const bones = {};
+            for (let i = 0; i <= Math.round(seconds/STEP_TIME); i++) {
+                const t = Math.min(1, i*STEP_TIME/seconds), frame = fn(t);
+                for (const [bone, ch] of Object.entries(frame)) for (const [c, v] of Object.entries(ch)) {
+                    ((bones[bone] ||= {})[c] ||= {})[(t*seconds).toFixed(3)] = v.map(n => Math.round(n*100)/100);
+                }
+            }
+            spec.animations[P + name] = {length: seconds, loop, bones};
+        };
+        const sin = t => Math.sin(2*Math.PI*t);
+        const add = (base, extra) => base.map((v, i) => v + (extra[i] || 0));
+
+        // idle: it breathes in short mechanical jerks, the scythes tremble and the head snaps between targets
+        loopClip('idle', 3.2, t => {
+            const look = [[0, 0], [.18, 0], [.22, 26], [.46, 26], [.5, -18], [.71, -18], [.75, 4], [1, 0]];
+            let yaw = 0;
+            for (let i = 0; i < look.length - 1; i++) if (t >= look[i][0] && t <= look[i + 1][0]) {
+                const k = (t - look[i][0])/(look[i + 1][0] - look[i][0]);
+                yaw = look[i][1] + (look[i + 1][1] - look[i][1])*(k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3)/2);
+            }
+            const breathe = Math.round(sin(t*2)*3)/3;
+            const twitch = t > .5 && t < .56 ? sin((t - .5)/.06*0.5)*6 : 0;
+            const left = {...GUARD_ARMS, ...GUARD_LEGS,
+                arm:r(-96 + 2*breathe, -10, 16 + breathe), blade:r(-30 - twitch, 0, 4),
+                sickle:r(-36 + 2*sin(t*2 + .3), 0, 12)};
+            const right = {...left, arm:r(-96 - 2*breathe, -10, 16 + breathe), blade:r(-30 + twitch*.5, 0, 4)};
+            return pose({root:{p:[0, -.25*Math.max(0, breathe), 0]}, body:r(10 + breathe, 2*sin(t), 1.2*sin(t + .25)),
+                head:r(-10 + 2*sin(t*2 - .2), yaw, 0)}, left, right);
+        });
+
+        // walk: a fast stalking gait, low on bent knees, the scythes held still before the chest
+        loopClip('walk', .6, t => {
+            const side = s => {
+                const ph = t + (s < 0 ? .5 : 0);
+                const swing = sin(ph), lift = Math.max(0, Math.sin(2*Math.PI*ph - 1.2));
+                return {...GUARD_ARMS, arm:r(-96 + 4*sin(ph + .5), -10, 16), blade:r(-30 - 3*sin(ph*2), 0, 4),
+                    low:r(-36 + 10*swing, 0, 48), leg:r(-22 + 32*swing, 0, 5), shin:r(26 + 48*lift, 0, 0)};
+            };
+            return pose({root:{p:[0, -.6 + .7*Math.abs(Math.cos(2*Math.PI*t)), 0]}, body:r(16 + 2*sin(t*2 + .2), 5*sin(t), 2*sin(t)),
+                head:r(-16 - 2*sin(t*2), -4*sin(t), 0)}, side(1), side(-1));
+        });
+
+        // sweep (hit at 7): it braces wide, coils the waist away, then the torso spins a full turn on the hips with all
+        // four scythes thrown out flat
+        const WIDE = {arm:r(-8, 0, 88), elbow:r(0, 0, 0), blade:r(-16, 0, 0), low:r(10, 0, 74), wrist:r(-6), sickle:r(-20, 0, 6),
+            leg:r(-14, 0, 22), shin:r(30)};
+        const BRACE = {root:{p:[0, -.4, 0]}, body:r(4), head:r(-6)};
+        clip('sweep', 22, [
+            [0, GUARD],
+            [4, pose({...BRACE, body:r(6, -58, 0), head:r(-6, 30, 0)}, {...WIDE, arm:r(10, 30, 70), low:r(20, 30, 60)}), 'out'],
+            [5, pose({...BRACE, body:r(6, -64, 0), head:r(-6, 34, 0)}, {...WIDE, arm:r(12, 34, 70), low:r(22, 34, 60)})],
+            [7, pose({...BRACE, body:r(4, 140, 0), head:r(-6, -20, 0)}, {...WIDE, arm:r(-14, -20, 92)}), 'in'],
+            [13, pose({...BRACE, body:r(4, 330, 0), head:r(-6, -10, 0)}, WIDE), 'out'],
+            [16, pose({...BRACE, body:r(6, 356, 0), head:r(-8)}, {...WIDE, arm:r(-30, 0, 60), low:r(-6, 0, 50)})],
+            [22, merge(GUARD, {body:r(10, 360, 0)})]
+        ]);
+
+        // flurry (hits at 6, 16, 26, 36): upper left, lower right, upper right, lower left, the waist driving each cut
+        {
+            const raise = {arm:r(-160, -10, 40), elbow:r(-40, 0, 0), blade:r(-30, 0, 10)};
+            const cutUp = {arm:r(-46, 30, -6), elbow:r(-10, 0, 0), blade:r(-6, 0, -10)};
+            const lowBack = {low:r(42, -20, 66), wrist:r(-10, 0, 0), sickle:r(10, 0, 30)};
+            const cutLow = {low:r(-86, 30, 4), wrist:r(-14), sickle:r(-10, 0, -20)};
+            const L = {...GUARD_ARMS, ...GUARD_LEGS};
+            const step = (s, d) => ({leg:r(-20 - 14*d, 0, 6), shin:r(34 + 10*d)});
+            const trunk = (yaw, lean = 10) => ({root:{p:[0, -.1, 0]}, body:r(lean, yaw, -yaw*.12), head:r(-10, -yaw*.6, 0)});
+            const keys = [[0, GUARD]];
+            const cuts = [[6, 'left', 'up'], [16, 'right', 'low'], [26, 'right', 'up'], [36, 'left', 'low']];
+            for (const [hit, side, tier] of cuts) {
+                const s = side === 'left' ? 1 : -1;
+                const wind = tier === 'up' ? raise : lowBack, cut = tier === 'up' ? cutUp : cutLow;
+                const mine = (extra) => ({...L, ...extra});
+                const sidesOf = (a, b) => s > 0 ? [a, b] : [b, a];
+                const [lw, rw] = sidesOf(mine({...wind, ...step(s, 0)}), mine(step(-s, 1)));
+                const [lc, rc] = sidesOf(mine({...cut, ...step(s, 1)}), mine(step(-s, 0)));
+                keys.push([hit - 4, pose(trunk(28*s, 6), lw, rw), 'out'],
+                    [hit, pose(trunk(-24*s, 16), lc, rc), 'snap'],
+                    [hit + 3, pose(trunk(-28*s, 15), lc, rc), 'out']);
+            }
+            keys.push([45, GUARD]);
+            clip('flurry', 45, keys);
+        }
+
+        // cross_strike (hit at 9): the upper scythes are drawn back, then both drive straight forward while the lower
+        // pair scissor shut beneath them; it lunges a step on the left foot
+        {
+            const drawn = pose({root:{p:[0, .6, 2]}, body:r(-8), head:r(4)},
+                {arm:r(30, -10, 22), elbow:r(-110, 0, 0), blade:r(-20), low:r(-10, 0, 70), wrist:r(-20), sickle:r(-30, 0, 20),
+                    leg:r(-30, 0, 6), shin:r(46)},
+                {arm:r(30, -10, 22), elbow:r(-110, 0, 0), blade:r(-20), low:r(-10, 0, 70), wrist:r(-20), sickle:r(-30, 0, 20),
+                    leg:r(-8, 0, 6), shin:r(30)});
+            const drive = pose({root:{p:[0, -.8, -4]}, body:r(26), head:r(-24)},
+                {arm:r(-104, 14, 4), elbow:r(-6), blade:r(-6), low:r(-60, 26, -16), wrist:r(-10), sickle:r(-20, 0, -26),
+                    leg:r(-52, 0, 6), shin:r(56)},
+                {arm:r(-104, 14, 4), elbow:r(-6), blade:r(-6), low:r(-54, 26, -20), wrist:r(-10), sickle:r(-20, 0, -26),
+                    leg:r(24, 0, 6), shin:r(24)});
+            clip('cross_strike', 21, [[0, GUARD], [6, drawn, 'out'], [9, drive, 'snap'], [12, drive], [21, GUARD]]);
+        }
+
+        // charge: down into a sprinter's crouch with the scythes swept back like fins, a two-stride sprint loop,
+        // then all four points thrown forward (hit at 3)
+        const FINS = {arm:r(58, 0, 22), elbow:r(18), blade:r(14), low:r(46, 0, 34), wrist:r(10), sickle:r(16, 0, 10)};
+        const CROUCH = pose({root:{p:[0, -.8, 0]}, body:r(30), head:r(-28)}, {...FINS, leg:r(-50, 0, 6), shin:r(86)},
+            {...FINS, leg:r(-14, 0, 6), shin:r(58)});
+        clip('charge_ready', 8, [[0, GUARD], [3, merge(CROUCH, {body:r(20), root:{p:[0, -.6, 1]}}), 'out'], [8, CROUCH]], 'hold');
+        loopClip('charge_run', 1, t => {
+            const side = s => {
+                const ph = 2*t + (s < 0 ? .5 : 0), swing = sin(ph), lift = Math.max(0, Math.sin(2*Math.PI*ph - 1.1));
+                return {...FINS, arm:r(58 + 6*sin(ph), 0, 22 + 3*sin(2*ph)), low:r(46 - 6*sin(ph), 0, 34),
+                    leg:r(-26 + 50*swing, 0, 5), shin:r(34 + 70*lift)};
+            };
+            return pose({root:{p:[0, -2.4 + 1.4*Math.abs(Math.cos(2*Math.PI*2*t)), 0]}, body:r(32 + 3*sin(4*t), 0, 3*sin(2*t)),
+                head:r(-30 - 3*sin(4*t))}, side(1), side(-1));
+        }, 'once');
+        {
+            const run = pose({root:{p:[0, -2.4, 0]}, body:r(32), head:r(-30)}, {...FINS, leg:r(-26, 0, 5), shin:r(34)});
+            const stab = pose({root:{p:[0, -2.2, -5]}, body:r(34), head:r(-34)},
+                {arm:r(-112, 10, 6), elbow:r(-4), blade:r(-4), low:r(-96, 18, -6), wrist:r(-8), sickle:r(-8, 0, -12),
+                    leg:r(-58, 0, 6), shin:r(64)},
+                {arm:r(-112, 10, 6), elbow:r(-4), blade:r(-4), low:r(-96, 18, -6), wrist:r(-8), sickle:r(-8, 0, -12),
+                    leg:r(30, 0, 6), shin:r(30)});
+            clip('charge_stab', 13, [[0, run], [3, stab, 'snap'], [6, stab], [13, GUARD]]);
+        }
+
+        // death: hit backward, the knees give, it drops kneeling and falls on its face with the scythes splayed
+        {
+            const end = pose({root:{r:[88, 0, 5], p:[0, 4, 15]}, body:r(-6, 8, 4), head:r(14, -24, 8)},
+                {arm:r(14, 0, 44), elbow:r(12), blade:r(6), low:r(10, 0, 34), wrist:r(8), sickle:r(4),
+                    leg:r(-6, 0, 10), shin:r(14)},
+                {arm:r(22, -10, 74), elbow:r(-14), blade:r(10), low:r(6, 0, 62), wrist:r(14), sickle:r(0, 0, 10),
+                    leg:r(4, 0, 8), shin:r(22)});
+            const recoil = pose({root:{p:[0, -1, 1]}, body:r(-18, 10, 0), head:r(20, -10, 0)},
+                {arm:r(-40, 0, 60), elbow:r(10), blade:r(-30), low:r(10, 0, 70), wrist:r(-10), sickle:r(-20),
+                    leg:r(-10, 0, 6), shin:r(20)});
+            const kneel = pose({root:{p:[0, -4.6, 1]}, body:r(20, 6, 4), head:r(22, 10, 0)},
+                {arm:r(-50, 0, 24), elbow:r(-10), blade:r(0), low:r(-20, 0, 60), wrist:r(-20), sickle:r(-10),
+                    leg:r(-12, 0, 8), shin:r(96)});
+            const keys = [[0, GUARD], [3, recoil, 'out'], [9, kneel, 'in'], [12, merge(kneel, {body:r(26, 6, 4)})],
+                [19, merge(end, {root:{r:[91, 0, 5], p:[0, 5.6, 15]}}), 'in'], [23, end, 'out']];
+            spec.animations[P + 'dead'] = {length: 23/20, loop: 'hold', bones: sample(keys, 23)};
+        }
+    })();
+
     // Place the siege gun in the right hand and reflect its keyed poses with the chassis.
     {
         const heavy = SPECS.mind_gatling;
@@ -5930,6 +6210,33 @@
                 }
             }
         }
+    }
+
+    // 2026-11-29, owner's change: the heavy's sword cut redone as a two-stage chop with its weight behind it. It
+    // draws the blade back over the shoulder on the back foot, holds a beat, then steps in and brings it down
+    // diagonally across the front; the contact at tick 10 matches MindRangedEntity (swordImpact). Authored after the
+    // reflection above, on the final rig: -X swings a limb forward, +Z brings the sword arm across the chest,
+    // +Y on the body brings the sword shoulder forward.
+    {
+        const {sample} = TickClips;
+        const r = (x, y = 0, z = 0) => ({r: [x, y, z]});
+        const rest = {root:{p:[0, 0, 0]}, body:r(0), head:r(0), arm_left:r(0), elbow_left:r(0), sword:r(0),
+            arm_right:r(0), elbow_right:r(0), leg_left:r(0), shin_left:r(0), leg_right:r(0), shin_right:r(0)};
+        const pose = extra => ({...rest, ...extra});
+        const drawn = pose({root:{p:[0, -1, 1.5]}, body:r(-8, -24, -4), head:r(6, 18, 0),
+            arm_left:r(-160, 0, -16), elbow_left:r(-70), sword:r(-10, 0, 0),
+            arm_right:r(10, 0, 8), elbow_right:r(-10),
+            leg_left:r(14, 0, -3), shin_left:r(12), leg_right:r(-16, 0, 4), shin_right:r(24)});
+        const coiled = pose({...drawn, root:{p:[0, -1.4, 1.8]}, body:r(-10, -28, -5), arm_left:r(-166, 0, -18), elbow_left:r(-76)});
+        const cut = pose({root:{p:[0, -2.2, -3]}, body:r(20, 18, 4), head:r(-14, -12, 0),
+            arm_left:r(-100, 0, 22), elbow_left:r(-6), sword:r(10, 0, 0),
+            arm_right:r(26, 0, -6), elbow_right:r(-8),
+            leg_left:r(-36, 0, -3), shin_left:r(30), leg_right:r(22, 0, 4), shin_right:r(12)});
+        const through = pose({...cut, root:{p:[0, -2.4, -3.4]}, body:r(24, 26, 6), arm_left:r(-56, 0, 40), elbow_left:r(-14),
+            sword:r(16, 0, 0)});
+        const keys = [[0, rest], [7, drawn, 'out'], [8, coiled, 'lin'], [10, cut, 'in'], [13, through, 'out'],
+            [16, through], [24, rest]];
+        SPECS.mind_gatling.animations['animation.mind_gatling.sword'] = {length: 24/20, bones: sample(keys, 24)};
     }
 
     window.RebirthModels = {build, save, SPECS, coplanarFaces, checkAll};

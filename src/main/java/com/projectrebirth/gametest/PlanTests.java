@@ -30,6 +30,8 @@ public final class PlanTests {
     public static final String INTERFACE = ProjectRebirth.MOD_ID + "_interface";
     /** Version 1.9.0 «Wasteland»: lore, the hostile world, mutants, wanderers, the machine mind (docs/PLAN_1.9.md). */
     public static final String WASTELAND = ProjectRebirth.MOD_ID + "_wasteland";
+    /** Version 1.10.0 «Arsenal»: the weapons of power armor and of survivors, modifications, the look of armor (docs/PLAN_1.10.md). */
+    public static final String ARSENAL = ProjectRebirth.MOD_ID + "_arsenal";
     /**
      * 1.8.0, block H: load measurements with spark (not tests of a version; run alone, and only by hand:
      * {@code -PgameTests=projectrebirth_bench}).

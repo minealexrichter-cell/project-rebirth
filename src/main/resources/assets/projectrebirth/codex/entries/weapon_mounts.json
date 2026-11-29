@@ -1,0 +1,22 @@
+{
+  "icon": "projectrebirth:combat_shotgun",
+  "x": 3,
+  "y": 5,
+  "parents": [
+    "arsenal"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.weapon_mounts.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.weapon_mounts.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.weapon_mounts.p3"
+    }
+  ]
+}

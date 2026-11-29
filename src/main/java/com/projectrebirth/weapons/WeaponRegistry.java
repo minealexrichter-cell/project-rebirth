@@ -14,6 +14,8 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -27,6 +29,14 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 public final class WeaponRegistry {
     public static final ResourceKey<Registry<WeaponDefinition>> WEAPONS = ResourceKey.createRegistryKey(ProjectRebirth.id("weapon"));
     public static final ResourceKey<DamageType> BULLET = ResourceKey.create(Registries.DAMAGE_TYPE, ProjectRebirth.id("bullet"));
+    /** 1.10.0: the burst of a grenade or a rocket. */
+    public static final ResourceKey<DamageType> BLAST = ResourceKey.create(Registries.DAMAGE_TYPE, ProjectRebirth.id("weapon_blast"));
+    /** 1.10.0: the stream of a flamethrower. */
+    public static final ResourceKey<DamageType> FIRE = ResourceKey.create(Registries.DAMAGE_TYPE, ProjectRebirth.id("weapon_fire"));
+    /** 1.10.0: an arc or a beam of energy. */
+    public static final ResourceKey<DamageType> ENERGY = ResourceKey.create(Registries.DAMAGE_TYPE, ProjectRebirth.id("weapon_energy"));
+    /** 1.10.0: a blow of a heavy melee weapon. */
+    public static final ResourceKey<DamageType> MELEE = ResourceKey.create(Registries.DAMAGE_TYPE, ProjectRebirth.id("weapon_melee"));
 
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ProjectRebirth.MOD_ID);
     private static final DeferredRegister.DataComponents COMPONENTS =
@@ -37,6 +47,21 @@ public final class WeaponRegistry {
     /** Rounds in the magazine of a weapon; absent means empty. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> MAGAZINE = COMPONENTS.registerComponentType(
             "magazine", builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** 1.10.0: the kind of the rounds now in the magazine; absent means standard (all magazines of 1.9 and before). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<AmmoKind>> LOADED_AMMO = COMPONENTS.registerComponentType(
+            "loaded_ammo", builder -> builder.persistent(AmmoKind.CODEC).networkSynchronized(AmmoKind.STREAM_CODEC));
+
+    /** 1.10.0: the kind the next reload takes; absent means standard. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<AmmoKind>> SELECTED_AMMO = COMPONENTS.registerComponentType(
+            "selected_ammo", builder -> builder.persistent(AmmoKind.CODEC).networkSynchronized(AmmoKind.STREAM_CODEC));
+
+    private static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ProjectRebirth.MOD_ID);
+
+    /** 1.10.0: a grenade, rocket or energy ball of a weapon of the PROJECTILE method. */
+    public static final DeferredHolder<EntityType<?>, EntityType<WeaponProjectile>> PROJECTILE = ENTITY_TYPES.register("weapon_projectile",
+            () -> EntityType.Builder.<WeaponProjectile>of(WeaponProjectile::new, MobCategory.MISC).sized(0.3f, 0.3f)
+                    .clientTrackingRange(8).updateInterval(1).build("weapon_projectile"));
 
     /** What the player is doing with a weapon right now. Not saved: after a restart nobody holds a trigger. */
     public static final Supplier<AttachmentType<WeaponState>> STATE = ATTACHMENTS.register("weapon_state",
@@ -87,6 +112,7 @@ public final class WeaponRegistry {
         ITEMS.register(modEventBus);
         COMPONENTS.register(modEventBus);
         ATTACHMENTS.register(modEventBus);
+        ENTITY_TYPES.register(modEventBus);
         SOUNDS.register(modEventBus);
         WeaponInputPayload.register(modEventBus);
         WeaponShotPayload.register(modEventBus);

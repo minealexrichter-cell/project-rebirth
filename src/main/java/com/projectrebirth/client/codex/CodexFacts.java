@@ -37,8 +37,22 @@ final class CodexFacts {
             case "trade" -> new Object[] {setting(WastelandConfig.WANDERERS_OFFERS_MIN), setting(WastelandConfig.WANDERERS_OFFERS_MAX)};
             case "human_body" -> new Object[] {setting(RebirthConfig.HUMAN_TOXIN_NAUSEA), setting(RebirthConfig.HUMAN_TOXIN_WEAKNESS),
                     setting(RebirthConfig.HUMAN_TOXIN_DAMAGE)};
+            case "damage_classes" -> damageClasses();
             default -> new Object[0];
         };
         return Component.translatable(key, arguments);
+    }
+
+    /** 1.10.0: the multipliers of the four kinds of rounds against the four protection classes. */
+    private static Object[] damageClasses() {
+        Object[] values = new Object[com.projectrebirth.weapons.AmmoKind.values().length * com.projectrebirth.weapons.ProtectionClass.values().length];
+        int i = 0;
+        for (com.projectrebirth.weapons.AmmoKind kind : com.projectrebirth.weapons.AmmoKind.values()) {
+            for (com.projectrebirth.weapons.ProtectionClass protection : com.projectrebirth.weapons.ProtectionClass.values()) {
+                var value = RebirthConfig.versus(true, kind.getSerializedName(), protection.ordinal());
+                values[i++] = value == null ? "1" : String.valueOf(setting(value));
+            }
+        }
+        return values;
     }
 }

@@ -27,7 +27,7 @@ public enum HudElement {
     /** The armor's hull: silhouette and its two scales. */
     ARMOR_HULL(150, 58),
     /** The armor's weapon: rounds, reserve, reload. */
-    ARMOR_WEAPON(130, 52),
+    ARMOR_WEAPON(130, 73),
     /** The armor's systems: floodlight, mining mode, ability, upgrades. */
     ARMOR_SYSTEMS(120, 60),
     /** The compass at the top of the helmet. */

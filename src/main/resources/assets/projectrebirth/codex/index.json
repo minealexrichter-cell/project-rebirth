@@ -83,7 +83,10 @@
         "emergency",
         "variants",
         "armor_upgrades",
-        "weapons"
+        "weapons",
+        "arsenal",
+        "damage_classes",
+        "weapon_mounts"
       ]
     },
     {

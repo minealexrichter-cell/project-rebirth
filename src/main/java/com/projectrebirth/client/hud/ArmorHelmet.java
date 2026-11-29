@@ -22,7 +22,9 @@ import com.projectrebirth.powerarmor.ArmorVariant;
 import com.projectrebirth.powerarmor.HelmetMarks;
 import com.projectrebirth.powerarmor.PowerArmorEntity;
 import com.projectrebirth.upgrades.InstalledUpgrades;
+import com.projectrebirth.weapons.AmmoKind;
 import com.projectrebirth.weapons.WeaponDefinition;
+import com.projectrebirth.weapons.WeaponMount;
 import com.projectrebirth.weapons.Weapons;
 
 import net.minecraft.client.DeltaTracker;
@@ -32,6 +34,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -321,7 +324,10 @@ public final class ArmorHelmet {
         UiText.line(graphics, text, x, y, width - x - 4, color);
     }
 
-    /** Weapon: its name, rounds as big digits, the magazine as cells, the reserve, the reload, the keys. */
+    /**
+     * Weapon: its name, rounds as big digits, the magazine as cells, the reserve, the reload, the keys; since 1.10.0 also the
+     * kind of rounds (and the one chosen for the next reload), the spin-up or charge, and the weapons on the two mounts.
+     */
     private static void weapon(GuiGraphics graphics, Player player, PowerArmorEntity armor) {
         ItemStack stack = player.getMainHandItem();
         RebirthConfig.WeaponStats stats = Weapons.statsOf(stack.getItem());
@@ -336,32 +342,62 @@ public final class ArmorHelmet {
         UiText.line(graphics, UiText.upper(stack.getHoverName()), 4, 3, width - 8, UiColors.AMBER);
         int rounds = Weapons.ammoIn(stack);
         int magazine = stats.magazine().get();
-        int reserve = player.getInventory().countItem(definition.ammo().value());
-        Component big = Component.literal(Interference.scramble(String.valueOf(rounds)));
-        UiText.scaled(graphics, big, 4, 13, 2.0f, rounds > 0 ? 0xFFFFE2B0 : UiColors.ERROR);
-        int bigWidth = font.width(big) * 2;
-        graphics.drawString(font, "/ " + magazine, 6 + bigWidth, 20, UiColors.TEXT_SECONDARY, false);
-        String reserveText = String.valueOf(reserve);
-        graphics.drawString(font, reserveText, width - 4 - font.width(reserveText), 13, reserve > 0 ? UiColors.TEXT : UiColors.ERROR, false);
-        UiText.line(graphics, tr("reserve"), width - 50, 22, 46, UiColors.TEXT_DIM);
-        // the magazine as cells (at most 30; a bigger magazine shows by thirtieths)
-        int cells = Math.min(30, Math.max(1, magazine));
-        int cellW = Math.max(1, (width - 8 - (cells - 1)) / cells);
-        int filled = Math.round(cells * (magazine <= 0 ? 0.0f : rounds / (float) magazine));
-        for (int i = 0; i < cells; i++) {
-            int cx = 4 + i * (cellW + 1);
-            graphics.fill(cx, 32, cx + cellW, 36, i < filled ? UiColors.AMBER : 0xFF4A3A1E);
+        AmmoKind loaded = Weapons.loadedKind(stack);
+        AmmoKind next = Weapons.selectedKind(stack);
+        Item nextItem = definition.ammoItem(next) != null ? definition.ammoItem(next) : definition.ammoItem();
+        int reserve = definition.usesAmmo() ? player.getInventory().countItem(nextItem) : 0;
+        if (definition.usesAmmo()) {
+            Component big = Component.literal(Interference.scramble(String.valueOf(rounds)));
+            UiText.scaled(graphics, big, 4, 13, 2.0f, rounds > 0 ? 0xFFFFE2B0 : UiColors.ERROR);
+            int bigWidth = font.width(big) * 2;
+            graphics.drawString(font, "/ " + magazine, 6 + bigWidth, 20, UiColors.TEXT_SECONDARY, false);
+            String reserveText = String.valueOf(reserve);
+            graphics.drawString(font, reserveText, width - 4 - font.width(reserveText), 13, reserve > 0 ? UiColors.TEXT : UiColors.ERROR, false);
+            UiText.line(graphics, tr("reserve"), width - 50, 22, 46, UiColors.TEXT_DIM);
+            // the magazine as cells (at most 30; a bigger magazine shows by thirtieths); fuel is orange, energy blue
+            int cells = Math.min(30, Math.max(1, magazine));
+            int cellW = Math.max(1, (width - 8 - (cells - 1)) / cells);
+            int filled = Math.round(cells * (magazine <= 0 ? 0.0f : rounds / (float) magazine));
+            int full = switch (definition.display()) {
+                case FUEL -> 0xFFFF8A3A;
+                case ENERGY -> 0xFF7FD4FF;
+                default -> UiColors.AMBER;
+            };
+            for (int i = 0; i < cells; i++) {
+                int cx = 4 + i * (cellW + 1);
+                graphics.fill(cx, 32, cx + cellW, 36, i < filled ? full : 0xFF4A3A1E);
+            }
         }
         long left = armor.weaponReloadEnd() - player.level().getGameTime();
         int x = 4;
         if (armor.weaponReloadEnd() > 0 && left > 0) {
             float done = 1.0f - Math.min(1.0f, left / (float) stats.reloadTicks().get());
             UiBars.progress(graphics, 4, 40, width - 8, 5, done, UiColors.AMBER);
-        } else if (rounds == 0 && reserve > 0 && HudDraw.blinkOn(500)) {
+        } else if (definition.usesAmmo() && rounds == 0 && reserve > 0 && HudDraw.blinkOn(500)) {
             x += HudDraw.key(graphics, WeaponClient.reloadKey().getTranslatedKeyMessage(), x, 40);
             UiText.line(graphics, tr("reload"), x, 40, width - x - 4, UiColors.AMBER_LIGHT);
-        } else {
-            UiText.line(graphics, definition.ammo().value().getDescription(), 4, 40, width - 8, UiColors.TEXT_DIM);
+        } else if (definition.usesAmmo()) {
+            Item loadedItem = definition.ammoItem(loaded) != null ? definition.ammoItem(loaded) : definition.ammoItem();
+            Component kind = rounds > 0 || next == loaded ? loadedItem.getDescription()
+                    : nextItem.getDescription();
+            // the kind chosen for the next reload, when it differs from the rounds in the magazine
+            Component line = next != loaded && rounds > 0 ? tr("ammo_next", kind, Component.translatable(next.translationKey())) : kind;
+            UiText.line(graphics, line, 4, 40, width - 8, next != loaded && rounds > 0 ? UiColors.AMBER_LIGHT : UiColors.TEXT_DIM);
+        }
+        // spin-up of a machine gun, charge of a rifle
+        if (definition.method() == WeaponDefinition.FireMethod.SPIN_UP || definition.method() == WeaponDefinition.FireMethod.CHARGE) {
+            float progress = Mth.clamp(armor.weaponProgress(), 0.0f, 1.0f);
+            UiBars.progress(graphics, 4, 49, width - 8, 3, progress, progress >= 1.0f ? UiColors.AMBER_LIGHT : UiColors.AMBER);
+        }
+        // the mounts: what the swap key takes
+        int y = 54;
+        x = 4 + HudDraw.key(graphics, WeaponClient.swapKey().getTranslatedKeyMessage(), 4, y + 3);
+        for (WeaponMount mount : WeaponMount.values()) {
+            ItemStack mounted = armor.mountedWeapon(mount);
+            Component name = mounted.isEmpty() ? tr("mount_empty") : mounted.getHoverName();
+            UiText.line(graphics, Component.translatable(mount.translationKey()).append(": ").append(name), x, y, width - x - 4,
+                    mounted.isEmpty() ? UiColors.TEXT_DIM : UiColors.TEXT_SECONDARY);
+            y += 9;
         }
     }
 

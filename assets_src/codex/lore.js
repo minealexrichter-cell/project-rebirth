@@ -363,6 +363,30 @@ module.exports = {
         note: ['L.: Shoot less. Hit more. The rounds will not come back.',
             'Л.: Стреляй меньше, попадай чаще. Патроны не вернутся.']
     },
+    arsenal: {
+        en: ['The Union armed its armour by role, not by preference: rifles for the line, machine guns for the approaches, charges and arcs for what rifles could not stop.',
+            'The list of weapons in this archive is longer than the stores of any depot you are likely to find. Restore what you can feed.'],
+        ru: ['Союз вооружал броню по задачам, а не по вкусу: винтовки для строя, пулемёты для подступов, заряды и дуги для того, что винтовки не остановят.',
+            'Перечень оружия в этом архиве длиннее запасов любого склада, который вы найдёте. Восстанавливайте то, что сможете прокормить.'],
+        note: ['L.: Every gun is good at one thing. Take two.',
+            'Л.: Каждый ствол хорош в одном. Бери два.']
+    },
+    damage_classes: {
+        en: ['Union munitions were classified by target. An armour-piercing round spent on an unprotected target is a round missing against a machine.',
+            'The Machine Mind builds in metal. The Wasteland breeds in flesh. Load accordingly.'],
+        ru: ['Боеприпасы Союза классифицировались по типу цели. Бронебойный патрон, потраченный на незащищённую цель, — это патрон, которого не хватит против машины.',
+            'Машинный разум строит из металла. Пустошь растит из плоти. Заряжайте соответственно.'],
+        note: ['L.: Fire does nothing to steel. Steel does little to a swarm. Learn which is which before you need it.',
+            'Л.: Огонь ничего не сделает стали. Сталь мало что сделает рою. Разберись, что против чего, пока не понадобилось.']
+    },
+    weapon_mounts: {
+        en: ['The hull of field armour carries two hardpoints for spare weapons. Changing weapons takes a moment; reloading under fire takes longer.',
+            'Weight on the hardpoints rests on the frame. Weight in the hands is carried by the arm actuators and slows the whole armour.'],
+        ru: ['На корпусе полевой брони два узла подвески запасного оружия. Смена оружия занимает мгновение; перезарядка под огнём — дольше.',
+            'Вес на узлах подвески ложится на раму. Вес в руках несут приводы рук, и он замедляет всю броню.'],
+        note: ['L.: Rifle on the back, something loud on the leg. Switch, do not reload.',
+            'Л.: Винтовка на спине, что-нибудь громкое на бедре. Меняй, а не перезаряжай.']
+    },
 
     // ================================================================ factions
     factions: {

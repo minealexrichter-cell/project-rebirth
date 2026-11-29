@@ -33,7 +33,7 @@ public class ArmorMountingGameTests {
     private static final String TEMPLATE = "floor_5x5";
     private static final BlockPos POS = new BlockPos(2, 2, 2);
     /** The first hotbar slot in the window: seven parts, then 27 slots of the inventory. */
-    private static final int HOTBAR_SLOT = ArmorMountingMenu.SLOT_COUNT + 27;
+    private static final int HOTBAR_SLOT = ArmorMountingMenu.TOTAL + 27;
 
     private static ServerPlayer player(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();

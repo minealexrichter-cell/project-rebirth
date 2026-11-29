@@ -472,8 +472,8 @@ public class WeaponGameTests {
             WeaponDefinition definition = Weapons.definition(access, weapon.get()).orElse(null);
             helper.assertTrue(definition != null, "No data for " + weapon.get());
             helper.assertTrue(RebirthConfig.weapon(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(weapon.get()).getPath()) != null, "No config for " + weapon.get());
-            helper.assertTrue(ammo.add(definition.ammo().value()), "Each weapon has its own rounds");
-            for (Item made : List.of(weapon.get(), definition.ammo().value())) {
+            helper.assertTrue(ammo.add(definition.ammoItem()), "Each weapon has its own rounds");
+            for (Item made : List.of(weapon.get(), definition.ammoItem())) {
                 helper.assertTrue(recipes.stream().anyMatch(recipe -> recipe.value().result().is(made)), "No recipe for " + made);
             }
         }

@@ -1,0 +1,26 @@
+{
+  "icon": "projectrebirth:battle_rifle",
+  "x": 3,
+  "y": 3,
+  "parents": [
+    "weapons"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.arsenal.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.arsenal.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.arsenal.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.arsenal.p4"
+    }
+  ]
+}

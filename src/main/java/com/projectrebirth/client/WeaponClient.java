@@ -75,6 +75,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class WeaponClient {
     private static final KeyMapping RELOAD_KEY = new KeyMapping("key.projectrebirth.weapon_reload",
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.projectrebirth");
+    /** 1.10.0: the next kind of rounds for the next reload. */
+    private static final KeyMapping AMMO_KEY = new KeyMapping("key.projectrebirth.weapon_ammo", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,
+            net.neoforged.neoforge.client.settings.KeyModifier.ALT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.projectrebirth");
+    /** 1.10.0: the next weapon from a mount of the armor. */
+    private static final KeyMapping SWAP_KEY = new KeyMapping("key.projectrebirth.weapon_swap", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X,
+            "key.categories.projectrebirth");
+    private static final int ARC_COLOR = 0x9FD8FF;
+    private static final float ARC_WIDTH = 0.05f;
     private static final int TRACER_COLOR = 0xFFE9A0;
     private static final int FLASH_COLOR = 0xFFD070;
     private static final float TRACER_WIDTH = 0.035f;
@@ -128,6 +136,14 @@ public final class WeaponClient {
         return RELOAD_KEY;
     }
 
+    public static KeyMapping ammoKey() {
+        return AMMO_KEY;
+    }
+
+    public static KeyMapping swapKey() {
+        return SWAP_KEY;
+    }
+
     public static boolean holdsWeapon(Player player) {
         return readyToShoot(player);
     }
@@ -153,6 +169,8 @@ public final class WeaponClient {
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(RELOAD_KEY);
+        event.register(AMMO_KEY);
+        event.register(SWAP_KEY);
     }
 
     private static void registerGuiLayers(RegisterGuiLayersEvent event) {
@@ -322,9 +340,22 @@ public final class WeaponClient {
         }
         triggerDown = player != null && trigger;
         aimDown = player != null && aim;
+        // Alt+R chooses the kind of rounds; R alone reloads (the plain key also fires with Alt held, so it waits)
+        boolean choosing = false;
+        while (AMMO_KEY.consumeClick()) {
+            choosing = true;
+            if (ready) {
+                send(WeaponInputPayload.Input.CYCLE_AMMO);
+            }
+        }
         while (RELOAD_KEY.consumeClick()) {
-            if (ready || player != null && minecraft.screen == null && carries(player)) {
+            if (!choosing && !AMMO_KEY.isDown() && (ready || player != null && minecraft.screen == null && carries(player))) {
                 send(WeaponInputPayload.Input.RELOAD);
+            }
+        }
+        while (SWAP_KEY.consumeClick()) {
+            if (player != null && minecraft.screen == null && Weapons.isPilotOfWorkingArmor(player)) {
+                send(WeaponInputPayload.Input.SWAP_MOUNT);
             }
         }
         zoomOld = zoom;
@@ -390,12 +421,47 @@ public final class WeaponClient {
         boolean own = shooter == minecraft.player;
         boolean firstPerson = own && minecraft.options.getCameraType().isFirstPerson();
         WeaponView view = WeaponView.of(shooter, shooter.getMainHandItem().getItem());
-        if (payload.pellets().isEmpty()) {
+        if (payload.effect() == WeaponShotPayload.Effect.EMPTY) {
             view.onEmptyClick();
+            return;
+        }
+        if (payload.effect() == WeaponShotPayload.Effect.SWING) {
+            for (WeaponShotPayload.Pellet pellet : payload.pellets()) {
+                Vec3 at = pellet.end();
+                level.addParticle(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 0.0, 0.0, 0.0);
+                level.addParticle(ParticleTypes.CRIT, at.x, at.y, at.z, 0.0, 0.1, 0.0);
+            }
             return;
         }
         view.onShot(level.getGameTime());
         Vec3 muzzle = view.muzzle() != null ? view.muzzle() : muzzle(shooter, firstPerson);
+        if (payload.effect() == WeaponShotPayload.Effect.STREAM) {
+            flame(level, muzzle, payload.pellets());
+            if (own) {
+                addRecoil(shooter);
+            }
+            return;
+        }
+        if (payload.effect() == WeaponShotPayload.Effect.ARC) {
+            Vec3 from = muzzle;
+            for (WeaponShotPayload.Pellet pellet : payload.pellets()) {
+                Vec3 to = pellet.end();
+                minecraft.particleEngine.add(new TracerParticle(level, from, to, ARC_WIDTH, 4, ARC_COLOR));
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 0.0, 0.05, 0.0);
+                from = to;
+            }
+            if (own) {
+                addRecoil(shooter);
+            }
+            return;
+        }
+        if (payload.effect() == WeaponShotPayload.Effect.LAUNCH) {
+            level.addParticle(ParticleTypes.LARGE_SMOKE, muzzle.x, muzzle.y, muzzle.z, 0.0, 0.03, 0.0);
+            if (own) {
+                addRecoil(shooter);
+            }
+            return;
+        }
         Vec3 port = view.ejection() != null ? view.ejection() : muzzle;
         Vec3 look = shooter.getLookAngle();
         // The flash: a short wide streak; flame and smoke only for those who do not have them right before their eyes.
@@ -421,6 +487,26 @@ public final class WeaponClient {
         }
         if (own) {
             addRecoil(shooter);
+        }
+    }
+
+    /** A stream of fire from the muzzle to where it ends, and flames on what it burns. */
+    private static void flame(ClientLevel level, Vec3 muzzle, java.util.List<WeaponShotPayload.Pellet> pellets) {
+        if (pellets.isEmpty()) {
+            return;
+        }
+        Vec3 end = pellets.get(0).end();
+        Vec3 way = end.subtract(muzzle);
+        int steps = Math.max(4, (int) (way.length() * 2.0));
+        for (int i = 0; i < steps; i++) {
+            Vec3 at = muzzle.add(way.scale((i + level.random.nextDouble()) / steps));
+            Vec3 drift = way.normalize().scale(0.1);
+            level.addParticle(ParticleTypes.FLAME, at.x, at.y, at.z, drift.x + (level.random.nextDouble() - 0.5) * 0.06,
+                    drift.y + 0.02, drift.z + (level.random.nextDouble() - 0.5) * 0.06);
+        }
+        for (WeaponShotPayload.Pellet pellet : pellets.subList(1, pellets.size())) {
+            Vec3 at = pellet.end();
+            level.addParticle(ParticleTypes.FLAME, at.x, at.y, at.z, 0.0, 0.05, 0.0);
         }
     }
 
@@ -451,7 +537,8 @@ public final class WeaponClient {
         if (stats == null) {
             return;
         }
-        float kick = stats.recoilDegrees().get().floatValue() + burstRecoil;
+        // 1.10.0: a heavy weapon in hand kicks harder
+        float kick = (stats.recoilDegrees().get().floatValue() + burstRecoil) * Weapons.weightRecoilMultiplier(player);
         pendingRecoil += kick;
         burstRecoil = Math.min(burstRecoil + stats.recoilBuildup().get().floatValue(), stats.maxRecoilBuildup().get().floatValue());
         extraSpread = Math.min(extraSpread + stats.spreadPerShot().get().floatValue(), stats.maxExtraSpread().get().floatValue());
@@ -502,7 +589,7 @@ public final class WeaponClient {
         }
         Font font = minecraft.font;
         int rounds = Weapons.ammoIn(stack);
-        int reserve = player.getInventory().countItem(definition.ammo().value());
+        int reserve = player.getInventory().countItem(definition.ammoItem());
         int x = graphics.guiWidth() / 2 + 91 + MARGIN;
         int y = graphics.guiHeight() - 2 * font.lineHeight - 2;
         graphics.drawString(font, Component.translatable("hud.projectrebirth.weapon.magazine", rounds, stats.magazine().get()), x, y, rounds > 0 ? 0xFFFFFF : 0xFF5555);

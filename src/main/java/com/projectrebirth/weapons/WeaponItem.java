@@ -33,6 +33,11 @@ public class WeaponItem extends Item {
                         .withStyle(ChatFormatting.AQUA));
             }
         }
+        // 1.10.0: the kind of rounds, when it is not the standard one
+        AmmoKind kind = Weapons.loadedKind(stack);
+        if (kind != AmmoKind.STANDARD && Weapons.ammoIn(stack) > 0) {
+            tooltip.add(Component.translatable("tooltip.projectrebirth.weapon.kind", Component.translatable(kind.translationKey())).withStyle(ChatFormatting.AQUA));
+        }
         tooltip.add(Component.translatable("tooltip.projectrebirth.weapon.needs_armor").withStyle(ChatFormatting.GRAY));
     }
 }

@@ -10,6 +10,7 @@ import com.projectrebirth.client.ui.UiText;
 import com.projectrebirth.client.ui.UiTooltip;
 import com.projectrebirth.powerarmor.ArmorMountingMenu;
 import com.projectrebirth.upgrades.ArmorSlot;
+import com.projectrebirth.weapons.WeaponMount;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -48,6 +49,17 @@ public class ArmorMountingScreen extends UiMachineScreen<ArmorMountingMenu> {
             UiText.centred(graphics, part(part), sx + 8, sy + 18, 76, UiColors.TEXT_SECONDARY);
             if (menu.getSlot(part.ordinal()).getItem().isEmpty()) {
                 tooltip(sx, sy, 16, 16, () -> UiTooltip.of(part(part)).text(Component.translatable("screen.projectrebirth.armor_mounting.slot_hint"), UiColors.TEXT_SECONDARY));
+            }
+        }
+        // 1.10.0: the two weapon mounts at the outer edges, beside the back and the right leg
+        for (WeaponMount mount : WeaponMount.values()) {
+            int sx = x + ArmorMountingMenu.mountX(mount);
+            int sy = y + ArmorMountingMenu.mountY(mount);
+            UiSlots.frame(graphics, UiSlots.Kind.UPGRADE, sx, sy);
+            Component name = Component.translatable(mount.translationKey());
+            UiText.centred(graphics, name, sx + 8, sy + 18, 34, UiColors.AMBER_DIM);
+            if (menu.getSlot(ArmorMountingMenu.SLOT_COUNT + mount.ordinal()).getItem().isEmpty()) {
+                tooltip(sx, sy, 16, 16, () -> UiTooltip.of(name).text(Component.translatable("screen.projectrebirth.armor_mounting.mount_hint"), UiColors.TEXT_SECONDARY));
             }
         }
         inventory(graphics, x + 8, y + ArmorMountingMenu.INVENTORY_Y);

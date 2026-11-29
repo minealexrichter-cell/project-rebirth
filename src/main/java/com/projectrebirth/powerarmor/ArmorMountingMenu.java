@@ -11,6 +11,8 @@ import com.projectrebirth.upgrades.InstalledUpgrades;
 import com.projectrebirth.upgrades.UpgradeHost;
 import com.projectrebirth.upgrades.UpgradeLayout;
 import com.projectrebirth.upgrades.Upgrades;
+import com.projectrebirth.weapons.WeaponItem;
+import com.projectrebirth.weapons.WeaponMount;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.sounds.SoundSource;
@@ -29,30 +31,38 @@ import net.minecraft.world.item.ItemStack;
  */
 public class ArmorMountingMenu extends AbstractContainerMenu {
     public static final int SLOT_COUNT = ArmorSlot.values().length;
+    /** 1.10.0: the two weapon mounts come after the parts. */
+    public static final int MOUNT_COUNT = WeaponMount.values().length;
+    public static final int TOTAL = SLOT_COUNT + MOUNT_COUNT;
     public static final int INVENTORY_Y = 152;
     private static final double MAX_DISTANCE_SQR = 64.0;
 
     @Nullable
     private final PowerArmorEntity armor;
     private final Container parts;
+    private final Container mounts;
 
     /** Client side: the contents come from the server through slot syncing. */
     public ArmorMountingMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buf) {
         this(containerId, inventory, inventory.player.level().getEntity(buf.readVarInt()) instanceof PowerArmorEntity found ? found : null,
-                new SimpleContainer(SLOT_COUNT));
+                new SimpleContainer(SLOT_COUNT), new SimpleContainer(MOUNT_COUNT));
     }
 
     public ArmorMountingMenu(int containerId, Inventory inventory, PowerArmorEntity armor) {
-        this(containerId, inventory, armor, new PartsContainer(armor));
+        this(containerId, inventory, armor, new PartsContainer(armor), new MountsContainer(armor));
     }
 
-    private ArmorMountingMenu(int containerId, Inventory inventory, @Nullable PowerArmorEntity armor, Container parts) {
+    private ArmorMountingMenu(int containerId, Inventory inventory, @Nullable PowerArmorEntity armor, Container parts, Container mounts) {
         super(TechMenus.ARMOR_MOUNTING.get(), containerId);
         this.armor = armor;
         this.parts = parts;
+        this.mounts = mounts;
         Player owner = inventory.player;
         for (ArmorSlot part : ArmorSlot.values()) {
             addSlot(new PartSlot(owner, part, slotX(part), slotY(part)));
+        }
+        for (WeaponMount mount : WeaponMount.values()) {
+            addSlot(new MountSlot(mount, mountX(mount), mountY(mount)));
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -85,6 +95,15 @@ public class ArmorMountingMenu extends AbstractContainerMenu {
         };
     }
 
+    /** 1.10.0: the back mount beside the back of the hull, the thigh mount beside the right leg (on the left: the armor faces the viewer). */
+    public static int mountX(WeaponMount mount) {
+        return mount == WeaponMount.BACK ? 262 : 20;
+    }
+
+    public static int mountY(WeaponMount mount) {
+        return mount == WeaponMount.BACK ? 82 : 108;
+    }
+
     @Nullable
     public PowerArmorEntity armor() {
         return armor;
@@ -109,11 +128,11 @@ public class ArmorMountingMenu extends AbstractContainerMenu {
         }
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        if (index < SLOT_COUNT) {
-            if (!moveItemStackTo(stack, SLOT_COUNT, slots.size(), true)) {
+        if (index < TOTAL) {
+            if (!moveItemStackTo(stack, TOTAL, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (!moveItemStackTo(stack, 0, SLOT_COUNT, false)) {
+        } else if (!moveItemStackTo(stack, 0, TOTAL, false)) {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {
@@ -168,6 +187,90 @@ public class ArmorMountingMenu extends AbstractContainerMenu {
         @Override
         public int getMaxStackSize() {
             return 1;
+        }
+    }
+
+    /** 1.10.0: a weapon mount takes one weapon of power armor, nothing else. */
+    private final class MountSlot extends Slot {
+        private MountSlot(WeaponMount mount, int x, int y) {
+            super(mounts, mount.ordinal(), x, y);
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return stack.getItem() instanceof WeaponItem && com.projectrebirth.config.RebirthConfig.WEAPON_MOUNTS_ENABLED.get();
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return 1;
+        }
+    }
+
+    /** 1.10.0: the armor's weapon mounts seen as slots; the weapons stay on the armor. */
+    private static final class MountsContainer implements Container {
+        private final PowerArmorEntity armor;
+
+        private MountsContainer(PowerArmorEntity armor) {
+            this.armor = armor;
+        }
+
+        private WeaponMount mount(int index) {
+            return WeaponMount.values()[index];
+        }
+
+        @Override
+        public int getContainerSize() {
+            return MOUNT_COUNT;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            for (WeaponMount mount : WeaponMount.values()) {
+                if (!armor.mountedWeapon(mount).isEmpty()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public ItemStack getItem(int index) {
+            return armor.mountedWeapon(mount(index));
+        }
+
+        @Override
+        public ItemStack removeItem(int index, int count) {
+            return count <= 0 ? ItemStack.EMPTY : removeItemNoUpdate(index);
+        }
+
+        @Override
+        public ItemStack removeItemNoUpdate(int index) {
+            ItemStack removed = armor.mountedWeapon(mount(index)).copy();
+            armor.setMountedWeapon(mount(index), ItemStack.EMPTY);
+            return removed;
+        }
+
+        @Override
+        public void setItem(int index, ItemStack stack) {
+            armor.setMountedWeapon(mount(index), stack);
+            if (!stack.isEmpty()) {
+                armor.level().playSound(null, armor.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 1.0f, 0.8f);
+            }
+        }
+
+        @Override
+        public void setChanged() {
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return mayMount(player, armor);
+        }
+
+        @Override
+        public void clearContent() {
+            throw new UnsupportedOperationException("An armor's weapons are not cleared through its window");
         }
     }
 

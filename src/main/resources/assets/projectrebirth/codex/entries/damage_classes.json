@@ -1,0 +1,26 @@
+{
+  "icon": "projectrebirth:battle_rifle_ammo",
+  "x": 5,
+  "y": 3,
+  "parents": [
+    "arsenal"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.damage_classes.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.damage_classes.p2"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.damage_classes.p3"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.fact.damage_classes"
+    }
+  ]
+}

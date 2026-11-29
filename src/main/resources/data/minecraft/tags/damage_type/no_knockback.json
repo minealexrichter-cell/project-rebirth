@@ -3,6 +3,10 @@
     "projectrebirth:bullet",
     "projectrebirth:radiation_sickness",
     "projectrebirth:toxic_poisoning",
-    "projectrebirth:acid_rain"
+    "projectrebirth:acid_rain",
+    "projectrebirth:weapon_blast",
+    "projectrebirth:weapon_melee",
+    "projectrebirth:weapon_fire",
+    "projectrebirth:weapon_energy"
   ]
 }

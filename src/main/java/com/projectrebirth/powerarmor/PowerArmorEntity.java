@@ -96,6 +96,11 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
     private static final EntityDataAccessor<Boolean> FLOODLIGHT_ON = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> AIMING_WEAPON = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Long> WEAPON_RELOAD_END = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.LONG);
+    /** 1.10.0: the weapons on the two mounts (back, thigh), seen by everyone. */
+    private static final EntityDataAccessor<ItemStack> MOUNT_BACK = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> MOUNT_THIGH = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.ITEM_STACK);
+    /** 1.10.0: spin-up or charge of the weapon in hand, 0..1, for the helmet and the poses. */
+    private static final EntityDataAccessor<Float> WEAPON_PROGRESS = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.FLOAT);
     /** The shell that opens to let the pilot in and out (1.5.2): one of the SHELL_ states. */
     private static final EntityDataAccessor<Byte> SHELL = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.BYTE);
     /** The worker is breaking a block (1.5.2): its arms hammer like a jackhammer for everybody to see. */
@@ -196,6 +201,9 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
         builder.define(FLOODLIGHT_ON, false);
         builder.define(AIMING_WEAPON, false);
         builder.define(WEAPON_RELOAD_END, 0L);
+        builder.define(MOUNT_BACK, ItemStack.EMPTY);
+        builder.define(MOUNT_THIGH, ItemStack.EMPTY);
+        builder.define(WEAPON_PROGRESS, 0.0f);
         builder.define(SHELL, SHELL_CLOSED);
         builder.define(MINING, false);
         builder.define(ROLLING_OUT, false);
@@ -469,6 +477,42 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
         entityData.set(WEAPON_RELOAD_END, reloadEnd);
     }
 
+    /** 1.10.0: spin-up or charge of the pilot's weapon, 0..1. Set by the server (see Weapons). */
+    public float weaponProgress() {
+        return entityData.get(WEAPON_PROGRESS);
+    }
+
+    public void setWeaponProgress(float progress) {
+        entityData.set(WEAPON_PROGRESS, progress);
+    }
+
+    private static EntityDataAccessor<ItemStack> mountData(com.projectrebirth.weapons.WeaponMount mount) {
+        return mount == com.projectrebirth.weapons.WeaponMount.BACK ? MOUNT_BACK : MOUNT_THIGH;
+    }
+
+    /** 1.10.0: the weapon hanging on a mount, or empty. Changing it goes through {@link #setMountedWeapon} on the server. */
+    public ItemStack mountedWeapon(com.projectrebirth.weapons.WeaponMount mount) {
+        return entityData.get(mountData(mount));
+    }
+
+    public void setMountedWeapon(com.projectrebirth.weapons.WeaponMount mount, ItemStack stack) {
+        // a copy: the synced value must not be the same object as a stack somebody keeps changing
+        entityData.set(mountData(mount), stack.copy());
+    }
+
+    /** Takes every mounted weapon off the armor (it is going away). */
+    public java.util.List<ItemStack> takeMountedWeapons() {
+        java.util.List<ItemStack> taken = new java.util.ArrayList<>();
+        for (com.projectrebirth.weapons.WeaponMount mount : com.projectrebirth.weapons.WeaponMount.values()) {
+            ItemStack stack = mountedWeapon(mount);
+            if (!stack.isEmpty()) {
+                taken.add(stack.copy());
+                setMountedWeapon(mount, ItemStack.EMPTY);
+            }
+        }
+        return taken;
+    }
+
     public boolean isFloodlightOn() {
         return entityData.get(FLOODLIGHT_ON);
     }
@@ -535,6 +579,7 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
             // /kill and the void remove the armor completely; the pilot is put out first.
             releasePilot();
             Upgrades.takeAll(this).forEach(this::spawnAtLocation);
+            takeMountedWeapons().forEach(this::spawnAtLocation);
             discard();
             return true;
         }
@@ -842,6 +887,7 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
             speed *= 1.0f + RebirthConfig.ARMOR_ABILITY_SPEED_BONUS.get().floatValue();
         }
         speed *= Weapons.aimSpeedMultiplier(player);
+        speed *= Weapons.weightSpeedMultiplier(player);
         return speed;
     }
 
@@ -1100,9 +1146,16 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
         }
         Upgrades.putOnStack(stack, upgrades());
         entityData.set(UPGRADES, InstalledUpgrades.EMPTY);
+        java.util.List<ItemStack> weapons = takeMountedWeapons();
         discard();
         if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
+        }
+        // 1.10.0: the weapons of the mounts come back to the hands that packed the armor
+        for (ItemStack weapon : weapons) {
+            if (!player.getInventory().add(weapon)) {
+                player.drop(weapon, false);
+            }
         }
     }
 
@@ -1112,6 +1165,7 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
         }
         discard();
         Upgrades.takeAll(this).forEach(this::spawnAtLocation);
+        takeMountedWeapons().forEach(this::spawnAtLocation);
         spawnAtLocation(new ItemStack(Items.IRON_INGOT, RebirthConfig.ARMOR_DISMANTLE_IRON.get()));
         spawnAtLocation(new ItemStack(PowerArmorRegistry.ARMOR_PLATE.get(), RebirthConfig.ARMOR_DISMANTLE_PLATES.get()));
         level().playSound(null, blockPosition(), SoundEvents.ANVIL_DESTROY, SoundSource.PLAYERS, 0.8f, 1.0f);
@@ -1212,6 +1266,15 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
         tag.putBoolean("WideMining", isWideMining());
         Upgrades.save(tag, registryAccess(), upgrades());
         tag.putBoolean("FloodlightOn", isFloodlightOn());
+        CompoundTag mounts = new CompoundTag();
+        for (com.projectrebirth.weapons.WeaponMount mount : com.projectrebirth.weapons.WeaponMount.values()) {
+            if (!mountedWeapon(mount).isEmpty()) {
+                mounts.put(mount.id, mountedWeapon(mount).save(registryAccess()));
+            }
+        }
+        if (!mounts.isEmpty()) {
+            tag.put("WeaponMounts", mounts);
+        }
         if (owner != null) {
             tag.putUUID("Owner", owner);
         }
@@ -1233,6 +1296,11 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
         setWideMining(!tag.contains("WideMining") || tag.getBoolean("WideMining"));
         entityData.set(UPGRADES, Upgrades.load(tag, registryAccess()));
         setFloodlightOn(tag.getBoolean("FloodlightOn"));
+        // 1.10.0; armors of earlier versions have empty mounts
+        CompoundTag mounts = tag.getCompound("WeaponMounts");
+        for (com.projectrebirth.weapons.WeaponMount mount : com.projectrebirth.weapons.WeaponMount.values()) {
+            setMountedWeapon(mount, ItemStack.parseOptional(registryAccess(), mounts.getCompound(mount.id)));
+        }
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
     }
 

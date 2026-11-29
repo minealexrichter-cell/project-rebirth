@@ -66,6 +66,14 @@ public final class RebirthConfig {
     private static final Map<String, ArmorPlatingStats> ARMOR_PLATING = new HashMap<>();
     private static final Map<String, WeaponStats> WEAPONS = new HashMap<>();
     public static final ModConfigSpec.IntValue WEAPON_HEAVY_HINT_INTERVAL;
+    /** 1.10.0, block A: the arsenal. Each part can be switched off. */
+    public static final ModConfigSpec.BooleanValue WEAPON_PROTECTION_ENABLED;
+    public static final ModConfigSpec.BooleanValue WEAPON_VARIANTS_ENABLED;
+    public static final ModConfigSpec.BooleanValue WEAPON_MOUNTS_ENABLED;
+    public static final ModConfigSpec.IntValue WEAPON_MOUNT_SWAP_TICKS;
+    public static final ModConfigSpec.BooleanValue WEAPON_WEIGHT_ENABLED;
+    private static final Map<String, ModConfigSpec.DoubleValue[]> AMMO_VERSUS = new HashMap<>();
+    private static final Map<String, ModConfigSpec.DoubleValue[]> WEAPON_VERSUS = new HashMap<>();
     private static final Map<String, EnvironmentEventStats> ENVIRONMENT_EVENTS = new HashMap<>();
     public static final ModConfigSpec.BooleanValue ENVIRONMENT_ENABLED;
     public static final ModConfigSpec.DoubleValue ENVIRONMENT_ROOF_POLLUTION;
@@ -1761,6 +1769,27 @@ public final class RebirthConfig {
         defineWeapon(builder, "assault_rifle", 30, 6.0, 64.0, 3, 1, 1.5, 0.6, 6.0, 0.25, 0.4, 64.0, 1.0, 50, 0.6, 0.3, 0.05, 0.3);
         defineWeapon(builder, "battle_rifle", 10, 18.0, 128.0, 10, 1, 0.5, 0.0, 0.0, 0.25, 0.2, 128.0, 1.0, 50, 0.5, 1.8, 0.0, 0.0);
         defineWeapon(builder, "combat_shotgun", 6, 4.0, 24.0, 20, 8, 6.0, 0.0, 0.0, 0.25, 0.7, 6.0, 0.25, 16, 0.6, 3.5, 0.0, 0.0);
+
+        builder.comment("1.10.0: damage of each kind of rounds against each protection class (entity type tags projectrebirth:protection/*);",
+                "the damage of a hit is the weapon's damage x the weapon's own multiplier (weapons.<id>.versus) x this").push("protection");
+        WEAPON_PROTECTION_ENABLED = builder.comment("Off: every weapon and every kind of rounds does the same to everything")
+                .define("enabled", true);
+        defineAmmoVersus(builder, "standard", 1.0, 1.0, 1.0, 1.0);
+        defineAmmoVersus(builder, "armor_piercing", 0.8, 1.3, 1.4, 1.25);
+        defineAmmoVersus(builder, "incendiary", 1.25, 0.9, 0.5, 0.4);
+        defineAmmoVersus(builder, "emp", 0.2, 0.3, 1.5, 1.2);
+        builder.pop();
+
+        builder.comment("1.10.0: kinds of rounds, weapon mounts of the armor and the weight of heavy weapons").push("arsenal");
+        WEAPON_VARIANTS_ENABLED = builder.comment("Kinds of rounds (armor-piercing, incendiary, EMP): off, every weapon loads only its standard rounds")
+                .define("ammoVariants", true);
+        WEAPON_MOUNTS_ENABLED = builder.comment("Two weapon mounts on the armor (back and thigh) and the key that swaps weapons")
+                .define("mounts", true);
+        WEAPON_MOUNT_SWAP_TICKS = builder.comment("Ticks after a swap from a mount before the weapon fires")
+                .defineInRange("mountSwapTicks", 10, 0, 200);
+        WEAPON_WEIGHT_ENABLED = builder.comment("Heavy weapons in hand slow the armor and kick harder (numbers in the weapon data); off, no weapon weighs anything")
+                .define("weight", true);
+        builder.pop();
         builder.pop();
 
         builder.comment("What the upgrades of power armor do").push("armor_upgrades");
@@ -2088,7 +2117,7 @@ public final class RebirthConfig {
         }
     }
 
-    private static void defineWeapon(ModConfigSpec.Builder builder, String id, int magazine, double damage, double range, int shotInterval, int pellets,
+    private static void defineWeaponStats(ModConfigSpec.Builder builder, String id, int magazine, double damage, double range, int shotInterval, int pellets,
                                      double spread, double spreadPerShot, double maxExtraSpread, double spreadRecovery, double aimSpread,
                                      double falloffStart, double damageAtRange, int reloadTicks,
                                      double aimSpeed, double recoil, double recoilBuildup, double maxRecoilBuildup) {
@@ -2112,6 +2141,52 @@ public final class RebirthConfig {
                 builder.comment("Degrees of recoil added by each shot of a burst").defineInRange("recoilBuildup", recoilBuildup, 0.0, 45.0),
                 builder.comment("The most degrees a burst can add to the recoil of a shot").defineInRange("maxRecoilBuildup", maxRecoilBuildup, 0.0, 45.0)));
         builder.pop();
+    }
+
+    /** 1.10.0: what a weapon is good against; the guns of 1.2 do the same to everything, as before. */
+    private static void defineWeapon(ModConfigSpec.Builder builder, String id, int magazine, double damage, double range, int shotInterval, int pellets,
+                                     double spread, double spreadPerShot, double maxExtraSpread, double spreadRecovery, double aimSpread,
+                                     double falloffStart, double damageAtRange, int reloadTicks,
+                                     double aimSpeed, double recoil, double recoilBuildup, double maxRecoilBuildup) {
+        defineWeapon(builder, id, magazine, damage, range, shotInterval, pellets, spread, spreadPerShot, maxExtraSpread, spreadRecovery, aimSpread,
+                falloffStart, damageAtRange, reloadTicks, aimSpeed, recoil, recoilBuildup, maxRecoilBuildup, 1.0, 1.0, 1.0, 1.0);
+    }
+
+    private static void defineWeapon(ModConfigSpec.Builder builder, String id, int magazine, double damage, double range, int shotInterval, int pellets,
+                                     double spread, double spreadPerShot, double maxExtraSpread, double spreadRecovery, double aimSpread,
+                                     double falloffStart, double damageAtRange, int reloadTicks,
+                                     double aimSpeed, double recoil, double recoilBuildup, double maxRecoilBuildup,
+                                     double vsLiving, double vsArmored, double vsMachine, double vsHeavy) {
+        defineWeaponStats(builder, id, magazine, damage, range, shotInterval, pellets, spread, spreadPerShot, maxExtraSpread, spreadRecovery, aimSpread,
+                falloffStart, damageAtRange, reloadTicks, aimSpeed, recoil, recoilBuildup, maxRecoilBuildup);
+        builder.push(id).comment("1.10.0: damage of this weapon against each protection class").push("versus");
+        WEAPON_VERSUS.put(id, defineVersus(builder, vsLiving, vsArmored, vsMachine, vsHeavy));
+        builder.pop(2);
+    }
+
+    private static ModConfigSpec.DoubleValue[] defineVersus(ModConfigSpec.Builder builder, double living, double armored, double machine, double heavy) {
+        return new ModConfigSpec.DoubleValue[] {
+                builder.comment("Against the living: people, animals, mutants").defineInRange("living", living, 0.0, 100.0),
+                builder.comment("Against the armored living: brute, Butcher, power armor").defineInRange("armoredLiving", armored, 0.0, 100.0),
+                builder.comment("Against machines: robots of the ruins, the garrison, robots of the mind").defineInRange("machine", machine, 0.0, 100.0),
+                builder.comment("Against heavy machines: mechs, Strider, Siege crab, Calamity").defineInRange("heavyMachine", heavy, 0.0, 100.0)};
+    }
+
+    private static void defineAmmoVersus(ModConfigSpec.Builder builder, String kind, double living, double armored, double machine, double heavy) {
+        builder.push(kind);
+        AMMO_VERSUS.put(kind, defineVersus(builder, living, armored, machine, heavy));
+        builder.pop();
+    }
+
+    /**
+     * The config value of a damage multiplier against a protection class (by its ordinal: living, armored living, machine,
+     * heavy machine), or null for an id the config does not know.
+     *
+     * @param ammo true for a kind of rounds, false for a weapon
+     */
+    public static ModConfigSpec.DoubleValue versus(boolean ammo, String id, int protectionClass) {
+        ModConfigSpec.DoubleValue[] values = (ammo ? AMMO_VERSUS : WEAPON_VERSUS).get(id);
+        return values == null ? null : values[protectionClass];
     }
 
     /** The numbers of a weapon, or null if the config does not know it. */

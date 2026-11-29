@@ -1,10 +1,15 @@
 package com.projectrebirth.weapons;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 import org.jetbrains.annotations.Nullable;
@@ -20,12 +25,17 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -36,12 +46,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -49,6 +61,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The rules of the guns, all on the server: a client only reports keys. Only the pilot of a working power armor can shoot,
  * aim or reload, and this is checked at every action. Everyone else can just carry a weapon around.
+ * <p>
+ * 1.10.0, block A: one logic for every weapon. A weapon is data ({@link WeaponDefinition}): one of the shared ways of
+ * firing ({@link WeaponDefinition.FireMethod}) with its numbers, kinds of rounds and weight; its damage is multiplied by
+ * what the target is made of ({@link ProtectionClass}). The armor has two weapon mounts and a key that swaps weapons.
  */
 @EventBusSubscriber(modid = ProjectRebirth.MOD_ID)
 public final class Weapons {
@@ -57,13 +73,21 @@ public final class Weapons {
     private static final ResourceLocation HEAVY_WALK = ProjectRebirth.id("heavy_weapon_walk");
     /** Ticks before an empty weapon can click again, however fast the trigger is pulled. */
     private static final int EMPTY_CLICK_INTERVAL = 5;
+    /** How far the noise of a shot carries for the hearing of mutants ({@code LocalEvents}); a blow is quieter. */
+    private static final int SHOT_NOISE = 6;
+    private static final int BLOW_NOISE = 3;
+    /** Weapons that game tests fire another way, by the test player; never filled outside tests. */
+    private static final Map<UUID, WeaponDefinition> TEST_DEFINITIONS = new ConcurrentHashMap<>();
 
-    /** What one fired shot did. */
+    /** What one fired shot or blow did. */
     public record Shot(int pellets, int hits, float damage) {
     }
 
     /** The weapon a player holds with everything known about it. */
     private record Held(ItemStack stack, WeaponDefinition definition, RebirthConfig.WeaponStats stats) {
+        String id() {
+            return idOf(stack);
+        }
     }
 
     private Weapons() {
@@ -71,6 +95,21 @@ public final class Weapons {
 
     public static Optional<WeaponDefinition> definition(RegistryAccess access, Item item) {
         return access.registryOrThrow(WeaponRegistry.WEAPONS).getOptional(ResourceKey.create(WeaponRegistry.WEAPONS, BuiltInRegistries.ITEM.getKey(item)));
+    }
+
+    /** The weapon data this player's hands use: the data pack's, or a test's. */
+    public static Optional<WeaponDefinition> definition(Player player, Item item) {
+        WeaponDefinition test = TEST_DEFINITIONS.get(player.getUUID());
+        return test != null && item instanceof WeaponItem ? Optional.of(test) : definition(player.registryAccess(), item);
+    }
+
+    /** For game tests: every weapon in this player's hands works by this data until {@link #clearTestDefinition}. */
+    public static void setTestDefinition(Player player, WeaponDefinition definition) {
+        TEST_DEFINITIONS.put(player.getUUID(), definition);
+    }
+
+    public static void clearTestDefinition(Player player) {
+        TEST_DEFINITIONS.remove(player.getUUID());
     }
 
     /** The config section of a weapon, or null if the item has none. */
@@ -86,12 +125,72 @@ public final class Weapons {
                 ? stats.aimSpeedMultiplier().get().floatValue() : 1.0f;
     }
 
+    /** 1.10.0: a heavy weapon in the hands slows the armor; on a mount it weighs nothing. Both sides. */
+    public static float weightSpeedMultiplier(Player pilot) {
+        return weight(pilot).speed();
+    }
+
+    /** 1.10.0: a heavy weapon in the hands kicks harder (only the pilot's view). */
+    public static float weightRecoilMultiplier(Player pilot) {
+        return weight(pilot).recoil();
+    }
+
+    private static WeaponDefinition.Weight weight(Player pilot) {
+        if (!RebirthConfig.WEAPON_WEIGHT_ENABLED.get() || !holdsWeapon(pilot) || !(pilot.getVehicle() instanceof PowerArmorEntity)) {
+            return WeaponDefinition.Weight.NONE;
+        }
+        return definition(pilot, pilot.getMainHandItem().getItem()).map(WeaponDefinition::weight).orElse(WeaponDefinition.Weight.NONE);
+    }
+
     public static int ammoIn(ItemStack stack) {
         return stack.getOrDefault(WeaponRegistry.MAGAZINE.get(), 0);
     }
 
     public static void setAmmo(ItemStack stack, int rounds) {
         stack.set(WeaponRegistry.MAGAZINE.get(), rounds);
+    }
+
+    /** 1.10.0: the kind of the rounds in the magazine; magazines of 1.9 and before hold standard rounds. */
+    public static AmmoKind loadedKind(ItemStack stack) {
+        return stack.getOrDefault(WeaponRegistry.LOADED_AMMO.get(), AmmoKind.STANDARD);
+    }
+
+    public static void setLoadedKind(ItemStack stack, AmmoKind kind) {
+        if (kind == AmmoKind.STANDARD) {
+            stack.remove(WeaponRegistry.LOADED_AMMO.get());
+        } else {
+            stack.set(WeaponRegistry.LOADED_AMMO.get(), kind);
+        }
+    }
+
+    /** 1.10.0: the kind the next reload takes. */
+    public static AmmoKind selectedKind(ItemStack stack) {
+        return stack.getOrDefault(WeaponRegistry.SELECTED_AMMO.get(), AmmoKind.STANDARD);
+    }
+
+    public static void setSelectedKind(ItemStack stack, AmmoKind kind) {
+        if (kind == AmmoKind.STANDARD) {
+            stack.remove(WeaponRegistry.SELECTED_AMMO.get());
+        } else {
+            stack.set(WeaponRegistry.SELECTED_AMMO.get(), kind);
+        }
+    }
+
+    /**
+     * 1.10.0: the damage multiplier of a weapon and a kind of rounds against a target: the weapon's own one (config
+     * weapons.&lt;id&gt;.versus) times the kind's one (weapons.protection.&lt;kind&gt;). 1 with the system off.
+     */
+    public static float versus(String weapon, AmmoKind kind, Entity target) {
+        return versus(weapon, kind, ProtectionClass.of(target));
+    }
+
+    public static float versus(String weapon, AmmoKind kind, ProtectionClass protection) {
+        if (!RebirthConfig.WEAPON_PROTECTION_ENABLED.get()) {
+            return 1.0f;
+        }
+        var own = RebirthConfig.versus(false, weapon, protection.ordinal());
+        var rounds = RebirthConfig.versus(true, kind.getSerializedName(), protection.ordinal());
+        return (float) ((own == null ? 1.0 : own.get()) * (rounds == null ? 1.0 : rounds.get()));
     }
 
     /** Works on both sides; the client only uses it to know what the keys mean. */
@@ -111,7 +210,7 @@ public final class Weapons {
             return null;
         }
         RebirthConfig.WeaponStats stats = statsOf(stack.getItem());
-        Optional<WeaponDefinition> definition = definition(player.registryAccess(), stack.getItem());
+        Optional<WeaponDefinition> definition = definition(player, stack.getItem());
         return stats == null || definition.isEmpty() ? null : new Held(stack, definition.get(), stats);
     }
 
@@ -119,7 +218,18 @@ public final class Weapons {
         return player.getData(WeaponRegistry.STATE);
     }
 
-    /** @return the shot if this press fired one, or null */
+    /** Spin, charge and swing belong to one weapon: with another one in hand they start over. */
+    private static void follow(WeaponState state, Held held) {
+        if (state.lastItem != held.stack().getItem()) {
+            state.lastItem = held.stack().getItem();
+            state.spin = 0.0f;
+            state.chargeStart = WeaponState.NONE;
+            state.blowTime = WeaponState.NONE;
+            state.combo = 0;
+        }
+    }
+
+    /** @return the shot if this press fired one (or a blow landed at once), or null */
     @Nullable
     public static Shot pressTrigger(ServerPlayer player) {
         Held held = usable(player);
@@ -128,15 +238,55 @@ public final class Weapons {
             return null;
         }
         WeaponState state = state(player);
+        follow(state, held);
         state.triggerHeld = true;
         state.clickedEmpty = false;
-        return fire(player, held);
+        long now = player.level().getGameTime();
+        return switch (held.definition().method()) {
+            // the barrels spin up first; the tick fires once they are up
+            case SPIN_UP -> state.spin >= spinUpTicks(held) ? fire(player, held) : null;
+            case CHARGE -> {
+                if (!state.isReloading() && now >= state.nextShotTime && !state.isCharging()) {
+                    if (ammoIn(held.stack()) > 0) {
+                        state.chargeStart = now;
+                    } else {
+                        clickEmpty(player, held, state, now);
+                    }
+                }
+                yield null;
+            }
+            case MELEE -> startBlow(player, held, state, now);
+            default -> fire(player, held);
+        };
     }
 
-    public static void releaseTrigger(ServerPlayer player) {
+    /** @return the shot of a charged weapon let go, or null */
+    @Nullable
+    public static Shot releaseTrigger(ServerPlayer player) {
         WeaponState state = state(player);
         state.triggerHeld = false;
         state.clickedEmpty = false;
+        if (!state.isCharging()) {
+            return null;
+        }
+        long start = state.chargeStart;
+        state.chargeStart = WeaponState.NONE;
+        Held held = usable(player);
+        if (held == null || held.definition().method() != WeaponDefinition.FireMethod.CHARGE) {
+            return null;
+        }
+        float charge = chargeOf(held, start, player.level().getGameTime());
+        // a tap fires nothing and spends nothing
+        return charge >= held.definition().param(WeaponDefinition.Param.MIN_CHARGE) ? fireCharged(player, held, state, charge) : null;
+    }
+
+    private static float chargeOf(Held held, long start, long now) {
+        int full = Math.max(1, held.definition().ticks(WeaponDefinition.Param.CHARGE_TICKS));
+        return Math.min(1.0f, (now - start) / (float) full);
+    }
+
+    private static float spinUpTicks(Held held) {
+        return Math.max(1, held.definition().ticks(WeaponDefinition.Param.SPIN_UP_TICKS));
     }
 
     /** @return whether the player is aiming now */
@@ -159,6 +309,18 @@ public final class Weapons {
         if (player.getVehicle() instanceof PowerArmorEntity armor) {
             WeaponState state = state(player);
             armor.setWeaponPose(state.aiming, state.isReloading() ? state.reloadEndTime : 0L);
+        }
+    }
+
+    /** The spin-up or charge on the armor; sent only when it changes. */
+    private static void showProgress(ServerPlayer player, WeaponState state, float progress) {
+        // small steps of a running spin or charge are not worth a packet; its start, end and full value are
+        if (progress == state.shownProgress || progress > 0.0f && progress < 1.0f && Math.abs(progress - state.shownProgress) < 0.02f) {
+            return;
+        }
+        state.shownProgress = progress;
+        if (player.getVehicle() instanceof PowerArmorEntity armor) {
+            armor.setWeaponProgress(progress);
         }
     }
 
@@ -216,6 +378,12 @@ public final class Weapons {
         }
     }
 
+    /** The kind the next reload takes: the chosen one, or standard with the kinds switched off or unknown to this weapon. */
+    private static AmmoKind reloadKind(Held held) {
+        AmmoKind kind = selectedKind(held.stack());
+        return RebirthConfig.WEAPON_VARIANTS_ENABLED.get() && held.definition().ammoItem(kind) != null ? kind : AmmoKind.STANDARD;
+    }
+
     /** @return whether a reload has started */
     public static boolean startReload(ServerPlayer player) {
         Held held = usable(player);
@@ -224,20 +392,116 @@ public final class Weapons {
             hintTooHeavy(player);
             return false;
         }
-        if (state.isReloading() || ammoIn(held.stack()) >= held.stats().magazine().get()) {
+        if (!held.definition().usesAmmo()) {
             return false;
         }
-        if (player.getInventory().countItem(held.definition().ammo().value()) <= 0) {
+        AmmoKind kind = reloadKind(held);
+        // a full magazine of another kind is changed for the chosen one
+        boolean sameKind = ammoIn(held.stack()) == 0 || loadedKind(held.stack()) == kind;
+        if (state.isReloading() || sameKind && ammoIn(held.stack()) >= held.stats().magazine().get()) {
+            return false;
+        }
+        Item ammo = held.definition().ammoItem(kind);
+        if (ammo == null || player.getInventory().countItem(ammo) <= 0) {
             player.displayClientMessage(Component.translatable("message.projectrebirth.weapon.no_ammo"), true);
             return false;
         }
+        state.chargeStart = WeaponState.NONE;
+        state.reloadKind = kind;
         state.reloadSlot = player.getInventory().selected;
         state.reloadEndTime = player.level().getGameTime() + held.stats().reloadTicks().get();
         showPose(player);
-        play(player, idOf(held.stack()), WeaponRegistry.WeaponSounds::reload);
+        play(player, held.id(), WeaponRegistry.WeaponSounds::reload);
         return true;
     }
 
+    /**
+     * 1.10.0: the next kind of rounds of the weapon in hand for its next reload (key Alt+R). Only kinds the weapon loads.
+     *
+     * @return the kind chosen now, or null if nothing changed
+     */
+    @Nullable
+    public static AmmoKind cycleAmmo(ServerPlayer player) {
+        Held held = usable(player);
+        if (held == null || !RebirthConfig.WEAPON_VARIANTS_ENABLED.get() || held.definition().variants().isEmpty()) {
+            return null;
+        }
+        List<AmmoKind> kinds = new ArrayList<>();
+        for (AmmoKind kind : AmmoKind.values()) {
+            if (held.definition().ammoItem(kind) != null) {
+                kinds.add(kind);
+            }
+        }
+        int at = kinds.indexOf(selectedKind(held.stack()));
+        AmmoKind next = kinds.get((at + 1) % kinds.size());
+        setSelectedKind(held.stack(), next);
+        player.displayClientMessage(Component.translatable("message.projectrebirth.weapon.ammo_selected", Component.translatable(next.translationKey()),
+                held.definition().ammoItem(next).getDescription()), true);
+        player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 0.6f, 1.3f);
+        return next;
+    }
+
+    /**
+     * 1.10.0: the swap key (X). The weapon in hand goes onto the mount the next weapon comes from; with nothing on the
+     * mounts it is put on a free one, and an empty hand just takes the next one. Something that is not a weapon stays in hand.
+     *
+     * @return whether anything moved
+     */
+    public static boolean swapMount(ServerPlayer player) {
+        if (!RebirthConfig.WEAPON_MOUNTS_ENABLED.get() || !isPilotOfWorkingArmor(player) || !(player.getVehicle() instanceof PowerArmorEntity armor)) {
+            return false;
+        }
+        Inventory inventory = player.getInventory();
+        ItemStack hand = inventory.getItem(inventory.selected);
+        if (!hand.isEmpty() && !(hand.getItem() instanceof WeaponItem)) {
+            player.displayClientMessage(Component.translatable("message.projectrebirth.weapon.hands_busy"), true);
+            return false;
+        }
+        WeaponState state = state(player);
+        WeaponMount[] mounts = WeaponMount.values();
+        WeaponMount chosen = null;
+        for (int i = 1; i <= mounts.length && chosen == null; i++) {
+            WeaponMount mount = mounts[Math.floorMod(state.lastMount + i, mounts.length)];
+            if (!armor.mountedWeapon(mount).isEmpty()) {
+                chosen = mount;
+            }
+        }
+        if (chosen == null && !hand.isEmpty()) {
+            for (WeaponMount mount : mounts) {
+                if (armor.mountedWeapon(mount).isEmpty()) {
+                    chosen = mount;
+                    break;
+                }
+            }
+        }
+        if (chosen == null) {
+            return false;
+        }
+        ItemStack taken = armor.mountedWeapon(chosen).copy();
+        armor.setMountedWeapon(chosen, hand);
+        inventory.setItem(inventory.selected, taken);
+        inventory.setChanged();
+        state.lastMount = chosen.ordinal();
+        state.reset();
+        state.lastItem = null;
+        long now = player.level().getGameTime();
+        state.nextShotTime = Math.max(state.nextShotTime, now + RebirthConfig.WEAPON_MOUNT_SWAP_TICKS.get());
+        showPose(player);
+        showProgress(player, state, 0.0f);
+        player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 1.0f, 0.8f);
+        return true;
+    }
+
+    private static void clickEmpty(ServerPlayer player, Held held, WeaponState state, long now) {
+        if (!state.clickedEmpty) {
+            state.clickedEmpty = true;
+            state.nextShotTime = now + EMPTY_CLICK_INTERVAL;
+            play(player, held.id(), WeaponRegistry.WeaponSounds::empty);
+            showEffects(player, WeaponShotPayload.Effect.EMPTY, List.of(), SHOT_NOISE);
+        }
+    }
+
+    /** One shot of a gun: takes a round when the rate of fire allows, then fires it the weapon's way. */
     @Nullable
     private static Shot fire(ServerPlayer player, Held held) {
         WeaponState state = state(player);
@@ -247,63 +511,327 @@ public final class Weapons {
             return null;
         }
         if (rounds <= 0) {
-            if (!state.clickedEmpty) {
-                state.clickedEmpty = true;
-                state.nextShotTime = now + EMPTY_CLICK_INTERVAL;
-                play(player, idOf(held.stack()), WeaponRegistry.WeaponSounds::empty);
-                showEffects(player, List.of());
-            }
+            clickEmpty(player, held, state, now);
             return null;
         }
         setAmmo(held.stack(), rounds - 1);
         state.nextShotTime = now + held.stats().shotIntervalTicks().get();
-        play(player, idOf(held.stack()), WeaponRegistry.WeaponSounds::shot);
-        Shot shot = shoot(player, held.stats(), state);
+        play(player, held.id(), WeaponRegistry.WeaponSounds::shot);
+        AmmoKind kind = loadedKind(held.stack());
+        Shot shot = switch (held.definition().method()) {
+            case STREAM -> stream(player, held, kind);
+            case CHAIN -> chain(player, held, state, kind);
+            case PROJECTILE -> launch(player, held, state, kind);
+            default -> shoot(player, held, state, kind);
+        };
         state.extraSpread = Math.min(state.extraSpread + held.stats().spreadPerShot().get().floatValue(), held.stats().maxExtraSpread().get().floatValue());
         return shot;
     }
 
-    /** All pellets of a shot that hit the same target land as one hit; otherwise its moment of invulnerability would swallow the rest. */
-    private static Shot shoot(ServerPlayer player, RebirthConfig.WeaponStats stats, WeaponState state) {
+    private static double spreadOf(ServerPlayer player, RebirthConfig.WeaponStats stats, WeaponState state) {
         double spread = (stats.spreadDegrees().get() + state.extraSpread) * (state.aiming ? stats.aimSpreadMultiplier().get() : 1.0);
         if (com.projectrebirth.environment.Emi.disturbed(player)) {
             // interference shakes the aim of a pilot (block E of 1.5.0): at most twice the spread
             spread *= 1.0 + Math.min(1.0, com.projectrebirth.environment.Emi.level(player) * RebirthConfig.EMI_SPREAD.get());
         }
+        return spread;
+    }
+
+    /** Hurts a target as a bullet does: the rate of fire is the limit, not the moment of invulnerability after a hit. */
+    private static boolean strike(Entity target, DamageSource source, float amount) {
+        if (amount <= 0.0f) {
+            return false;
+        }
+        target.invulnerableTime = 0;
+        boolean hurt = target.hurt(source, amount);
+        target.invulnerableTime = 0;
+        return hurt;
+    }
+
+    /** All pellets of a shot that hit the same target land as one hit; otherwise its moment of invulnerability would swallow the rest. */
+    private static Shot shoot(ServerPlayer player, Held held, WeaponState state, AmmoKind kind) {
+        RebirthConfig.WeaponStats stats = held.stats();
+        double spread = spreadOf(player, stats, state);
         int pellets = stats.pellets().get();
         Map<Entity, Float> damageByTarget = new LinkedHashMap<>();
         List<WeaponShotPayload.Pellet> effects = new ArrayList<>(pellets);
         Vec3 start = player.getEyePosition();
+        float onBlocks = versus(held.id(), kind, ProtectionClass.MACHINE);
         for (int i = 0; i < pellets; i++) {
             Vec3 direction = scatter(player.getLookAngle(), spread, player.getRandom());
-            WeaponShotPayload.Pellet pellet = trace(player, start, direction, stats.range().get(), damageByTarget, stats);
-            effects.add(pellet);
+            effects.add(trace(player, start, direction, stats.range().get(), damageByTarget, stats, onBlocks));
         }
         DamageSource source = player.damageSources().source(WeaponRegistry.BULLET, player);
         float total = 0.0f;
         for (Map.Entry<Entity, Float> entry : damageByTarget.entrySet()) {
-            Entity target = entry.getKey();
-            // The rate of fire is the limit for bullets, not the time a target stays invulnerable after a hit; and a bullet leaves none behind.
-            target.invulnerableTime = 0;
-            target.hurt(source, entry.getValue());
-            target.invulnerableTime = 0;
-            total += entry.getValue();
+            float dealt = entry.getValue() * versus(held.id(), kind, entry.getKey());
+            strike(entry.getKey(), source, dealt);
+            total += dealt;
         }
-        showEffects(player, effects);
+        showEffects(player, WeaponShotPayload.Effect.SHOT, effects, SHOT_NOISE);
         return new Shot(pellets, damageByTarget.size(), total);
     }
 
-    private static void showEffects(ServerPlayer player, List<WeaponShotPayload.Pellet> pellets) {
-        com.projectrebirth.environment.LocalEvents.sound(player.serverLevel(), player.blockPosition(), 6);
+    /** CHARGE: one ray through up to {@code pierce} targets, as strong as the charge; then the next reload or shot. */
+    private static Shot fireCharged(ServerPlayer player, Held held, WeaponState state, float charge) {
+        long now = player.level().getGameTime();
+        int rounds = ammoIn(held.stack());
+        if (state.isReloading() || rounds <= 0) {
+            return null;
+        }
+        setAmmo(held.stack(), rounds - 1);
+        state.nextShotTime = now + held.stats().shotIntervalTicks().get();
+        play(player, held.id(), WeaponRegistry.WeaponSounds::shot);
+        AmmoKind kind = loadedKind(held.stack());
+        RebirthConfig.WeaponStats stats = held.stats();
+        Level level = player.level();
+        Vec3 start = player.getEyePosition();
+        Vec3 direction = scatter(player.getLookAngle(), spreadOf(player, stats, state), player.getRandom());
+        Vec3 end = start.add(direction.scale(stats.range().get()));
+        BlockHitResult block = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (block.getType() != HitResult.Type.MISS) {
+            end = block.getLocation();
+        }
+        Vec3 rayEnd = end;
+        record Hit(Entity target, Vec3 at, double distance) {
+        }
+        List<Hit> along = new ArrayList<>();
+        for (Entity target : level.getEntities(player, new AABB(start, rayEnd).inflate(1.0), target -> canBeHit(player, target))) {
+            target.getBoundingBox().inflate(HIT_MARGIN).clip(start, rayEnd).ifPresent(at -> along.add(new Hit(target, at, start.distanceTo(at))));
+        }
+        along.sort(Comparator.comparingDouble(Hit::distance));
+        int pierce = Math.max(1, held.definition().ticks(WeaponDefinition.Param.PIERCE));
+        List<WeaponShotPayload.Pellet> effects = new ArrayList<>();
+        DamageSource source = player.damageSources().source(WeaponRegistry.BULLET, player);
+        float total = 0.0f;
+        int hits = 0;
+        for (Hit hit : along.subList(0, Math.min(pierce, along.size()))) {
+            float dealt = damageAt(stats, hit.distance()) * charge * versus(held.id(), kind, hit.target());
+            strike(hit.target(), source, dealt);
+            total += dealt;
+            hits++;
+            effects.add(pellet(hit.at(), WeaponShotPayload.Ending.ENTITY));
+        }
+        // a ray that has not used up its piercing goes on to the wall or its range; otherwise it ends in its last target
+        if (hits < pierce) {
+            effects.add(pellet(rayEnd, block.getType() != HitResult.Type.MISS ? WeaponShotPayload.Ending.BLOCK : WeaponShotPayload.Ending.NOTHING));
+            if (block.getType() != HitResult.Type.MISS) {
+                com.projectrebirth.machinemind.MindDamage.hit(level, block.getBlockPos(),
+                        damageAt(stats, start.distanceTo(rayEnd)) * charge * versus(held.id(), kind, ProtectionClass.MACHINE));
+            }
+        }
+        state.extraSpread = Math.min(state.extraSpread + stats.spreadPerShot().get().floatValue(), stats.maxExtraSpread().get().floatValue());
+        showEffects(player, WeaponShotPayload.Effect.SHOT, effects, SHOT_NOISE);
+        return new Shot(1, hits, total);
+    }
+
+    /** STREAM: everything in the cone in front, not behind a wall, burns. */
+    private static Shot stream(ServerPlayer player, Held held, AmmoKind kind) {
+        RebirthConfig.WeaponStats stats = held.stats();
+        Level level = player.level();
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        double range = stats.range().get();
+        double cone = held.definition().param(WeaponDefinition.Param.CONE_DEGREES);
+        float burn = held.definition().param(WeaponDefinition.Param.BURN_SECONDS);
+        DamageSource source = player.damageSources().source(WeaponRegistry.FIRE, player);
+        List<WeaponShotPayload.Pellet> effects = new ArrayList<>();
+        Vec3 far = eye.add(look.scale(range));
+        BlockHitResult block = level.clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        effects.add(pellet(block.getType() == HitResult.Type.MISS ? far : block.getLocation(),
+                block.getType() == HitResult.Type.MISS ? WeaponShotPayload.Ending.NOTHING : WeaponShotPayload.Ending.BLOCK));
+        float total = 0.0f;
+        int hits = 0;
+        for (Entity target : level.getEntities(player, player.getBoundingBox().inflate(range), target -> canBeHit(player, target))) {
+            Vec3 middle = target.getBoundingBox().getCenter();
+            Vec3 toTarget = middle.subtract(eye);
+            double distance = toTarget.length();
+            double halfWidth = target.getBbWidth() / 2.0;
+            if (distance - halfWidth > range || distance < 1.0E-3) {
+                continue;
+            }
+            double angle = Math.toDegrees(Math.acos(Mth.clamp(look.dot(toTarget.scale(1.0 / distance)), -1.0, 1.0)));
+            double allowance = Math.toDegrees(Math.atan2(halfWidth, distance));
+            if (angle > cone + allowance || !inSight(level, player, eye, middle, distance - halfWidth)) {
+                continue;
+            }
+            float dealt = damageAt(stats, distance) * versus(held.id(), kind, target);
+            if (strike(target, source, dealt)) {
+                target.igniteForSeconds(burn);
+            }
+            total += dealt;
+            hits++;
+            effects.add(pellet(middle, WeaponShotPayload.Ending.ENTITY));
+        }
+        showEffects(player, WeaponShotPayload.Effect.STREAM, effects, SHOT_NOISE);
+        return new Shot(1, hits, total);
+    }
+
+    /** CHAIN: the arc reaches the first target on the ray, then jumps to the nearest one not yet hit, weaker each time. */
+    private static Shot chain(ServerPlayer player, Held held, WeaponState state, AmmoKind kind) {
+        RebirthConfig.WeaponStats stats = held.stats();
+        Level level = player.level();
+        Vec3 start = player.getEyePosition();
+        Vec3 direction = scatter(player.getLookAngle(), spreadOf(player, stats, state), player.getRandom());
+        Map<Entity, Float> first = new LinkedHashMap<>();
+        WeaponShotPayload.Pellet ray = trace(player, start, direction, stats.range().get(), first, stats, versus(held.id(), kind, ProtectionClass.MACHINE));
+        List<WeaponShotPayload.Pellet> effects = new ArrayList<>();
+        effects.add(ray);
+        if (first.isEmpty()) {
+            showEffects(player, WeaponShotPayload.Effect.ARC, effects, SHOT_NOISE);
+            return new Shot(1, 0, 0.0f);
+        }
+        DamageSource source = player.damageSources().source(WeaponRegistry.ENERGY, player);
+        int targets = Math.max(1, held.definition().ticks(WeaponDefinition.Param.CHAIN_TARGETS));
+        double radius = held.definition().param(WeaponDefinition.Param.CHAIN_RADIUS);
+        float falloff = held.definition().param(WeaponDefinition.Param.CHAIN_FALLOFF);
+        Entity current = first.keySet().iterator().next();
+        float damage = first.get(current);
+        Set<Entity> hit = new HashSet<>();
+        float total = 0.0f;
+        while (current != null) {
+            hit.add(current);
+            float dealt = damage * versus(held.id(), kind, current);
+            strike(current, source, dealt);
+            total += dealt;
+            if (hit.size() > 1) {
+                effects.add(pellet(current.getBoundingBox().getCenter(), WeaponShotPayload.Ending.ENTITY));
+            }
+            if (hit.size() >= targets) {
+                break;
+            }
+            Vec3 from = current.getBoundingBox().getCenter();
+            Entity next = null;
+            double best = Double.MAX_VALUE;
+            for (Entity candidate : level.getEntities(player, current.getBoundingBox().inflate(radius), c -> !hit.contains(c) && canBeHit(player, c))) {
+                Vec3 to = candidate.getBoundingBox().getCenter();
+                double distance = from.distanceTo(to);
+                if (distance <= radius && distance < best && inSight(level, player, from, to, distance - candidate.getBbWidth() / 2.0)) {
+                    best = distance;
+                    next = candidate;
+                }
+            }
+            current = next;
+            damage *= falloff;
+        }
+        showEffects(player, WeaponShotPayload.Effect.ARC, effects, SHOT_NOISE);
+        return new Shot(1, hit.size(), total);
+    }
+
+    /** PROJECTILE: a grenade, rocket or ball leaves the muzzle; it does its damage where it lands (WeaponProjectile). */
+    private static Shot launch(ServerPlayer player, Held held, WeaponState state, AmmoKind kind) {
+        WeaponDefinition definition = held.definition();
+        Item looks = definition.ammoItem(kind);
+        if (looks == null) {
+            looks = definition.ammoItem();
+        }
+        Vec3 look = player.getLookAngle();
+        Vec3 direction = scatter(look, spreadOf(player, held.stats(), state), player.getRandom());
+        WeaponProjectile projectile = WeaponProjectile.fired(player, player.getEyePosition().add(look.scale(0.6)), held.id(), kind, looks,
+                held.stats().damage().get().floatValue(), definition.param(WeaponDefinition.Param.BLAST_RADIUS),
+                definition.param(WeaponDefinition.Param.PROJECTILE_GRAVITY), definition.ticks(WeaponDefinition.Param.PROJECTILE_LIFE));
+        projectile.shoot(direction.x, direction.y, direction.z, definition.param(WeaponDefinition.Param.PROJECTILE_SPEED), 0.0f);
+        player.level().addFreshEntity(projectile);
+        showEffects(player, WeaponShotPayload.Effect.LAUNCH, List.of(pellet(projectile.position(), WeaponShotPayload.Ending.NOTHING)), SHOT_NOISE);
+        return new Shot(1, 0, 0.0f);
+    }
+
+    /** MELEE: the swing starts; the blow lands after its ticks (in {@link #tick}), or at once without a swing. */
+    @Nullable
+    private static Shot startBlow(ServerPlayer player, Held held, WeaponState state, long now) {
+        if (state.blowTime != WeaponState.NONE || now < state.nextShotTime) {
+            return null;
+        }
+        WeaponDefinition definition = held.definition();
+        boolean series = state.lastBlowTime != WeaponState.NONE && now - state.lastBlowTime <= definition.ticks(WeaponDefinition.Param.COMBO_WINDOW);
+        state.combo = series ? Math.min(state.combo + 1, definition.ticks(WeaponDefinition.Param.COMBO_MAX)) : 0;
+        state.nextShotTime = now + held.stats().shotIntervalTicks().get();
+        if (player.getVehicle() instanceof PowerArmorEntity armor) {
+            armor.playAttackAnimation();
+        }
+        play(player, held.id(), WeaponRegistry.WeaponSounds::shot);
+        int swing = definition.ticks(WeaponDefinition.Param.SWING_TICKS);
+        if (swing <= 0) {
+            return landBlow(player, held, state, now);
+        }
+        state.blowTime = now + swing;
+        return null;
+    }
+
+    /** Everything within reach in the arc in front: damage growing with the series, knockback, a stun. */
+    private static Shot landBlow(ServerPlayer player, Held held, WeaponState state, long now) {
+        state.blowTime = WeaponState.NONE;
+        state.lastBlowTime = now;
+        WeaponDefinition definition = held.definition();
+        Level level = player.level();
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        double reach = definition.param(WeaponDefinition.Param.REACH);
+        double halfArc = definition.param(WeaponDefinition.Param.ARC_DEGREES) / 2.0;
+        float knockback = definition.param(WeaponDefinition.Param.KNOCKBACK);
+        int stun = definition.ticks(WeaponDefinition.Param.STUN_TICKS);
+        float damage = held.stats().damage().get().floatValue() * (1.0f + state.combo * definition.param(WeaponDefinition.Param.COMBO_BONUS));
+        AmmoKind kind = AmmoKind.STANDARD;
+        DamageSource source = player.damageSources().source(WeaponRegistry.MELEE, player);
+        List<WeaponShotPayload.Pellet> effects = new ArrayList<>();
+        float total = 0.0f;
+        int hits = 0;
+        for (Entity target : level.getEntities(player, player.getBoundingBox().inflate(reach + 1.0), target -> canBeHit(player, target))) {
+            AABB box = target.getBoundingBox();
+            Vec3 nearest = new Vec3(Mth.clamp(eye.x, box.minX, box.maxX), Mth.clamp(eye.y, box.minY, box.maxY), Mth.clamp(eye.z, box.minZ, box.maxZ));
+            double distance = eye.distanceTo(nearest);
+            if (distance > reach) {
+                continue;
+            }
+            Vec3 toTarget = box.getCenter().subtract(eye);
+            double flat = Math.sqrt(toTarget.x * toTarget.x + toTarget.z * toTarget.z);
+            Vec3 flatLook = new Vec3(look.x, 0.0, look.z);
+            // the arc is measured around the pilot, not up and down: a blow from above reaches what stands low in front
+            double angle = flat < 1.0E-3 || flatLook.lengthSqr() < 1.0E-6 ? 0.0
+                    : Math.toDegrees(Math.acos(Mth.clamp(flatLook.normalize().dot(new Vec3(toTarget.x / flat, 0.0, toTarget.z / flat)), -1.0, 1.0)));
+            if (angle > halfArc + Math.toDegrees(Math.atan2(target.getBbWidth() / 2.0, Math.max(flat, 0.5)))
+                    || !inSight(level, player, eye, box.getCenter(), distance)) {
+                continue;
+            }
+            float dealt = damage * versus(held.id(), kind, target);
+            if (strike(target, source, dealt)) {
+                if (knockback > 0.0f && target instanceof LivingEntity living) {
+                    living.knockback(knockback, eye.x - box.getCenter().x, eye.z - box.getCenter().z);
+                }
+                if (stun > 0 && target instanceof LivingEntity living) {
+                    living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, stun, 6, false, false), player);
+                }
+            }
+            total += dealt;
+            hits++;
+            effects.add(pellet(nearest, WeaponShotPayload.Ending.ENTITY));
+        }
+        showEffects(player, WeaponShotPayload.Effect.SWING, effects, BLOW_NOISE);
+        return new Shot(1, hits, total);
+    }
+
+    /** Nothing solid between two points, up to the given distance from the first. */
+    private static boolean inSight(Level level, Entity viewer, Vec3 from, Vec3 to, double clearFor) {
+        BlockHitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, viewer));
+        return wall.getType() == HitResult.Type.MISS || wall.getLocation().distanceTo(from) >= clearFor;
+    }
+
+    private static WeaponShotPayload.Pellet pellet(Vec3 at, WeaponShotPayload.Ending ending) {
+        return new WeaponShotPayload.Pellet((float) at.x, (float) at.y, (float) at.z, ending);
+    }
+
+    private static void showEffects(ServerPlayer player, WeaponShotPayload.Effect effect, List<WeaponShotPayload.Pellet> pellets, int noise) {
+        com.projectrebirth.environment.LocalEvents.sound(player.serverLevel(), player.blockPosition(), noise);
         // Test players have no real client behind them.
         if (player.connection.hasChannel(WeaponShotPayload.TYPE)) {
-            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new WeaponShotPayload(player.getId(), pellets));
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new WeaponShotPayload(player.getId(), effect,
+                    pellets.size() > 64 ? pellets.subList(0, 64) : pellets));
         }
     }
 
     /** Follows one bullet to the first target or block on its way and notes the damage it does. */
     private static WeaponShotPayload.Pellet trace(ServerPlayer player, Vec3 start, Vec3 direction, double range, Map<Entity, Float> damageByTarget,
-                                                  RebirthConfig.WeaponStats stats) {
+                                                  RebirthConfig.WeaponStats stats, float blockMultiplier) {
         Level level = player.level();
         Vec3 end = start.add(direction.scale(range));
         WeaponShotPayload.Ending ending = WeaponShotPayload.Ending.NOTHING;
@@ -319,8 +847,8 @@ public final class Weapons {
             ending = WeaponShotPayload.Ending.ENTITY;
             damageByTarget.merge(hit.getEntity(), damageAt(stats, start.distanceTo(end)), Float::sum);
         } else if (block.getType() != HitResult.Type.MISS) {
-            // 1.9.0, block F: a module of the machine mind is hurt by bullets
-            com.projectrebirth.machinemind.MindDamage.hit(level, block.getBlockPos(), damageAt(stats, start.distanceTo(end)));
+            // 1.9.0, block F: a module of the machine mind is hurt by bullets; it is a machine (1.10.0)
+            com.projectrebirth.machinemind.MindDamage.hit(level, block.getBlockPos(), damageAt(stats, start.distanceTo(end)) * blockMultiplier);
         }
         return new WeaponShotPayload.Pellet((float) end.x, (float) end.y, (float) end.z, ending);
     }
@@ -330,7 +858,7 @@ public final class Weapons {
      * spark at the bottom of the target and measured the falloff to its feet.
      */
     public static Vec3 entryPoint(Entity target, Vec3 start, Vec3 end) {
-        net.minecraft.world.phys.AABB box = target.getBoundingBox().inflate(HIT_MARGIN);
+        AABB box = target.getBoundingBox().inflate(HIT_MARGIN);
         return box.contains(start) ? start : box.clip(start, end).orElse(box.getCenter());
     }
 
@@ -371,19 +899,60 @@ public final class Weapons {
         }
         Held held = usable(player);
         if (held == null) {
-            state.triggerHeld = false;
-            state.aiming = false;
-            state.stopReload();
-            state.extraSpread = 0.0f;
+            state.reset();
             showPose(player);
+            showProgress(player, state, 0.0f);
             return;
         }
+        follow(state, held);
         if (state.isReloading()) {
             tickReload(player, held, state);
         }
-        if (state.triggerHeld && held.definition().fireMode() == WeaponDefinition.FireMode.AUTOMATIC) {
-            fire(player, held);
-        } else if (state.extraSpread > 0.0f) {
+        long now = player.level().getGameTime();
+        float progress = 0.0f;
+        switch (held.definition().method()) {
+            case SPIN_UP -> {
+                float up = spinUpTicks(held);
+                if (state.triggerHeld && !state.isReloading()) {
+                    state.spin = Math.min(up, state.spin + 1.0f);
+                    if (state.spin >= up) {
+                        fire(player, held);
+                    }
+                } else {
+                    state.spin = Math.max(0.0f, state.spin - up / Math.max(1, held.definition().ticks(WeaponDefinition.Param.SPIN_DOWN_TICKS)));
+                    recoverSpread(held, state);
+                }
+                progress = state.spin / up;
+            }
+            case CHARGE -> {
+                if (state.isCharging()) {
+                    progress = chargeOf(held, state.chargeStart, now);
+                }
+                recoverSpread(held, state);
+            }
+            case MELEE -> {
+                if (state.blowTime != WeaponState.NONE && now >= state.blowTime) {
+                    landBlow(player, held, state, now);
+                }
+            }
+            case STREAM -> {
+                if (state.triggerHeld) {
+                    fire(player, held);
+                }
+            }
+            default -> {
+                if (state.triggerHeld && held.definition().fireMode() == WeaponDefinition.FireMode.AUTOMATIC) {
+                    fire(player, held);
+                } else {
+                    recoverSpread(held, state);
+                }
+            }
+        }
+        showProgress(player, state, progress);
+    }
+
+    private static void recoverSpread(Held held, WeaponState state) {
+        if (state.extraSpread > 0.0f) {
             state.extraSpread = Math.max(0.0f, state.extraSpread - held.stats().spreadRecoveryPerTick().get().floatValue());
         }
     }
@@ -399,7 +968,13 @@ public final class Weapons {
         if (now < state.reloadEndTime) {
             return;
         }
-        Item ammo = held.definition().ammo().value();
+        Item ammo = held.definition().ammoItem(state.reloadKind);
+        if (ammo == null) {
+            state.stopReload();
+            showPose(player);
+            return;
+        }
+        unloadOtherKind(player, held, state.reloadKind);
         int magazine = held.stats().magazine().get();
         int rounds = ammoIn(held.stack());
         if (held.definition().reload() == WeaponDefinition.ReloadMode.MAGAZINE) {
@@ -412,11 +987,29 @@ public final class Weapons {
         setAmmo(held.stack(), rounds);
         if (rounds < magazine && player.getInventory().countItem(ammo) > 0) {
             state.reloadEndTime = now + held.stats().reloadTicks().get();
-            play(player, idOf(held.stack()), WeaponRegistry.WeaponSounds::reload);
+            play(player, held.id(), WeaponRegistry.WeaponSounds::reload);
         } else {
             state.stopReload();
         }
         showPose(player);
+    }
+
+    /** Rounds of another kind than the one being loaded go back to the inventory; nothing is lost or made. */
+    private static void unloadOtherKind(ServerPlayer player, Held held, AmmoKind loading) {
+        ItemStack stack = held.stack();
+        AmmoKind loaded = loadedKind(stack);
+        int rounds = ammoIn(stack);
+        if (loaded != loading && rounds > 0) {
+            Item item = held.definition().ammoItem(loaded);
+            if (item != null) {
+                ItemStack back = new ItemStack(item, rounds);
+                if (!player.getInventory().add(back)) {
+                    player.drop(back, false);
+                }
+            }
+            setAmmo(stack, 0);
+        }
+        setLoadedKind(stack, loading);
     }
 
     /** @return how many were really taken */
@@ -443,6 +1036,11 @@ public final class Weapons {
             updateHeavyWalk(player, RebirthConfig.WEAPON_HEAVY_WALK_MULTIPLIER.get());
             tick(player);
         }
+    }
+
+    @SubscribeEvent
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        TEST_DEFINITIONS.remove(event.getEntity().getUUID());
     }
 
     /** A weapon takes both hands. */

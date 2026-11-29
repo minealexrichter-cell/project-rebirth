@@ -1,0 +1,27 @@
+{
+  "values": [
+    "projectrebirth:patrol_robot",
+    "projectrebirth:guard_turret",
+    "projectrebirth:small_robot",
+    "projectrebirth:machine_gun_turret",
+    "projectrebirth:rocket_turret",
+    "projectrebirth:test_machine",
+    "projectrebirth:mind_drone",
+    "projectrebirth:mind_rattler",
+    "projectrebirth:mind_archer",
+    "projectrebirth:mind_crossbow",
+    "projectrebirth:mind_rifleman",
+    "projectrebirth:mind_automatic",
+    "projectrebirth:mind_gatling",
+    "projectrebirth:mind_reaper",
+    "projectrebirth:wanderer_robot",
+    "projectrebirth:wanderer_android",
+    "projectrebirth:android_basic_robot_body",
+    "projectrebirth:android_improved_robot_body",
+    "projectrebirth:android_advanced_synthetic_body",
+    "projectrebirth:android_hightech_synthetic_body",
+    "projectrebirth:android_premium_synthetic_body",
+    "projectrebirth:basic_robot_body",
+    "projectrebirth:improved_robot_body"
+  ]
+}

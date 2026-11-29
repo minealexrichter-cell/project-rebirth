@@ -1358,6 +1358,9 @@ public final class AndroidWork {
             finishJob(false);
             return;
         }
+        if (now.kind() == Kind.BREAK && mining() && overDrop(level, now.pos())) {
+            return;
+        }
         if (!reach(now.pos(), now.tall())) {
             if (++approach > GIVE_UP_TICKS || route.blocked()) {
                 if (!recoverOrStop(level)) {
@@ -1455,6 +1458,56 @@ public final class AndroidWork {
                 finishJob(true);
             }
         }
+    }
+
+    /**
+     * 1.9 (owner: a miner fell into a cave): it stands on the block it is to break and under that a drop deeper than it takes
+     * (safeDropBlocks) opens: it steps off to a place beside it within reach first. True while it does; with no such place, or
+     * after GIVE_UP_TICKS, it breaks it from where it stands (a pillar gets it out again, see AndroidRoute#pillar).
+     */
+    private boolean overDrop(ServerLevel level, BlockPos pos) {
+        if (!android.onGround() || !android.getOnPos().equals(pos) || approach > GIVE_UP_TICKS) {
+            return false;
+        }
+        int drop = 0;
+        BlockPos.MutableBlockPos below = pos.below().mutable();
+        int safe = MachineNavigation.safeDrop();
+        while (drop <= safe && !level.isOutsideBuildHeight(below) && level.getBlockState(below).getCollisionShape(level, below).isEmpty()) {
+            drop++;
+            below.move(0, -1, 0);
+        }
+        if (drop <= safe) {
+            return false;
+        }
+        Vec3 center = Vec3.atCenterOf(pos);
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (BlockPos feet : BlockPos.betweenClosed(pos.offset(-3, 0, -3), pos.offset(3, 2, 3))) {
+            if (feet.getX() == pos.getX() && feet.getZ() == pos.getZ() || !AndroidRoute.hasFloor(level, feet.below())
+                    || !AndroidRoute.passable(level, feet) || !AndroidRoute.passable(level, feet.above())
+                    || !withinReach(Vec3.atBottomCenterOf(feet), center, false)) {
+                continue;
+            }
+            double distance = android.position().distanceToSqr(Vec3.atBottomCenterOf(feet));
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = feet.immutable();
+            }
+        }
+        if (best == null) {
+            return false;
+        }
+        approach++;
+        if (android.getNavigation().isDone()) {
+            // to that very cell (a search with the vanilla reach of a block ends where it stands, next to it)
+            net.minecraft.world.level.pathfinder.Path path = android.getNavigation().createPath(best, 0);
+            if (path != null && path.canReach()) {
+                android.getNavigation().moveTo(path, 1.0);
+            } else {
+                android.getMoveControl().setWantedPosition(best.getX() + 0.5, best.getY(), best.getZ() + 0.5, 1.0);
+            }
+        }
+        return true;
     }
 
     private boolean sealLiquid(ServerLevel level, BlockPos pos, BlockState state) {

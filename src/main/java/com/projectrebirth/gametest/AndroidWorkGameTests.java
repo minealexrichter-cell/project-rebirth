@@ -348,6 +348,73 @@ public class AndroidWorkGameTests {
         });
     }
 
+    private static Boolean recoveryWas;
+
+    /** The pillar test runs without the last-resort escape (it would carry the android out of the pit instead). */
+    @net.minecraft.gametest.framework.BeforeBatch(batch = "work_pillar")
+    public static void noEscape(net.minecraft.server.level.ServerLevel level) {
+        recoveryWas = com.projectrebirth.config.RebirthConfig.WORK_RECOVERY.get();
+        com.projectrebirth.config.RebirthConfig.WORK_RECOVERY.set(false);
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "work_pillar")
+    public static void escapeAgain(net.minecraft.server.level.ServerLevel level) {
+        if (recoveryWas != null) {
+            com.projectrebirth.config.RebirthConfig.WORK_RECOVERY.set(recoveryWas);
+            recoveryWas = null;
+        }
+    }
+
+    /**
+     * 1.9 (owner: a miner fell into a cave and stood there): at the bottom of a pit with sheer walls, its ore high in the wall,
+     * it builds a pillar of the cobblestone in its gear under itself and mines the ore from its top.
+     */
+    @GameTest(template = TEMPLATE, timeoutTicks = 600, batch = "work_pillar")
+    public static void aMinerInAPitBuildsAPillarUpToItsOre(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(2, 2, 2), new BlockPos(6, 8, 6))) {
+            boolean inside = pos.getX() > 2 && pos.getX() < 6 && pos.getZ() > 2 && pos.getZ() < 6;
+            helper.setBlock(pos, inside ? Blocks.AIR : Blocks.BEDROCK);
+        }
+        BlockPos ore = new BlockPos(2, 8, 4);
+        helper.setBlock(ore, Blocks.IRON_ORE);
+        chest(helper, new BlockPos(5, 2, 5));
+        AndroidEntity android = worker(helper, new BlockPos(4, 2, 4));
+        android.gear().setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
+        android.gear().setItem(1, new ItemStack(Items.COBBLESTONE, 8));
+        order(helper, android, "mine", ore, ore, new BlockPos(5, 2, 5));
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.AIR, ore);
+            helper.assertTrue(count(android.gear(), Items.COBBLESTONE) < 8, "It built with its cobblestone");
+            boolean pillar = false;
+            for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(3, 2, 3), new BlockPos(5, 4, 5))) {
+                pillar |= helper.getBlockState(pos).is(Blocks.COBBLESTONE);
+            }
+            helper.assertTrue(pillar, "A pillar of cobblestone stands in the pit");
+            android.discard();
+        });
+    }
+
+    /** 1.9 (owner): a miner standing on the block it breaks, over a drop deeper than it takes, steps off it first. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 400)
+    public static void aMinerStepsOffABlockOverADropBeforeBreakingIt(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(2, 6, 2), new BlockPos(6, 6, 6))) {
+            helper.setBlock(pos, Blocks.STONE);
+        }
+        BlockPos block = new BlockPos(4, 6, 4);
+        chest(helper, new BlockPos(2, 7, 2));
+        AndroidEntity android = worker(helper, new BlockPos(4, 7, 4));
+        android.gear().setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
+        order(helper, android, "mine", block, block, new BlockPos(2, 7, 2));
+        double floor = helper.absolutePos(new BlockPos(0, 7, 0)).getY() - 0.1;
+        helper.onEachTick(() -> helper.assertTrue(android.getY() >= floor, "It never falls through: y " + android.getY() + " at tick "
+                + helper.getTick() + ", block " + helper.getBlockState(block) + ", at " + helper.relativePos(android.blockPosition()) + " " + android.workDebug()));
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.AIR, block);
+            helper.assertTrue(android.onGround() && android.getY() >= floor, "It stands on the platform");
+            android.discard();
+        });
+    }
+
     /** 1.9 (owner): a worker's tool wears slower than a player's ([garrison.work] toolWear, a third by default). */
     @GameTest(template = TEMPLATE, timeoutTicks = 600)
     public static void aWorkersPickaxeWearsSlowerThanAPlayers(GameTestHelper helper) {

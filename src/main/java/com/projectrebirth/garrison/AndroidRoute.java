@@ -28,7 +28,8 @@ final class AndroidRoute {
     private static final int SEARCH_RADIUS = 16;
     private static final int MAX_NODES = 384;
     private static final int RETRY_TICKS = 20;
-    private static final int MAX_EDITS = 24;
+    /** Blocks broken and placed on the way to one place (1.9: 48, enough for a pillar out of a cave). */
+    private static final int MAX_EDITS = 48;
     private static final int MAX_FAILED_SEARCHES = 3;
     private static final int STALL_LIMIT = 280;
 
@@ -155,11 +156,58 @@ final class AndroidRoute {
                 android.getNavigation().moveTo(path, speed);
             } else {
                 android.getNavigation().stop();
+                // the last resort, when twice in a row it got nowhere, no way on foot leads on and the place is above it
+                if (stalled && failedSearches >= 2 && edits < MAX_EDITS && android.onGround()
+                        && destination.getY() >= android.blockPosition().getY() + 2) {
+                    pillar(level, android.blockPosition(), destination, reserved, arrives);
+                    if (!route.isEmpty()) {
+                        failedSearches = 0;
+                        nextStep(now);
+                        return advance(level, speed);
+                    }
+                }
             }
         } else {
             android.getNavigation().moveTo(goal.x, goal.y, goal.z, speed);
         }
         return progressed;
+    }
+
+    /**
+     * 1.9 (owner: a miner fell into a cave and stood there with blocks in its gear): no walk and no stair of steps gets it up to
+     * where it must be, so it builds a pillar under itself: it jumps and puts a filler where it stood, a block a step, clearing
+     * the ceiling over its head on the way, until it reaches the place or stands at its level (from there the planner bridges
+     * over). Only a whole pillar is planned: one that ends below that, short of fillers, headroom or the right to build, is none.
+     */
+    private void pillar(ServerLevel level, BlockPos start, BlockPos destination, BlockPos reserved, Predicate<BlockPos> arrives) {
+        if (!hasFloor(level, start.below())) {
+            return;
+        }
+        int supplies = Math.min(MAX_EDITS - edits, work.fillerCount());
+        int height = (int) Math.ceil(android.getBbHeight());
+        List<Step> planned = new ArrayList<>();
+        BlockPos from = start;
+        int clears = 0;
+        while (planned.size() < supplies && !arrives.test(from) && from.getY() < destination.getY()) {
+            BlockPos feet = from.above();
+            List<BlockPos> clear = new ArrayList<>(2);
+            if (level.isOutsideBuildHeight(feet.above(height)) || !level.isEmptyBlock(from) || !work.mayWorkAt(level, from)
+                    || !inspectClearance(level, feet, reserved, clear) || !inspectClearance(level, feet.above(height - 1), reserved, clear)
+                    || clears + clear.size() + planned.size() + 1 > MAX_EDITS - edits) {
+                return;
+            }
+            clears += clear.size();
+            planned.add(new Step(from, feet, clear, true));
+            from = feet;
+        }
+        if (arrives.test(from) || from.getY() >= destination.getY()) {
+            route.addAll(planned);
+        }
+    }
+
+    /** A step straight up: a pillar block where it stood (see {@link #pillar}). */
+    private static boolean vertical(Step step) {
+        return step.feet().equals(step.from().above());
     }
 
     private void nextStep(long now) {
@@ -227,6 +275,15 @@ final class AndroidRoute {
         }
         BlockPos below = step.feet().below();
         if (!hasFloor(level, below)) {
+            if (step.fill() && vertical(step) && android.getY() < step.from().getY() + 1.0) {
+                // a pillar block goes in where it stands: first up out of that cell, with a jump
+                if (android.onGround()) {
+                    android.getJumpControl().jump();
+                }
+                Vec3 middle = Vec3.atBottomCenterOf(step.from());
+                android.getMoveControl().setWantedPosition(middle.x, android.getY(), middle.z, speed * 0.5);
+                return true;
+            }
             if (!step.fill() || edits >= MAX_EDITS || !work.placeRouteBlock(level, below)) {
                 return refuse();
             }
@@ -353,13 +410,13 @@ final class AndroidRoute {
         return true;
     }
 
-    private static boolean hasFloor(ServerLevel level, BlockPos pos) {
+    static boolean hasFloor(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         return state.getFluidState().isEmpty() && state.isFaceSturdy(level, pos, Direction.UP)
                 && !state.is(Blocks.MAGMA_BLOCK) && !state.is(Blocks.CACTUS);
     }
 
-    private static boolean passable(ServerLevel level, BlockPos pos) {
+    static boolean passable(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         return state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty() && !state.is(BlockTags.FIRE)
                 && !state.is(Blocks.POWDER_SNOW) && !state.is(Blocks.SWEET_BERRY_BUSH);

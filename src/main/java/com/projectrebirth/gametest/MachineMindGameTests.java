@@ -414,6 +414,28 @@ public class MachineMindGameTests {
         });
     }
 
+    /** Owner's change, 2026-11-29: the shot of the main cannon is a ball you can see fly toward the target before it hits. */
+    @GameTest(template = "calamity_arena", batch = "mind_calamity_orb", timeoutTicks = 140)
+    public static void calamitysCannonShotIsAFlyingBall(GameTestHelper helper) {
+        var boss = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(21, 7, 12));
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(300);
+        target.setHealth(300);
+        boss.setTarget(target);
+        helper.runAfterDelay(2, () -> boss.beginForTest("charge", target));
+        helper.succeedWhen(() -> {
+            var orbs = helper.getLevel().getEntitiesOfClass(com.projectrebirth.machinemind.CalamityOrbEntity.class, boss.getBoundingBox().inflate(30));
+            helper.assertTrue(!orbs.isEmpty(), "No ball in flight yet");
+            var orb = orbs.get(0);
+            helper.assertTrue(target.getHealth() == 300, "The target was hurt before the ball reached it: " + target.getHealth());
+            net.minecraft.world.phys.Vec3 toTarget = target.position().subtract(orb.position()).multiply(1, 0, 1).normalize();
+            helper.assertTrue(orb.direction().multiply(1, 0, 1).normalize().dot(toTarget) > 0.9, "The ball flies toward the target: " + orb.direction());
+            orbs.forEach(net.minecraft.world.entity.Entity::discard);
+            boss.discard();
+            target.discard();
+        });
+    }
+
     @GameTest(template = "calamity_arena", batch = "mind_calamity_guns", timeoutTicks = 100)
     public static void calamitysShoulderGatlingsHit(GameTestHelper helper) {
         var boss = helper.spawn(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));

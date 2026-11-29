@@ -32,7 +32,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
@@ -424,19 +423,19 @@ public final class MindCalamityEntity extends MindRattlerEntity {
         var block = server.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
         Vec3 delta = end.subtract(start);
-        for (int i = 0, steps = Math.max(1, (int) (delta.length() * 0.55)); i <= steps; i++) {
-            Vec3 point = start.add(delta.scale((double) i / steps));
-            server.sendParticles(release ? ParticleTypes.FLAME : WARNING, point.x, point.y, point.z, 1, 0, 0, 0, 0);
+        if (!release) {
+            // the red aiming line while it charges
+            for (int i = 0, steps = Math.max(1, (int) (delta.length() * 0.55)); i <= steps; i++) {
+                Vec3 point = start.add(delta.scale((double) i / steps));
+                server.sendParticles(WARNING, point.x, point.y, point.z, 1, 0, 0, 0, 0);
+            }
+            return;
         }
-        if (!release) return;
+        // owner's change, 2026-11-29: the shot is a ball of red energy that flies down the marked line
         com.projectrebirth.hostile.GunEffects.heavyShot(server, start, cannonDirection);
-        var hit = ProjectileUtil.getEntityHitResult(server, this, start, end, getBoundingBox().expandTowards(end.subtract(position())).inflate(1),
-                entity -> entity instanceof LivingEntity living && !(living instanceof MindUnit) && living != this && fair(living), 0.32f);
-        if (hit != null) hit.getEntity().hurt(damageSources().mobAttack(this), WastelandConfig.MIND_CALAMITY_CANNON_DAMAGE.get().floatValue());
-        if (hit != null || block.getType() != HitResult.Type.MISS) {
-            Vec3 impact = hit == null ? block.getLocation() : hit.getLocation();
-            server.explode(this, impact.x, impact.y, impact.z, 3.5f, ignites(), breaks() ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE);
-        }
+        server.addFreshEntity(new CalamityOrbEntity(server, this, start.subtract(0, 0.3, 0), cannonDirection,
+                WastelandConfig.MIND_CALAMITY_ORB_SPEED.get(), range() + 4, WastelandConfig.MIND_CALAMITY_CANNON_DAMAGE.get().floatValue(),
+                breaks(), ignites()));
         playSound(SoundEvents.GENERIC_EXPLODE.value(), 3, 0.65f);
     }
 

@@ -103,6 +103,10 @@ public final class MindRegistry {
     public static final DeferredHolder<EntityType<?>, EntityType<MindCalamityEntity>> CALAMITY = ENTITY_TYPES.register("mind_calamity",
             () -> EntityType.Builder.<MindCalamityEntity>of(MindCalamityEntity::new, MobCategory.MONSTER)
                     .sized(2.1f, 6.0f).clientTrackingRange(12).fireImmune().build("mind_calamity"));
+    /** 2026-11-29, owner's change: the ball of red energy its main cannon throws. */
+    public static final DeferredHolder<EntityType<?>, EntityType<CalamityOrbEntity>> CALAMITY_ORB = ENTITY_TYPES.register("mind_calamity_orb",
+            () -> EntityType.Builder.<CalamityOrbEntity>of(CalamityOrbEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 0.6f).clientTrackingRange(10).updateInterval(1).fireImmune().noSave().build("mind_calamity_orb"));
     public static final DeferredItem<Item> CRAB_EGG = ITEMS.register("mind_siege_crab_spawn_egg",
             () -> new DeferredSpawnEggItem(SIEGE_CRAB, 0x201b24, 0xd42c37, new Item.Properties()));
     public static final DeferredItem<Item> CALAMITY_EGG = ITEMS.register("mind_calamity_spawn_egg",

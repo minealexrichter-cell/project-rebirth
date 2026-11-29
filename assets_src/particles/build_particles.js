@@ -102,4 +102,17 @@ for (const [name, frames] of Object.entries(sets)) {
     });
     fs.writeFileSync(path.join(ROOT, 'particles', name + '.json'), JSON.stringify({textures}, null, 2) + '\n');
 }
+// the ball of red energy of the Calamity's main cannon (client/render/CalamityOrbRenderer draws it twice, turning):
+// a white-hot core, a pink and red body, a ragged dark-red glow with tongues round it
+const PINK = [255, 140, 150];
+fs.writeFileSync(path.join(ROOT, 'textures', 'entity', 'mind_calamity_orb.png'), png(frame((d, a) => {
+    const edge = 0.82 + 0.16 * Math.sin(a * 6) * Math.cos(a * 3 + 1);
+    if (d > edge) return null;
+    if (d < 0.22) return [...WHITE, 255];
+    if (d < 0.38) return [...PINK, 255];
+    if (d < 0.58) return [...RED, 255];
+    // whole pixels to the very edge: half-clear red reads as a grey haze against the sky
+    const t = (d - 0.58) / Math.max(0.05, edge - 0.58);
+    return [...(t < 0.55 ? RED : [176, 16, 28]), 255];
+})));
 console.log(Object.entries(sets).map(([n, f]) => n + ' ' + f.length).join(', '));

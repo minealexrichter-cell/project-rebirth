@@ -103,7 +103,8 @@ public final class WastelandConfig {
     public static ModConfigSpec.DoubleValue MIND_CRAB_HEALTH, MIND_CALAMITY_HEALTH, MIND_CRAB_MORTAR_POWER, MIND_CRAB_FLAME_DAMAGE,
             MIND_CALA_ROCKET_POWER, MIND_CALAMITY_CANNON_DAMAGE, MIND_CALAMITY_GATLING_DAMAGE;
     public static ModConfigSpec.IntValue MIND_CALAMITY_CHARGE, MIND_CALAMITY_RELOAD, MIND_CALAMITY_DEPLOY, MIND_CALAMITY_SHIELD_SECONDS;
-    public static ModConfigSpec.DoubleValue MIND_CALAMITY_SWORD_DAMAGE, MIND_CALAMITY_STOMP_DAMAGE, MIND_CALAMITY_SHIELD_BLOCK;
+    public static ModConfigSpec.DoubleValue MIND_CALAMITY_SWORD_DAMAGE, MIND_CALAMITY_STOMP_DAMAGE, MIND_CALAMITY_SHIELD_BLOCK,
+            MIND_CALAMITY_ORB_SPEED;
     public static ModConfigSpec.IntValue MIND_RAID_RADIUS, MIND_RAID_INTERVAL, MIND_RAID_SIZE, MIND_RAID_DURATION, MIND_SUPPRESSION_TICKS;
     public static ModConfigSpec.DoubleValue MIND_RATTLER_HEALTH, MIND_RATTLER_SPEED, MIND_RATTLER_DAMAGE, MIND_RATTLER_RANGE;
     public static ModConfigSpec.IntValue MIND_RATTLER_RADIUS, MIND_RATTLER_INTERVAL;
@@ -333,6 +334,8 @@ public final class WastelandConfig {
         MIND_CALAMITY_DEPLOY = builder.comment("Rattlers it lets out when a phase begins (and one drone)").defineInRange("deployRattlers", 2, 0, 8);
         MIND_CALAMITY_SHIELD_SECONDS = builder.comment("Seconds of its shield at the beginning of phase III").defineInRange("shieldSeconds", 12, 0, 120);
         MIND_CALAMITY_SHIELD_BLOCK = builder.comment("Share of damage the shield takes away").defineInRange("shieldBlock", 0.8, 0.0, 1.0);
+        // 2026-11-29, owner's change: the main cannon throws a visible ball of red energy
+        MIND_CALAMITY_ORB_SPEED = builder.comment("Blocks a tick the ball of the main cannon flies").defineInRange("mainCannonOrbSpeed", 1.4, 0.3, 6.0);
         builder.pop();
         MIND_RAIDS = builder.define("raids", true);
         MIND_RAID_RADIUS = builder.defineInRange("raidRadius", 400, 16, 1024);

@@ -2351,6 +2351,7 @@
   "entity.projectrebirth.mind_siege_crab": "Siege Crab",
   "item.projectrebirth.mind_siege_crab_spawn_egg": "Siege Crab Spawn Egg",
   "entity.projectrebirth.mind_calamity": "Calamity",
+  "entity.projectrebirth.mind_calamity_orb": "Calamity Energy Ball",
   "item.projectrebirth.mind_calamity_spawn_egg": "Calamity Spawn Egg",
   "boss.projectrebirth.mind_calamity": "Calamity · Phase %s",
   "codex.projectrebirth.entry.mind_siege_crab": "Siege Crab",
@@ -2661,5 +2662,5 @@
   "codex.projectrebirth.mind_reaper.p3": "Stage III. Charges in and strikes with four blades, including a full spin.",
   "codex.projectrebirth.mind_siege_crab.p3": "Stage IV. Lobs mortar shells over cover and uses a flamethrower up close.",
   "codex.projectrebirth.mind_calamity.p3": "Stage V. One per node. A two-legged giant with a great sword, a cannon arm and gatlings on its shoulders.",
-  "codex.projectrebirth.mind_calamity.p4": "REFERENCE\n\nThe gatlings fire while it walks. Up close it cuts with the sword: a wide sweep before it, and a blow from above after which the blade sticks in the ground for a while; then it takes half as much damage again. The main cannon charges with a red aiming beam: leave the line before the shot.\n\nFrom phase II it marks the ground with red rings and brings a rocket salvo down on them, and stamps out a shock wave round it. When a phase begins it lets Rattlers and a drone out of its back. At the start of phase III it raises a red shield that takes most of the damage for a while."
+  "codex.projectrebirth.mind_calamity.p4": "REFERENCE\n\nThe gatlings fire while it walks. Up close it cuts with the sword: a wide sweep before it, and a blow from above after which the blade sticks in the ground for a while; then it takes half as much damage again. The main cannon charges with a red aiming beam, then throws a ball of red energy down that line; it bursts on the first thing in its way. Leave the line before the shot.\n\nFrom phase II it marks the ground with red rings and brings a rocket salvo down on them, and stamps out a shock wave round it. When a phase begins it lets Rattlers and a drone out of its back. At the start of phase III it raises a red shield that takes most of the damage for a while."
 }

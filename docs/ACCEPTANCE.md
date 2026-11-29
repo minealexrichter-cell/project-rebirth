@@ -146,4 +146,5 @@
 | Остовы 11 машин разума, остов Бегемота | `mind_calamity_wreck_blockbench.png` | — | ждёт владельца |
 | `behemoth` | `behemoth_blockbench.png`, `behemoth_minecraft.png`, `behemoth_attacks.png` | — | ждёт владельца |
 | `mind_calamity` — двуногий гигант с мечом (переделка 2026-11-29), щит | `calamity_biped_minecraft.png`, `calamity_biped_sweep.png` | — | ждёт владельца |
+| `mind_calamity_orb` — шар красной энергии главного орудия (2026-11-29) | `calamity_orb_side.png`, `calamity_orb_front.png`, `calamity_orb_close.png` | — | ждёт владельца |
 | `behemoth` (Мясник) — новые анимации, кроме рёва (2026-11-29) | — | — | ждёт владельца |

@@ -5377,6 +5377,52 @@
         clip('fire',.7,fire);clip('burst',.36,burst);
         clip('charge',.5,{mortar_slide:keys([0,.18,.34,.5],[zero,[0,-1.6,.7],[0,-.8,.35],zero],'p'),
             flamer:keys([0,.3,.5],[zero,[3,0,0],zero])});
+
+        // 2026-11-29, owner's change: a full flamethrower cycle (MindSiegeEntity.streamFlame). A pilot flame under the
+        // nozzle and a tongue of fire at its mouth are hidden (scale 0) by every base clip and only the flame clips show
+        // them. flame_start: the gun racks back and dips, the igniter sparks (10 ticks, the stream starts at its end);
+        // flame: the stream, looped, the nozzle sweeping and shaking, the hull pushed back and trembling; flame_end: the
+        // tongue chokes off, the nozzle tips up to purge, the pilot gutters out.
+        const nozzle=[0,30.4,-56.4];
+        add('flamer_pilot','flamer',nozzle,[box(0,28.4,-57.4,2,2,2,ember),box(0,28.4,-58.9,1,1,1,hot)]);
+        // the tongue: a pale core, a yellow throat and ragged orange and red licks that the clip spins about the bore
+        const core={c:'#fff0b4',n:.04,edge:false}, gold={c:'#ffd24c',n:.08,edge:false,all:[[1,0,1,2,'#fff0b4'],[-2,1,1,2,'#ff9a30']]};
+        const blaze={c:'#ff8f2a',n:.09,edge:false,all:[[0,0,2,1,'#ffd24c'],[-1,-2,1,2,'#ff4f20']]};
+        const lick={c:'#ff5222',n:.08,edge:false,all:[[0,0,1,1,'#ff9a30'],[-1,-1,1,1,'#ff3a1c']]};
+        const jet=[box(0,30.4,-59.5,2,2,6,core),box(0,30.4,-61,4,4,5,gold),box(0,30.4,-65.5,3,3,7,gold)];
+        for(const [dx,dy,z,s,m] of [[1.5,1.5,-64.5,3,blaze],[-1.5,-1.5,-65,3,blaze],[1.5,-1.5,-66,3,blaze],[-1.5,1.5,-64,3,blaze],
+            [2.5,0,-70,2,lick],[-2.5,.5,-69,2,lick],[0,2.5,-71,2,lick],[.5,-2.5,-70.5,2,lick],[1,1,-74,2,lick],[-1,-1,-73,1,lick]])
+            jet.push(box(dx,30.4+dy,z,s,s,s+2,m));
+        add('flamer_jet','flamer',nozzle,jet);
+        const hidden={flamer_pilot:{s:{0:zero}},flamer_jet:{s:{0:zero}}};
+        for(const name of ['idle','walk','fly'])Object.assign(animations['animation.'+id+'.'+name].bones,structuredClone(hidden));
+        const one=[1,1,1], T=t=>t/20;
+        clip('flame_start',T(10),{
+            flamer:{r:{0:zero,[T(3)]:[3,0,0],[T(10)]:[1,0,0]},p:{0:zero,[T(4)]:[0,0,1.4],[T(8)]:[0,0,-.6],[T(10)]:zero}},
+            flamer_pilot:{s:{0:zero,[T(3)]:zero,[T(4)]:[1.5,1.5,1.5],[T(6)]:[.8,.8,.8],[T(10)]:one}},
+            flamer_jet:{s:{0:zero,[T(9)]:zero,[T(10)]:[.7,.7,.6]}},
+            hull:{r:{0:zero,[T(6)]:[-2,0,0],[T(10)]:[-1.5,0,0]},p:{0:zero,[T(10)]:[0,-.6,.5]}}});
+        {
+            const len=1, w=t=>Math.sin(2*Math.PI*t);
+            const flame={
+                flamer:{r:looped(len,STEP_TIME,t=>[1+1.2*w(7*t),8*w(t),.8*w(5*t)]),
+                    p:looped(len,STEP_TIME,t=>[0,.15*w(9*t),.35*w(11*t)])},
+                flamer_pilot:{s:{0:one}},
+                flamer_jet:{s:looped(len,STEP_TIME,t=>[1+.15*w(6*t),1+.15*w(6*t+.2),1+.25*w(4*t+.1)]),
+                    r:looped(len,STEP_TIME,t=>[0,0,t*720])},
+                hull:{r:looped(len,STEP_TIME,t=>[-1.5,2.5*w(t),.5*w(8*t)]),p:looped(len,STEP_TIME,t=>[0,-.6,.5+.15*w(10*t)])}
+            };
+            for(const s of [-1,1]){
+                const side=s<0?'left':'right';
+                flame['aerial_'+side]={r:looped(len,STEP_TIME,t=>[1.5*w(8*t+(s<0?.3:0)),0,1.5*w(7*t)])};
+            }
+            clip('flame',len,flame,'loop');
+        }
+        clip('flame_end',T(14),{
+            flamer_jet:{s:{0:one,[T(3)]:[.3,.3,1.3],[T(4)]:zero}},
+            flamer_pilot:{s:{0:one,[T(8)]:one,[T(9)]:[1.3,1.3,1.3],[T(12)]:zero}},
+            flamer:{r:{0:[1,0,0],[T(5)]:[-7,0,0],[T(14)]:zero},p:{0:zero,[T(5)]:[0,0,1],[T(14)]:zero}},
+            hull:{r:{0:[-1.5,0,0],[T(14)]:zero},p:{0:[0,-.6,.5],[T(14)]:zero}}});
         SPECS[id]={res:512,seed:4176,visibleBox:[9,6,2],separateFaces:true,bones,animations};
     })();
 
@@ -5434,6 +5480,7 @@
                 crab['foot_'+i+'_'+side] = settle([8,sign*(i-1)*8,sign*22]);
             }
         }
+        crab.flamer_pilot = {s:{0:[0,0,0]}}; crab.flamer_jet = {s:{0:[0,0,0]}};
         wreck('mind_siege_crab', crab);
     })();
 
@@ -5553,6 +5600,43 @@
         add('hatch','torso',[0,84,18],[box(-11,74,18,22,22,1,wine)]);
         add('hatch_right','hatch',[-10,84,19],[box(-10,75,19,10,20,2,iron)]);
         add('hatch_left','hatch',[10,84,19],[box(0,75,19,10,20,2,iron)]);
+
+        // 2026-11-29, owner's change: depth. Hinge drums at the hips, knees, elbows and ankles, hydraulics behind the
+        // thighs, knee caps, calf armour, split toe claws, front tassets, layered pauldrons and pectoral plates, a ribbed
+        // belly, side radiators, a gorget, a brow, a jaw and ear modules on the head, a knuckle guard and forearm guard
+        // on the sword arm and shroud rings on the gatling barrels. Parts overlap a fraction where they meet, so no two
+        // faces share a plane.
+        const more=(name,cubes)=>bones.find(b=>b.name===name).cubes.push(...cubes);
+        more('hips',[box(-8,58,9,16,9,4,iron),box(-14,53,-13.5,9,9,2,iron),box(5,53,-13.5,9,9,2,iron),
+            box(-13,55,-14.5,7,1,1,wine),box(6,55,-14.5,7,1,1,wine)]);
+        for(const [side,s] of [['right',-1],['left',1]]){
+            const X=(v,w)=>s<0?v:-(v+w);
+            more('hips',[box(X(-22.5,6),57,-5,6,10,10,edge),box(X(-23.5,2),59,-3,2,6,6,black)]);
+            more('thigh_'+side,[box(X(-14,4),44,7.5,4,16,3,black),box(X(-13.5,3),37,8,3,8,2,edge),
+                box(X(-17,10),55,-12.5,10,3,2,iron),box(X(-21,2),46,-6,2,8,10,black)]);
+            more('shin_'+side,[box(X(-17,8),32,-14.5,8,8,3,wine),box(X(-15,4),34,-15.5,4,4,1,black),
+                box(X(-21.5,3),31,-6,3,9,8,iron),box(X(-7.5,3),31,-6,3,9,8,iron),
+                box(X(-18,10),14,5.5,10,18,3,iron),box(X(-16,6),20,8,6,8,1,wine)]);
+            more('foot_'+side,[box(X(-20,4),0,-22.5,4,4,4,edge),box(X(-15,4),0,-23.5,4,4,5,edge),
+                box(X(-10,4),0,-22.5,4,4,4,edge),box(X(-22.5,2),2,-4,2,6,8,black),box(X(-5.5,2),2,-4,2,6,8,black),
+                box(X(-19,12),8,-10,12,3,6,black)]);
+            more('torso',[box(X(-24,13),99,-20.5,13,7,3,edge),box(X(-24.5,3),74,-8,3,16,16,iron),
+                ...[0,1,2].map(i=>box(X(-25.5,2),76+i*5,-7,2,2,14,black)),
+                box(X(-40,19),111.5,-14,19,3,28,wine),box(X(-40.5,3),99,-13,3,12,26,edge),
+                box(X(-41,1),102,-9,1,6,18,black)]);
+        }
+        more('torso',[...[0,1,2].map(i=>box(-14,73+i*4.5,-18.5,28,3,2,black)),box(-10,104,-13.5,20,5,3,iron)]);
+        more('head',[box(-9,114.5,-15.5,18,3,4,iron),box(-6,105,-15,12,3,4,iron),box(-10.5,110,-9,3,6,8,edge),
+            box(7.5,110,-9,3,6,8,edge),box(-11,112,-7,1,2,4,glow),box(10,112,-7,1,2,4,glow)]);
+        more('shoulder_right',[box(-37.5,75,-4,2,6,8,edge),box(-38.5,86,-8,2,10,16,wine)]);
+        more('forearm_right',[box(-38.5,58,-7,3,18,14,black),box(-39.3,64,-4,1,8,8,wine),box(-37,74,-5,14,4,10,edge)]);
+        more('hand_right',[box(-37,47,-9.5,14,5,3,iron),...[0,1,2].map(i=>box(-35+i*4,48,-10.5,2,3,1,edge))]);
+        more('shoulder_left',[box(35.5,75,-4,2,6,8,edge),box(36.5,86,-8,2,10,16,wine)]);
+        for(const [side,s] of [['right',-1],['left',1]]){
+            const cx=s*28;
+            more('gatling_'+side+'_barrels',[box(cx-4.5,113.5,-24,9,9,2,iron),box(cx-4.5,113.5,-31,9,9,1,black)]);
+            more('gatling_'+side,[box(cx-3,124.5,2,6,3,8,black),box(cx+s*7-1,114,-2,2,8,10,wine)]);
+        }
 
         // ------------------------------------------------------------ animations
         const zero=[0,0,0], TAU=2*Math.PI;
@@ -6025,9 +6109,9 @@
         return {sample, sided, merge};
     })();
 
-    // 2026-11-29, owner's change: every Reaper clip redone. It stands like a mantis: the upper scythes cocked
-    // before the chest, the lower ones low and wide, knees bent. Contacts match MindReaperEntity.Attack
-    // (sweep 7; flurry 6, 16, 26, 36; cross_strike 9; charge_stab 3). Every attack ends in the guard pose, so the
+    // 2026-11-29, owner's change: every Reaper clip but the idle redone (the idle kept on the owner's word).
+    // Contacts match MindReaperEntity.Attack
+    // (sweep 7; flurry 6, 16, 26, 36; cross_strike 9; charge_stab 3). Every attack ends in the guard pose (the idle's first frame), so the
     // idle takes over without a jump. Authoring axes (checked on the built rig): -X rotation swings a limb
     // forward, +Z rotation lifts a left limb outward, +Y on the body turns its front to the left.
     (() => {
@@ -6038,10 +6122,17 @@
         // A pose from the trunk and the left side (mirrored unless a right side is given).
         const pose = (trunk, left, right) => merge(trunk, sided(left, right, names));
         const r = (x, y = 0, z = 0) => ({r: [x, y, z]});
-        const GUARD_ARMS = {arm:r(-96, -10, 16), elbow:r(70, 0, -6), blade:r(-30, 0, 4),
-            low:r(-36, 0, 48), wrist:r(-30, 0, -10), sickle:r(-36, 0, 12)};
-        const GUARD_LEGS = {leg:r(-20, 0, 6), shin:r(34, 0, 0)};
-        const GUARD = pose({root:{p:[0, 0, 0]}, body:r(10), head:r(-10)}, {...GUARD_ARMS, ...GUARD_LEGS});
+        // Owner's second pass: the earlier idle stays as it was (arms spread low, scythes out). Its first frame is the
+        // guard every attack starts from and returns to, and the walk carries the same arms.
+        const oldIdle = spec.animations[P + 'idle'];
+        const first = bone => {
+            const ch = oldIdle.bones[bone] && oldIdle.bones[bone].r;
+            return ch ? r(...ch[Object.keys(ch).sort((x, y) => x - y)[0]]) : r(0);
+        };
+        const GUARD_ARMS = Object.fromEntries(['arm', 'elbow', 'blade', 'low', 'wrist', 'sickle']
+            .map(part => [part, first(names[part] + 'left')]));
+        const GUARD_LEGS = {leg:first('leg_left'), shin:first('shin_left')};
+        const GUARD = pose({root:{p:[0, 0, 0]}, body:first('body'), head:first('head')}, {...GUARD_ARMS, ...GUARD_LEGS});
         const clip = (name, ticks, keys, loop = 'once') => {
             spec.animations[P + name] = {length: ticks/20, loop, bones: sample(keys, ticks)};
         };
@@ -6058,34 +6149,17 @@
         const sin = t => Math.sin(2*Math.PI*t);
         const add = (base, extra) => base.map((v, i) => v + (extra[i] || 0));
 
-        // idle: it breathes in short mechanical jerks, the scythes tremble and the head snaps between targets
-        loopClip('idle', 3.2, t => {
-            const look = [[0, 0], [.18, 0], [.22, 26], [.46, 26], [.5, -18], [.71, -18], [.75, 4], [1, 0]];
-            let yaw = 0;
-            for (let i = 0; i < look.length - 1; i++) if (t >= look[i][0] && t <= look[i + 1][0]) {
-                const k = (t - look[i][0])/(look[i + 1][0] - look[i][0]);
-                yaw = look[i][1] + (look[i + 1][1] - look[i][1])*(k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3)/2);
-            }
-            const breathe = Math.round(sin(t*2)*3)/3;
-            const twitch = t > .5 && t < .56 ? sin((t - .5)/.06*0.5)*6 : 0;
-            const left = {...GUARD_ARMS, ...GUARD_LEGS,
-                arm:r(-96 + 2*breathe, -10, 16 + breathe), blade:r(-30 - twitch, 0, 4),
-                sickle:r(-36 + 2*sin(t*2 + .3), 0, 12)};
-            const right = {...left, arm:r(-96 - 2*breathe, -10, 16 + breathe), blade:r(-30 + twitch*.5, 0, 4)};
-            return pose({root:{p:[0, -.25*Math.max(0, breathe), 0]}, body:r(10 + breathe, 2*sin(t), 1.2*sin(t + .25)),
-                head:r(-10 + 2*sin(t*2 - .2), yaw, 0)}, left, right);
-        });
-
-        // walk: a fast stalking gait, low on bent knees, the scythes held still before the chest
+        // walk: a fast stalking gait on bent knees; the arms keep the idle spread and sway a little with the stride
         loopClip('walk', .6, t => {
             const side = s => {
                 const ph = t + (s < 0 ? .5 : 0);
                 const swing = sin(ph), lift = Math.max(0, Math.sin(2*Math.PI*ph - 1.2));
-                return {...GUARD_ARMS, arm:r(-96 + 4*sin(ph + .5), -10, 16), blade:r(-30 - 3*sin(ph*2), 0, 4),
-                    low:r(-36 + 10*swing, 0, 48), leg:r(-22 + 32*swing, 0, 5), shin:r(26 + 48*lift, 0, 0)};
+                const sway = (v, k) => r(v.r[0] + k, v.r[1], v.r[2]);
+                return {...GUARD_ARMS, arm:sway(GUARD_ARMS.arm, -8*swing), low:sway(GUARD_ARMS.low, 8*swing),
+                    blade:sway(GUARD_ARMS.blade, 3*sin(ph*2)), leg:r(-22 + 32*swing, 0, 5), shin:r(26 + 48*lift, 0, 0)};
             };
-            return pose({root:{p:[0, -.6 + .7*Math.abs(Math.cos(2*Math.PI*t)), 0]}, body:r(16 + 2*sin(t*2 + .2), 5*sin(t), 2*sin(t)),
-                head:r(-16 - 2*sin(t*2), -4*sin(t), 0)}, side(1), side(-1));
+            return pose({root:{p:[0, -.6 + .7*Math.abs(Math.cos(2*Math.PI*t)), 0]}, body:r(12 + 2*sin(t*2 + .2), 5*sin(t), 2*sin(t)),
+                head:r(-12 - 2*sin(t*2), -4*sin(t), 0)}, side(1), side(-1));
         });
 
         // sweep (hit at 7): it braces wide, coils the waist away, then the torso spins a full turn on the hips with all
@@ -6212,28 +6286,28 @@
         }
     }
 
-    // 2026-11-29, owner's change: the heavy's sword cut redone as a two-stage chop with its weight behind it. It
-    // draws the blade back over the shoulder on the back foot, holds a beat, then steps in and brings it down
-    // diagonally across the front; the contact at tick 10 matches MindRangedEntity (swordImpact). Authored after the
-    // reflection above, on the final rig: -X swings a limb forward, +Z brings the sword arm across the chest,
-    // +Y on the body brings the sword shoulder forward.
+    // 2026-11-29, owner's change (second pass): the heavy's sword cut rises. It sinks on bent knees with the blade
+    // low and back at its left hip, holds a beat, then steps in and rips it up diagonally across the front to high on its
+    // right; the contact at tick 10 matches MindRangedEntity (swordImpact). Authored after the reflection above, on the
+    // final rig: -X swings a limb forward, +Z brings the sword arm across the chest, +Y on the body brings the sword
+    // shoulder forward.
     {
         const {sample} = TickClips;
         const r = (x, y = 0, z = 0) => ({r: [x, y, z]});
         const rest = {root:{p:[0, 0, 0]}, body:r(0), head:r(0), arm_left:r(0), elbow_left:r(0), sword:r(0),
             arm_right:r(0), elbow_right:r(0), leg_left:r(0), shin_left:r(0), leg_right:r(0), shin_right:r(0)};
         const pose = extra => ({...rest, ...extra});
-        const drawn = pose({root:{p:[0, -1, 1.5]}, body:r(-8, -24, -4), head:r(6, 18, 0),
-            arm_left:r(-160, 0, -16), elbow_left:r(-70), sword:r(-10, 0, 0),
-            arm_right:r(10, 0, 8), elbow_right:r(-10),
-            leg_left:r(14, 0, -3), shin_left:r(12), leg_right:r(-16, 0, 4), shin_right:r(24)});
-        const coiled = pose({...drawn, root:{p:[0, -1.4, 1.8]}, body:r(-10, -28, -5), arm_left:r(-166, 0, -18), elbow_left:r(-76)});
-        const cut = pose({root:{p:[0, -2.2, -3]}, body:r(20, 18, 4), head:r(-14, -12, 0),
-            arm_left:r(-100, 0, 22), elbow_left:r(-6), sword:r(10, 0, 0),
-            arm_right:r(26, 0, -6), elbow_right:r(-8),
-            leg_left:r(-36, 0, -3), shin_left:r(30), leg_right:r(22, 0, 4), shin_right:r(12)});
-        const through = pose({...cut, root:{p:[0, -2.4, -3.4]}, body:r(24, 26, 6), arm_left:r(-56, 0, 40), elbow_left:r(-14),
-            sword:r(16, 0, 0)});
+        const drawn = pose({root:{p:[0, -1.6, 1]}, body:r(12, 26, -4), head:r(-6, -18, 0),
+            arm_left:r(-22, 0, 64), elbow_left:r(-34), sword:r(-10, 0, 60),
+            arm_right:r(-14, 0, 10), elbow_right:r(-10),
+            leg_left:r(-14, 0, -4), shin_left:r(26), leg_right:r(-22, 0, 4), shin_right:r(32)});
+        const coiled = pose({...drawn, root:{p:[0, -2, 1.2]}, body:r(14, 30, -5), arm_left:r(-18, 0, 70), elbow_left:r(-38)});
+        const cut = pose({root:{p:[0, -.8, -2.5]}, body:r(-4, -14, 4), head:r(-10, 10, 0),
+            arm_left:r(-96, 0, 8), elbow_left:r(-12), sword:r(-6, 0, 10),
+            arm_right:r(22, 0, -6), elbow_right:r(-8),
+            leg_left:r(-32, 0, -3), shin_left:r(24), leg_right:r(18, 0, 4), shin_right:r(10)});
+        const through = pose({...cut, root:{p:[0, -.4, -3]}, body:r(-12, -26, 7), head:r(-16, 16, 0),
+            arm_left:r(-158, 0, -30), elbow_left:r(-18), sword:r(-12, 0, -20)});
         const keys = [[0, rest], [7, drawn, 'out'], [8, coiled, 'lin'], [10, cut, 'in'], [13, through, 'out'],
             [16, through], [24, rest]];
         SPECS.mind_gatling.animations['animation.mind_gatling.sword'] = {length: 24/20, bones: sample(keys, 24)};

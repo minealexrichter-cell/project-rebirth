@@ -1,5 +1,6 @@
 package com.projectrebirth.machinemind;
 
+import com.projectrebirth.core.ModParticles;
 import com.projectrebirth.config.WastelandConfig;
 import com.projectrebirth.hostile.Gunnery;
 import com.projectrebirth.hostile.MechRocketEntity;
@@ -75,6 +76,13 @@ public final class MindSiegeEntity extends MindRattlerEntity {
     private int nextSecondary;
     private int cannonRelease;
     private Vec3 cannonDirection;
+    /** Flamethrower stream (crab): the tick the igniter lit, -1 while cold; the last tick the stream was fed. */
+    private int flameStart = -1;
+    private int flameFed;
+    private int flameCooldown;
+    private static final int FLAME_IGNITE = 10;
+    private static final int FLAME_BURST = 50;
+    private static final int FLAME_REST = 30;
 
     /** Pivot and muzzle offset in exported model pixels, with -Z forward. */
     public enum Mount {
@@ -287,9 +295,8 @@ public final class MindSiegeEntity extends MindRattlerEntity {
             return fightCalamity(server, target, distance, sees);
         }
         if (sees && distance <= 7) {
-            if (tickCount >= nextSecondary) {
-                nextSecondary = tickCount + 8;
-                flame(server, target);
+            if (tickCount >= flameCooldown) {
+                streamFlame(server, target);
             }
         } else if (tickCount >= nextRocket) {
             nextRocket = tickCount + 85;
@@ -446,14 +453,82 @@ public final class MindSiegeEntity extends MindRattlerEntity {
         return target.position().add(right().scale(pod == Mount.POD_LEFT ? 1 : -1));
     }
 
-    private void flame(ServerLevel server, LivingEntity target) {
+    /**
+     * The flamethrower as one burst (owner's change 2026-11-29): the igniter lights ({@code flame_start}), then a steady
+     * stream ({@code flame}, looped) for up to {@link #FLAME_BURST} ticks, then a purge ({@code flame_end}) and a short rest.
+     * Damage stays one hit every 8 ticks while the stream runs.
+     */
+    private void streamFlame(ServerLevel server, LivingEntity target) {
         face(target.position().subtract(position()));
-        Vec3 from = position().add(0, 30.4 / 16, 0).add(forward().scale(56.5 / 16));
-        Vec3 delta = target.getEyePosition().subtract(from);
-        for (int step = 0; step < 10; step++) {
-            Vec3 point = from.add(delta.scale(step / 10.0));
-            server.sendParticles(ParticleTypes.FLAME, point.x, point.y, point.z, 2, 0.14, 0.14, 0.14, 0.015);
+        if (flameStart < 0) {
+            flameStart = tickCount;
+            triggerAnim("action", "flame_start");
+            playSound(SoundEvents.FLINTANDSTEEL_USE, 1.5f, 0.6f);
         }
+        flameFed = tickCount;
+        int lit = tickCount - flameStart - FLAME_IGNITE;
+        Vec3 nozzle = flameNozzle();
+        if (lit < 0) {
+            if (lit > -6) server.sendParticles(ParticleTypes.SMALL_FLAME, nozzle.x, nozzle.y, nozzle.z, 1, 0.03, 0.03, 0.03, 0.002);
+            return;
+        }
+        if (lit == 0) {
+            triggerAnim("action", "flame");
+        }
+        jet(server, nozzle, target.getEyePosition());
+        if (lit % 10 == 0) {
+            playSound(SoundEvents.BLAZE_SHOOT, 1.6f, 0.55f);
+        }
+        if (tickCount >= nextSecondary) {
+            nextSecondary = tickCount + 8;
+            flame(server, target);
+        }
+        if (lit >= FLAME_BURST) {
+            endFlame();
+        }
+    }
+
+    /** True while the flamethrower is lighting or streaming. */
+    public boolean flaming() {
+        return flameStart >= 0;
+    }
+
+    private void endFlame() {
+        if (flameStart < 0) return;
+        flameStart = -1;
+        flameCooldown = tickCount + FLAME_REST;
+        triggerAnim("action", "flame_end");
+        playSound(SoundEvents.FIRE_EXTINGUISH, 1.2f, 0.7f);
+        if (level() instanceof ServerLevel server) {
+            Vec3 nozzle = flameNozzle();
+            server.sendParticles(ModParticles.HEAVY_SMOKE.get(), nozzle.x, nozzle.y, nozzle.z, 6, 0.15, 0.1, 0.15, 0.02);
+        }
+    }
+
+    private Vec3 flameNozzle() {
+        return position().add(0, 30.4 / 16, 0).add(forward().scale(56.5 / 16));
+    }
+
+    /** One tick of the stream: a widening cone of flame from the nozzle to the target, a little smoke over it. */
+    private void jet(ServerLevel server, Vec3 from, Vec3 to) {
+        Vec3 direction = to.subtract(from).normalize();
+        double reach = Math.min(7.5, to.distanceTo(from) + 0.5);
+        for (int i = 0; i < 6; i++) {
+            Vec3 spread = direction.add((random.nextDouble() - 0.5) * 0.16, (random.nextDouble() - 0.5) * 0.12,
+                    (random.nextDouble() - 0.5) * 0.16).normalize();
+            double speed = 0.35 + random.nextDouble() * 0.25 * reach / 7.5;
+            server.sendParticles(i < 2 ? ModParticles.LAUNCH_FLAME.get() : ParticleTypes.FLAME, from.x, from.y, from.z, 0,
+                    spread.x, spread.y, spread.z, speed);
+        }
+        if (random.nextInt(3) == 0) {
+            Vec3 point = from.add(direction.scale(reach * (0.5 + random.nextDouble() * 0.5)));
+            server.sendParticles(ParticleTypes.SMOKE, point.x, point.y + 0.3, point.z, 1, 0.2, 0.1, 0.2, 0.01);
+        }
+    }
+
+    private void flame(ServerLevel server, LivingEntity target) {
+        Vec3 from = flameNozzle();
+        Vec3 delta = target.getEyePosition().subtract(from);
         if (canIgnite()) {
             for (int step = 1; step <= 4; step++) {
                 Vec3 point = from.add(delta.scale(step / 4.0));
@@ -464,7 +539,6 @@ public final class MindSiegeEntity extends MindRattlerEntity {
         if (target.hurt(damageSources().mobAttack(this), WastelandConfig.MIND_CRAB_FLAME_DAMAGE.get().floatValue())) {
             target.igniteForSeconds(3);
         }
-        triggerAnim("action", "burst");
     }
 
     private boolean canIgnite() {
@@ -570,6 +644,10 @@ public final class MindSiegeEntity extends MindRattlerEntity {
     protected void customServerAiStep() {
         super.customServerAiStep();
         tickHop();
+        // the stream stops as soon as the crab is no longer feeding it (target gone, out of reach, dead)
+        if (flameStart >= 0 && tickCount - flameFed > 3) {
+            endFlame();
+        }
         if (hovering() && tickCount % 3 == 0 && level() instanceof ServerLevel server) {
             double offset = calamity ? 29.0 / 16 : 1.25;
             for (int side : new int[] {-1, 1}) {
@@ -604,6 +682,7 @@ public final class MindSiegeEntity extends MindRattlerEntity {
 
     @Override
     public void die(DamageSource source) {
+        endFlame();
         releaseBossSlot();
         super.die(source);
     }
@@ -656,6 +735,9 @@ public final class MindSiegeEntity extends MindRattlerEntity {
         controllers.add(new AnimationController<>(this, "action", 0, state -> PlayState.STOP)
                 .triggerableAnim("fire", RawAnimation.begin().thenPlay(prefix + "fire"))
                 .triggerableAnim("burst", RawAnimation.begin().thenPlay(prefix + "burst"))
-                .triggerableAnim("charge", RawAnimation.begin().thenPlay(prefix + "charge")));
+                .triggerableAnim("charge", RawAnimation.begin().thenPlay(prefix + "charge"))
+                .triggerableAnim("flame_start", RawAnimation.begin().thenPlay(prefix + "flame_start"))
+                .triggerableAnim("flame", RawAnimation.begin().thenLoop(prefix + "flame"))
+                .triggerableAnim("flame_end", RawAnimation.begin().thenPlay(prefix + "flame_end")));
     }
 }

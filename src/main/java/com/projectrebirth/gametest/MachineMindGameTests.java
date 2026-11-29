@@ -321,6 +321,32 @@ public class MachineMindGameTests {
         });
     }
 
+    // 2026-11-29, owner's change: the flamethrower is one stream. It lights first (no burn during the igniter's ten
+    // ticks), keeps burning while the target stays close and shuts off once the target is gone.
+    @GameTest(template = WIDE, batch = "mind_crab_flame_stream", timeoutTicks = 120)
+    public static void theSiegeCrabStreamLightsThenStopsWithoutATarget(GameTestHelper helper) {
+        var crab = helper.spawn(MindRegistry.SIEGE_CRAB.get(), new BlockPos(8, 7, 10));
+        var target = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(13, 7, 10));
+        crab.setTarget(target);
+        int[] lit = {-1};
+        helper.onEachTick(() -> {
+            if (lit[0] < 0 && crab.flaming()) lit[0] = (int) helper.getTick();
+            if (lit[0] >= 0 && helper.getTick() < lit[0] + 9 && target.isAlive()) {
+                helper.assertTrue(target.getHealth() == target.getMaxHealth(), "Nothing burns while the igniter lights");
+            }
+        });
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(lit[0] >= 0 && crab.flaming(), "The stream is running");
+            helper.assertTrue(target.getHealth() < target.getMaxHealth(), "The stream burns the target");
+            target.discard();
+        });
+        helper.runAfterDelay(50, () -> {
+            helper.assertFalse(crab.flaming(), "The stream shuts off without a target");
+            crab.discard();
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = WIDE, batch = "mind_siege_demolition", timeoutTicks = 90)
     public static void siegeOrdnanceCanDestroyBlocks(GameTestHelper helper) {
         var level = helper.getLevel();

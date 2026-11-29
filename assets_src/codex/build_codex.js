@@ -1082,7 +1082,7 @@ const facts = {
     base_noise: ['Noise threshold %s. Warning %s s. Interval between waves %s s.',
         'Порог шума %s. Предупреждение за %s с. Интервал между волнами %s с.'],
     behemoth: ['Health %s. Base strike damage %s.', 'Здоровье %s. Базовый урон удара %s.'],
-    mind_siege_crab: ['Health %s. Base flamer damage %s.', 'Здоровье %s. Базовый урон огнемёта %s.'],
+    mind_siege_crab: ['Health %s. Base flamer damage %s. The flamer lights for half a second before the stream; a stream lasts up to 2.5 s, then 1.5 s of rest.', 'Здоровье %s. Базовый урон огнемёта %s. Перед струёй огнемёт полсекунды разжигается; струя длится до 2,5 с, затем 1,5 с перерыв.'],
     mind_calamity: ['Health %s. Base cannon damage %s. Charge %s s.',
         'Здоровье %s. Базовый урон пушки %s. Зарядка %s с.'],
     trade: ['Offers per group: %s–%s.', 'Предложений у группы: %s–%s.'],

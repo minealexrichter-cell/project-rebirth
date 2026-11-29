@@ -48,8 +48,100 @@ public final class BlockBreaker {
     private double best = Double.MAX_VALUE;
     private int noGain;
 
+    /** Ticks between two blows at a block (each plays the strike animation of the creature). */
+    private static final int BLOW_TICKS = 12;
+    @Nullable
+    private Runnable blow;
+    /** The smash of a strong mutant: the blocks it strikes at once, the blows struck, the ticks to the next. */
+    private java.util.List<BlockPos> smashCells = java.util.List.of();
+    private int smashBlows;
+    private int smashWait;
+
     public BlockBreaker(Mob mob) {
         this.mob = mob;
+    }
+
+    /** What it does at each blow (2026-11-29, owner's change: the breaking is seen, with the strike animation of the kind). */
+    public BlockBreaker onBlow(Runnable blow) {
+        this.blow = blow;
+        return this;
+    }
+
+    /**
+     * The blocks it would smash at once: the face before its body (across width cells, up height cells from its feet; the
+     * row above over a step), those it may break. Empty when nothing breakable stands there.
+     */
+    public java.util.List<BlockPos> face(ServerLevel level, Direction side, Strength strength, int width, int height) {
+        BlockPos feet = mob.blockPosition();
+        int ahead = Math.max(1, Mth.ceil(mob.getBbWidth() / 2.0f + 0.1f));
+        Direction across = side.getClockWise();
+        BlockPos front = feet.relative(side, ahead);
+        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        for (int w = -(width - 1) / 2; w <= width / 2; w++) {
+            BlockPos column = front.relative(across, w);
+            for (int y = 0; y <= height; y++) {
+                BlockPos pos = column.above(y);
+                if (y == height && !blocks(level, column)) {
+                    continue;
+                }
+                if (blocks(level, pos) && mayBreak(level, pos, strength)) {
+                    out.add(pos.immutable());
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * One tick of a smash: a blow every interval ticks; on the last of the blows all the cells go at once. Returns true on
+     * the tick they go. Started again when the cells change.
+     */
+    public boolean smash(ServerLevel level, java.util.List<BlockPos> cells, int blows, int interval) {
+        if (!cells.equals(smashCells)) {
+            stopSmash(level);
+            smashCells = java.util.List.copyOf(cells);
+            smashBlows = 0;
+            smashWait = interval / 2;
+        }
+        mob.getLookControl().setLookAt(Vec3.atCenterOf(cells.get(cells.size() / 2)));
+        if (--smashWait > 0) {
+            return false;
+        }
+        smashWait = interval;
+        smashBlows++;
+        mob.swing(InteractionHand.MAIN_HAND);
+        if (blow != null) {
+            blow.run();
+        }
+        BlockPos middle = cells.get(cells.size() / 2);
+        var sound = level.getBlockState(middle).getSoundType(level, middle, mob);
+        level.playSound(null, middle, sound.getHitSound(), mob.getSoundSource(), 1.5f, sound.getPitch() * 0.5f);
+        level.playSound(null, middle, net.minecraft.sounds.SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, mob.getSoundSource(), 1.0f, 0.6f);
+        if (smashBlows < blows) {
+            int crack = Math.min(9, smashBlows * 10 / blows);
+            for (int i = 0; i < smashCells.size(); i++) {
+                level.destroyBlockProgress(mob.getId() * 32 + i, smashCells.get(i), crack);
+            }
+            return false;
+        }
+        for (int i = 0; i < smashCells.size(); i++) {
+            level.destroyBlockProgress(mob.getId() * 32 + i, smashCells.get(i), -1);
+        }
+        boolean any = false;
+        for (BlockPos pos : smashCells) {
+            any |= level.destroyBlock(pos, true, mob);
+        }
+        level.playSound(null, middle, net.minecraft.sounds.SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, mob.getSoundSource(), 1.5f, 0.6f);
+        smashCells = java.util.List.of();
+        return any;
+    }
+
+    private void stopSmash(ServerLevel level) {
+        for (int i = 0; i < smashCells.size(); i++) {
+            level.destroyBlockProgress(mob.getId() * 32 + i, smashCells.get(i), -1);
+        }
+        smashCells = java.util.List.of();
+        smashBlows = 0;
     }
 
     /** How strong a breaker a kind of creature is, by the entity tags. */
@@ -92,8 +184,12 @@ public final class BlockBreaker {
         int needed = Math.max(minTicks, Mth.ceil(state.getDestroySpeed(level, pos) * ticksPerHardness));
         progress++;
         mob.getLookControl().setLookAt(Vec3.atCenterOf(pos));
-        if (progress % 6 == 1) {
+        if (progress % BLOW_TICKS == 1) {
+            // a blow at the block: its strike animation, the block's sound
             mob.swing(InteractionHand.MAIN_HAND);
+            if (blow != null) {
+                blow.run();
+            }
             var sound = state.getSoundType(level, pos, mob);
             level.playSound(null, pos, sound.getHitSound(), mob.getSoundSource(), (sound.getVolume() + 1.0f) / 2.0f, sound.getPitch() * 0.6f);
         }
@@ -151,11 +247,12 @@ public final class BlockBreaker {
     }
 
     public boolean busy() {
-        return at != null;
+        return at != null || !smashCells.isEmpty();
     }
 
     /** Leaves the block it was at; its cracks go. */
     public void stop(ServerLevel level) {
+        stopSmash(level);
         if (at != null) {
             level.destroyBlockProgress(mob.getId(), at, -1);
         }

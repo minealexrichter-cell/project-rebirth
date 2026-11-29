@@ -161,6 +161,12 @@ public final class MindCalamityEntity extends MindRattlerEntity {
         return false;
     }
 
+    /** 2026-11-29: a giant of six blocks steps down from the roof of a module of its base (it takes no fall damage). */
+    @Override
+    public int getMaxFallDistance() {
+        return 8;
+    }
+
     @Override
     public AABB getBoundingBoxForCulling() {
         // the sword and the cannon reach well beyond its box

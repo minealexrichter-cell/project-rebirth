@@ -752,6 +752,59 @@ public class MachineMindGameTests {
         });
     }
 
+    /** 2026-11-29, owner's change: the gateways are five gates wide, the one of the wall open above; a robot opens a whole gateway. */
+    @GameTest(template = WIDE, batch = "mind_wide_gate", timeoutTicks = 90)
+    public static void aRobotOpensTheWholeWideGateway(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var computer = node(helper, new BlockPos(12, 7, 12));
+        computer.setStage(level, 3);
+        var gates = computer.gates(level);
+        BlockPos center = computer.getBlockPos();
+        int outer = gates.stream().mapToInt(pos -> Math.max(Math.abs(pos.getX() - center.getX()), Math.abs(pos.getZ() - center.getZ()))).max().orElse(0);
+        var plan = computer.plan(level);
+        for (BlockPos gate : gates) {
+            int ring = Math.max(Math.abs(gate.getX() - center.getX()), Math.abs(gate.getZ() - center.getZ()));
+            if (ring == outer) {
+                for (int up = 1; up <= 6; up++) {
+                    BlockPos above = gate.above(up);
+                    helper.assertFalse(plan.stream().anyMatch(cell -> cell.pos().equals(above)), "Nothing over the gate of the wall: " + above);
+                }
+            }
+        }
+        // one gateway of the wall, laid in the world
+        BlockPos first = gates.stream().filter(pos -> Math.max(Math.abs(pos.getX() - center.getX()), Math.abs(pos.getZ() - center.getZ())) == outer)
+                .min(java.util.Comparator.comparingLong(BlockPos::asLong)).orElseThrow();
+        var row = gates.stream().filter(pos -> pos.getY() == first.getY()
+                && Math.max(Math.abs(pos.getX() - center.getX()), Math.abs(pos.getZ() - center.getZ())) == outer
+                && (pos.getZ() == first.getZ() && Math.abs(pos.getX() - first.getX()) <= 4 || pos.getX() == first.getX() && Math.abs(pos.getZ() - first.getZ()) <= 4)).toList();
+        helper.assertTrue(row.size() == 5, "A gateway is five gates wide: " + row.size());
+        // wide machines are let out before these (two gateways of the wall)
+        helper.assertTrue(computer.outerGates(level).size() == 10, "Ten gates of the wall: " + computer.outerGates(level).size());
+        var state = plan.stream().filter(cell -> cell.pos().equals(first)).findFirst().orElseThrow().state();
+        row.forEach(pos -> level.setBlockAndUpdate(pos, state));
+        boolean alongX = row.stream().allMatch(pos -> pos.getZ() == first.getZ());
+        BlockPos end = row.stream().min(java.util.Comparator.comparingInt(pos -> alongX ? pos.getX() : pos.getZ())).orElseThrow();
+        BlockPos out = end.relative(alongX ? net.minecraft.core.Direction.NORTH : net.minecraft.core.Direction.WEST);
+        if (level.getBlockState(out).isSolid()) {
+            out = end.relative(alongX ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.EAST);
+        }
+        var own = helper.spawn(MindRegistry.RATTLER.get(), helper.relativePos(out));
+        own.setNode(computer.nodeId());
+        own.setNoAi(false);
+        own.moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5);
+        own.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)
+                .addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                        com.projectrebirth.ProjectRebirth.id("wide_gate_test_still"), -1,
+                        net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        helper.succeedWhen(() -> {
+            for (BlockPos pos : row) {
+                helper.assertTrue(level.getBlockState(pos).getValue(net.minecraft.world.level.block.FenceGateBlock.OPEN), "Every gate of the gateway opens: " + pos);
+            }
+            own.discard();
+            end(helper, computer);
+        });
+    }
+
     @GameTest(template = SMALL)
     public static void theFiveStagesComeFromData(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

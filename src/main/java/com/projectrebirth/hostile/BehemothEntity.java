@@ -84,6 +84,17 @@ public final class BehemothEntity extends MutantEntity {
         return java.util.List.of("rake", "slam", "pounce", "backhand");
     }
 
+    /** 2026-11-29, owner's change: one slam brings down the whole wall before it, as wide and as high as its body. */
+    @Override
+    protected Smash smash() {
+        return new Smash(net.minecraft.util.Mth.ceil(getBbWidth()), net.minecraft.util.Mth.ceil(getBbHeight()), 1);
+    }
+
+    @Override
+    protected String breakAnimation() {
+        return "slam";
+    }
+
     @Override
     protected void registerGoals() {
         super.registerGoals();

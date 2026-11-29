@@ -19,6 +19,9 @@ const PLATE = P + 'mind_plating', CABLE = P + 'mind_cable', LAMP = P + 'mind_flo
 const FENCE = [P + 'mind_fence', {east: 'false', north: 'false', south: 'false', waterlogged: 'false', west: 'false'}];
 const GATE = [P + 'mind_gate', {facing: 'north', in_wall: 'true', open: 'false', powered: 'false'}];
 const unit = (id, facing) => [P + id, {facing: facing || 'north'}];
+// 2026-11-29, owner's change: the gates are five blocks wide and the gate of the wall has no lintel, so that the
+// Reaper, the siege crab (3.2 wide) and the Calamity (6 high) go out on a raid too
+const GATE_HALF = 2;
 const pillar = (b, x, z, h, top) => { b.box(x, 0, z, x, h - 1, z, PLATE); b.set(x, h, z, top || LAMP); };
 
 function stage(n) {
@@ -34,7 +37,7 @@ function stage(n) {
     } else if (n === 2) {
         for (let y = 0; y < 2; y++) for (let i = 7; i <= 25; i++) {
             for (const [x, z] of [[i, 7], [i, 25], [7, i], [25, i]]) {
-                const gate = Math.abs(x - M) <= 1 && (z === 7 || z === 25);
+                const gate = Math.abs(x - M) <= GATE_HALF && (z === 7 || z === 25);
                 if (gate) { if (y === 0) b.set(x, 0, z, GATE); } else b.set(x, y, z, FENCE);
             }
         }
@@ -48,8 +51,8 @@ function stage(n) {
         b.box(12, 0, 22, 14, 0, 22, CABLE); b.box(18, 0, 22, 20, 0, 22, CABLE);
         for (let y = 0; y < 4; y++) for (let i = 3; i <= 29; i++) {
             for (const [x, z] of [[i, 3], [i, 29], [3, i], [29, i]]) {
-                const gate = Math.abs(x - M) <= 1 && (z === 3 || z === 29);
-                if (gate && y < 3) { if (y === 0) b.set(x, 0, z, GATE); } else b.set(x, y, z, PLATE);
+                const gate = Math.abs(x - M) <= GATE_HALF && (z === 3 || z === 29);
+                if (gate) { if (y === 0) b.set(x, 0, z, GATE); } else b.set(x, y, z, PLATE);
             }
         }
         for (const [x, z] of [[13, 3], [19, 3], [13, 29], [19, 29]]) b.set(x, 4, z, LAMP);
@@ -65,7 +68,7 @@ function stage(n) {
         for (const [x, z] of [[13, 13], [19, 13], [13, 19], [19, 19]]) { b.box(x, 0, z, x, 5, z, CABLE); b.set(x, 6, z, LAMP); }
         b.box(14, 5, 13, 18, 5, 13, CABLE); b.box(14, 5, 19, 18, 5, 19, CABLE);
         b.box(13, 5, 14, 13, 5, 18, CABLE); b.box(19, 5, 14, 19, 5, 18, CABLE);
-        for (let i = 5; i <= 27; i += 2) for (const [x, z] of [[i, 3], [i, 29], [3, i], [29, i]]) b.set(x, 4, z, PLATE);
+        for (let i = 5; i <= 27; i += 2) for (const [x, z] of [[i, 3], [i, 29], [3, i], [29, i]]) if (!(Math.abs(x - M) <= GATE_HALF && (z === 3 || z === 29))) b.set(x, 4, z, PLATE);
         b.set(9, 0, 13, GEN); b.set(23, 0, 13, GEN);
     }
     return b;

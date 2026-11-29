@@ -63,7 +63,9 @@ public class WayMakingGameTests {
         ServerPlayer player = GuardTurretGameTests.player(helper, GameType.SURVIVAL);
         var pos = helper.absoluteVec(net.minecraft.world.phys.Vec3.atBottomCenterOf(at));
         player.moveTo(pos.x, pos.y, pos.z);
-        player.setInvulnerable(true);
+        // not invulnerable: creatures do not take an invulnerable player for a target; resistance keeps it alive
+        player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 100000, 4, false, false));
+        player.setHealth(player.getMaxHealth());
         return player;
     }
 
@@ -115,8 +117,62 @@ public class WayMakingGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(breached(helper), "The brute breaks through the stone wall: at " + brute.position()
                     + ", target " + brute.getTarget());
+            // a smash of 3 x 3 at once (cobblestone, hardness 2: one blow), not block by block
+            helper.assertTrue(holes(helper) >= 6, "Many blocks go at once: " + holes(helper));
             helper.getLevel().getServer().getPlayerList().remove(player);
             brute.discard();
+        });
+    }
+
+    /** The cells of the walls of the box of {@link #boxed} that are gone. */
+    private static int holes(GameTestHelper helper) {
+        int holes = 0;
+        for (int x = 16; x <= 20; x++) {
+            for (int y = 7; y <= 11; y++) {
+                for (int z = 10; z <= 14; z++) {
+                    boolean shell = x == 16 || x == 20 || y == 11 || z == 10 || z == 14;
+                    if (shell && helper.getLevel().getBlockState(helper.absolutePos(new BlockPos(x, y, z))).isAir()) {
+                        holes++;
+                    }
+                }
+            }
+        }
+        return holes;
+    }
+
+    @GameTest(template = WIDE, batch = "way_behemoth", timeoutTicks = 500)
+    public static void theButcherBringsDownAWallInOneBlow(GameTestHelper helper) {
+        ServerPlayer player = boxed(helper, Blocks.DEEPSLATE);
+        var butcher = helper.spawn(HostileRegistry.BEHEMOTH.get(), new BlockPos(6, 7, 12));
+        butcher.setTarget(player);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(breached(helper), "The butcher breaks into the deepslate box: at " + butcher.position());
+            // the face before its body, as high as the box, at the first and only blow
+            helper.assertTrue(holes(helper) >= 12, "The whole wall before it goes at once: " + holes(helper));
+            helper.getLevel().getServer().getPlayerList().remove(player);
+            butcher.discard();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "way_hear_mutant", timeoutTicks = 200)
+    public static void aMutantHearsAPlayerBehindAWall(GameTestHelper helper) {
+        ServerPlayer player = boxed(helper, Blocks.STONE);
+        var ghoul = helper.spawn(HostileRegistry.GLOWING_GHOUL.get(), new BlockPos(9, 7, 12));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(ghoul.getTarget() == player, "The ghoul goes for the player it hears through the stone: " + ghoul.getTarget());
+            helper.getLevel().getServer().getPlayerList().remove(player);
+            ghoul.discard();
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "way_hear_machine", timeoutTicks = 200)
+    public static void aMachineHearsAPlayerBehindAWall(GameTestHelper helper) {
+        ServerPlayer player = boxed(helper, Blocks.STONE);
+        var archer = helper.spawn(MindRegistry.RANGED.get(0).entity().get(), new BlockPos(9, 7, 12));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(archer.getTarget() == player, "The robot goes for the player it hears through the stone: " + archer.getTarget());
+            helper.getLevel().getServer().getPlayerList().remove(player);
+            archer.discard();
         });
     }
 

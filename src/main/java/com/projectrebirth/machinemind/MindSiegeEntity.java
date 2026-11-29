@@ -145,7 +145,8 @@ public final class MindSiegeEntity extends MindRattlerEntity {
         }
         if (tickCount < nextGroundCheck) return false;
         nextGroundCheck = tickCount + 20;
-        boolean stalled = groundPosition.distanceToSqr(position()) < 0.36;
+        // 2026-11-29: stalled is no nearer to its destination (a crab wedged among the modules of its base jitters about)
+        boolean stalled = groundPosition.distanceTo(destination) - position().distanceTo(destination) < 0.6;
         groundPosition = position();
         if (!stalled) return false;
 

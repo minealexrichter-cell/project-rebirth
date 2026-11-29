@@ -35,6 +35,17 @@ public final class Gunnery {
         return entity instanceof Player player && player.isAlive() && !player.isCreative() && !player.isSpectator();
     }
 
+    /** 2026-11-29, owner's change: a hostile machine hears a player through walls within [hostile.hearing] machines blocks. */
+    public static boolean heard(Mob mob, Entity player) {
+        int hearing = com.projectrebirth.config.RebirthConfig.SERVER_SPEC.isLoaded() ? com.projectrebirth.config.RebirthConfig.MACHINE_HEARING.get() : 16;
+        return player instanceof Player && hearing > 0 && mob.distanceToSqr(player) <= (double) hearing * hearing;
+    }
+
+    /** The nearest fair player within range that the mob sees, or that it hears through walls nearer, or null. */
+    public static Player nearestNoticedPlayer(Mob mob, double range) {
+        return mob.level().getNearestPlayer(mob.getX(), mob.getEyeY(), mob.getZ(), range, e -> fair(e) && (heard(mob, e) || mob.hasLineOfSight(e)));
+    }
+
     /** The nearest fair player within range that the mob can see, or null. */
     public static Player nearestVisiblePlayer(Mob mob, double range) {
         return mob.level().getNearestPlayer(mob.getX(), mob.getEyeY(), mob.getZ(), range, e -> fair(e) && mob.hasLineOfSight(e));

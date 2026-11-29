@@ -15,7 +15,7 @@
       "text": "codex.projectrebirth.mutants.p2"
     },
     {
-      "type": "text",
+      "type": "note",
       "text": "codex.projectrebirth.mutants.p3"
     },
     {
@@ -25,6 +25,10 @@
     {
       "type": "text",
       "text": "codex.projectrebirth.mutants.p5"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.mutants.p6"
     }
   ]
 }

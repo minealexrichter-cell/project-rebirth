@@ -100,7 +100,7 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
      */
     private void makeWay(ServerLevel server) {
         if (breaker == null) {
-            breaker = new BlockBreaker(this);
+            breaker = new BlockBreaker(this).onBlow(() -> triggerAnim("action", "strike"));
         }
         if (placeCooldown > 0) {
             placeCooldown--;
@@ -251,6 +251,7 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
         var sound = plating.getSoundType(server, pos, this);
         server.playSound(null, pos, sound.getPlaceSound(), getSoundSource(), (sound.getVolume() + 1.0f) / 2.0f, sound.getPitch() * 0.8f);
         swing(InteractionHand.MAIN_HAND);
+        triggerAnim("action", "strike");
         wayBlocks++;
         placeCooldown = WastelandConfig.MIND_RATTLER_PLACE_TICKS.get();
         breaker.acted();
@@ -358,8 +359,16 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
         net.minecraft.core.Direction out = Math.abs(dx) >= Math.abs(dz)
                 ? (dx >= 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
                 : (dz >= 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH);
-        BlockPos near = gate.relative(inside ? out.getOpposite() : out, 1), far = gate.relative(inside ? out : out.getOpposite(), 4);
-        BlockPos leg = horizontalDistanceTo(gate) > 1.6 ? near : far;
+        // through the middle of the gateway (five gates side by side), so that a wide machine passes
+        java.util.Set<BlockPos> all = new java.util.HashSet<>(computer.gates(server));
+        net.minecraft.core.Direction across = out.getClockWise();
+        int left = 0, right = 0;
+        while (all.contains(gate.relative(across, right + 1))) right++;
+        while (all.contains(gate.relative(across, -(left + 1)))) left++;
+        gate = gate.relative(across, (right - left) / 2);
+        BlockPos near = gate.relative(inside ? out.getOpposite() : out, 1 + net.minecraft.util.Mth.floor(getBbWidth() / 2)),
+                far = gate.relative(inside ? out : out.getOpposite(), 4 + net.minecraft.util.Mth.ceil(getBbWidth() / 2));
+        BlockPos leg = horizontalDistanceTo(gate) > 1.3 + getBbWidth() / 2 ? near : far;
         gateTick = tickCount;
         if (tickCount % 10 == 0 || getNavigation().isDone()) {
             getNavigation().moveTo(leg.getX() + 0.5, leg.getY(), leg.getZ() + 0.5, 1.0);
@@ -398,7 +407,16 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
         return level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range()),
                 target -> target != this && fair(target) && distanceToSqr(target) <= range() * range()).stream()
                 .sorted(Comparator.comparingDouble(this::distanceToSqr))
-                .filter(target -> getSensing().hasLineOfSight(target)).findFirst().orElse(null);
+                .filter(target -> com.projectrebirth.hostile.Gunnery.heard(this, target) || getSensing().hasLineOfSight(target)).findFirst().orElse(null);
+    }
+
+    /**
+     * 2026-11-29: machines of the mind pass through one another (to a player and the rest they stay solid); a squad in a
+     * gateway used to jam on itself and stand there for good.
+     */
+    @Override
+    public boolean canCollideWith(Entity other) {
+        return !(other instanceof MindUnit) && super.canCollideWith(other);
     }
 
     @Override

@@ -92,7 +92,7 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         var hurtBy = new HurtByTargetGoal(this).setAlertOthers();
-        var players = new NearestAttackableTargetGoal<>(this, Player.class, true);
+        var players = new HearingGoal();
         if (BlockBreaker.strength(getType()) != BlockBreaker.Strength.NONE && RebirthConfig.SERVER_SPEC.isLoaded()) {
             // 2026-11-29, owner's change: a mutant that breaks its way keeps after a player who hides behind a wall
             // (seen first or the one who hit it)
@@ -104,6 +104,27 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
         // 1.9.0, block C: they are beasts of the Wasteland: villagers, animals and machines are prey too, and they keep from fire
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false, MutantEntity::isPrey));
         goalSelector.addGoal(1, new FleeFireGoal(this));
+    }
+
+    /**
+     * 2026-11-29, owner's change: a mutant goes for a player it sees, or one it hears through walls within
+     * [hostile.hearing] mutants blocks (the lore: they come to the noise).
+     */
+    private class HearingGoal extends NearestAttackableTargetGoal<Player> {
+        HearingGoal() {
+            super(MutantEntity.this, Player.class, 10, false, false, null);
+            targetConditions = net.minecraft.world.entity.ai.targeting.TargetingConditions.forCombat().range(getFollowDistance())
+                    .ignoreLineOfSight().selector(MutantEntity.this::noticed);
+        }
+    }
+
+    /** Whether it notices a player: by sight, or by noise within its hearing. */
+    protected boolean noticed(net.minecraft.world.entity.LivingEntity player) {
+        if (getSensing().hasLineOfSight(player)) {
+            return true;
+        }
+        int hearing = RebirthConfig.SERVER_SPEC.isLoaded() ? RebirthConfig.MUTANT_HEARING.get() : 16;
+        return hearing > 0 && distanceToSqr(player) <= (double) hearing * hearing;
     }
 
     protected MeleeAttackGoal meleeGoal() {
@@ -150,6 +171,20 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
         return BlockBreaker.strength(getType());
     }
 
+    /** Its strike animation for a blow at a block (2026-11-29: the breaking is seen). */
+    protected String breakAnimation() {
+        return "attack";
+    }
+
+    /** How a strong mutant smashes a wall: the face it strikes at once and the most blows it takes (null: block by block). */
+    public record Smash(int width, int height, int maxBlows) {
+    }
+
+    @javax.annotation.Nullable
+    protected Smash smash() {
+        return null;
+    }
+
     /**
      * 2026-11-29, owner's change: a mutant held up on the way to its target by a wall, a door or a window breaks through it.
      * The weak ones break only the weak blocks; the brute and the behemoth almost anything but the hard blocks.
@@ -160,7 +195,7 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
             return;
         }
         if (breaker == null) {
-            breaker = new BlockBreaker(this);
+            breaker = new BlockBreaker(this).onBlow(() -> triggerAnim("action", breakAnimation()));
         }
         net.minecraft.world.entity.LivingEntity target = getTarget();
         if (RebirthConfig.SERVER_SPEC.isLoaded() && RebirthConfig.MUTANT_BREAKS.get()) {
@@ -198,6 +233,29 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
             return;
         }
         getNavigation().stop();
+        Smash smash = smash();
+        if (smash != null) {
+            // the brute and the butcher strike the whole face of the wall before them at once
+            java.util.List<net.minecraft.core.BlockPos> cells = breaker.face(server, side, strength, smash.width(), smash.height());
+            if (cells.isEmpty()) {
+                net.minecraft.core.Direction other = BlockBreaker.aside(this, target.position(), side);
+                cells = other == null ? cells : breaker.face(server, other, strength, smash.width(), smash.height());
+            }
+            if (cells.isEmpty()) {
+                breaker.stop(server);
+                return;
+            }
+            float hardest = 0;
+            for (var pos : cells) {
+                hardest = Math.max(hardest, server.getBlockState(pos).getDestroySpeed(server, pos));
+            }
+            int blows = smash.maxBlows() <= 1 ? 1
+                    : net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.ceil(hardest / RebirthConfig.MUTANT_HARDNESS_PER_BLOW.get()), 1, smash.maxBlows());
+            if (breaker.smash(server, cells, blows, RebirthConfig.MUTANT_SMASH_TICKS.get())) {
+                breaker.acted();
+            }
+            return;
+        }
         int ticks = RebirthConfig.MUTANT_BREAK_TICKS.get();
         if (strength == BlockBreaker.Strength.STRONG) {
             ticks = Math.max(1, (int) Math.round(ticks / RebirthConfig.MUTANT_STRONG_BREAK_SPEED.get()));

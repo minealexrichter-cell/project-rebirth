@@ -216,7 +216,7 @@ public abstract class WalkingGunner extends Monster implements GeoEntity {
     }
 
     protected LivingEntity findNewTarget() {
-        return Gunnery.nearestVisiblePlayer(this, range());
+        return Gunnery.nearestNoticedPlayer(this, range());
     }
 
     protected boolean withinCombatPost(LivingEntity target) {

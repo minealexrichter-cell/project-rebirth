@@ -531,7 +531,8 @@ public final class RebirthConfig {
     public static final ModConfigSpec.BooleanValue MUTANTS_HUNT;
     public static final ModConfigSpec.BooleanValue MUTANTS_FLEE_FIRE;
     public static final ModConfigSpec.BooleanValue MUTANT_BREAKS;
-    public static final ModConfigSpec.IntValue MUTANT_BREAK_TICKS, MUTANT_BREAK_MEMORY;
+    public static final ModConfigSpec.IntValue MUTANT_BREAK_TICKS, MUTANT_BREAK_MEMORY, MUTANT_SMASH_TICKS, MUTANT_HEARING, MACHINE_HEARING;
+    public static final ModConfigSpec.DoubleValue MUTANT_HARDNESS_PER_BLOW;
     public static final ModConfigSpec.DoubleValue MUTANT_STRONG_BREAK_SPEED;
     public static final ModConfigSpec.BooleanValue MUTATION_ENABLED;
     public static final ModConfigSpec.IntValue MUTATION_SECONDS;
@@ -1581,10 +1582,22 @@ public final class RebirthConfig {
                 "projectrebirth:breaks_weak_blocks and breaks_strong_blocks, the block tags projectrebirth:weak_blocks and break_proof").push("breaking");
         MUTANT_BREAKS = builder.comment("Mutants break blocks in their way at all").define("enabled", true);
         MUTANT_BREAK_TICKS = builder.comment("Ticks of work for each point of hardness of a block (stone has 1.5, a wooden door 3)").defineInRange("ticksPerHardness", 30, 1, 1200);
-        MUTANT_STRONG_BREAK_SPEED = builder.comment("The brute and the behemoth break this many times as fast").defineInRange("strongSpeed", 2.0, 0.1, 100.0);
+        MUTANT_STRONG_BREAK_SPEED = builder.comment("Other strong breakers (of the entity tag; the brute and the butcher smash, below) break this many times as fast")
+                .defineInRange("strongSpeed", 2.0, 0.1, 100.0);
         MUTANT_BREAK_MEMORY = builder.comment("Seconds a mutant that breaks blocks keeps after a player it cannot see").defineInRange("memorySeconds", 60, 3, 600);
+        // 2026-11-29, owner's change: the brute smashes 3 x 3 blocks in 1 to 3 blows, the butcher a whole wall in one
+        MUTANT_HARDNESS_PER_BLOW = builder.comment("Brute: each blow of its smash takes this much hardness (stone 1.5 and cobblestone 2 go in one blow,",
+                "deepslate 3 in two, harder in three)").defineInRange("bruteHardnessPerBlow", 2.0, 0.1, 100.0);
+        MUTANT_SMASH_TICKS = builder.comment("Ticks between two blows of the smash of the brute and the butcher").defineInRange("smashBlowTicks", 20, 1, 1200);
         builder.pop();
-        builder.pop(2);
+        builder.pop();
+        // 2026-11-29, owner's change: mutants and hostile machines find a player by noise through walls
+        builder.comment("Mutants and hostile machines go for a player they cannot see but hear (noise through walls) within this many blocks; 0 = only by sight")
+                .push("hearing");
+        MUTANT_HEARING = builder.comment("Mutants").defineInRange("mutants", 16, 0, 64);
+        MACHINE_HEARING = builder.comment("Machines of the machine mind and of the ruins (patrol robots, mechs)").defineInRange("machines", 16, 0, 64);
+        builder.pop();
+        builder.pop();
 
         builder.comment("Temperature (1.5.0): the temperature of a place in degrees Celsius, and the heat or cold stress of a human body,",
                 "from -100 (cold) to 100 (heat). Off: no temperature, as in 1.4.1. Artificial bodies do not feel cold; heat goes into",

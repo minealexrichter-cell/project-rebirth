@@ -60,6 +60,12 @@ public class BruteEntity extends MutantEntity {
         return List.of("roar", "charge", "leap", "land", "stun");
     }
 
+    /** 2026-11-29, owner's change: it smashes nine blocks of a wall at once (3 x 3) in one to three blows, by their hardness. */
+    @Override
+    protected Smash smash() {
+        return new Smash(3, 3, 3);
+    }
+
     @Override
     protected void registerGoals() {
         super.registerGoals();

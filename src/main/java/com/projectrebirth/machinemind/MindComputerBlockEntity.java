@@ -179,6 +179,24 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         return plan(server).stream().filter(cell -> cell.state().getBlock() instanceof MindGateBlock).map(MindBase.Cell::pos).toList();
     }
 
+    /** The gates of its outermost ring of walls (none before stage III, when there is only a fence). */
+    public List<BlockPos> outerGates(ServerLevel server) {
+        List<BlockPos> gates = gates(server);
+        int outer = gates.stream().mapToInt(this::ring).max().orElse(0);
+        return outer < 12 ? List.of() : gates.stream().filter(pos -> ring(pos) == outer).toList();
+    }
+
+    private int ring(BlockPos pos) {
+        return Math.max(Math.abs(pos.getX() - worldPosition.getX()), Math.abs(pos.getZ() - worldPosition.getZ()));
+    }
+
+    /** The side of a gate away from the computer. */
+    public net.minecraft.core.Direction outward(BlockPos gate) {
+        int dx = gate.getX() - worldPosition.getX(), dz = gate.getZ() - worldPosition.getZ();
+        return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
+                : (dz >= 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH);
+    }
+
     /** Wakes it whatever the limit of nodes is (the command, tests). */
     public void forceAwake() {
         forced = true;
@@ -561,11 +579,30 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
             return null;
         }
         BlockPos from = module == null ? worldPosition : module;
+        // 2026-11-29: a machine wider than a block (the gatling, the Strider, the crab, the Calamity) is let out before a gate of
+        // the wall, on the ground: inside, among the modules and cables, it got stuck (on the roof of a module, the Calamity)
+        float width = production.entity().getDimensions().width();
+        List<BlockPos> outerGates = width > 1.1f ? outerGates(server) : List.of();
         for (int attempt = 0; attempt < 12; attempt++) {
             boolean large = production.entity() == MindRegistry.SIEGE_CRAB.get() || production.entity() == MindRegistry.CALAMITY.get();
             int spread = calamity ? 15 : large ? 11 : 3;
             BlockPos at = from.offset(server.random.nextInt(2 * spread + 1) - spread, (calamity ? 12 : large ? 9 : 1) + server.random.nextInt(3),
                     server.random.nextInt(2 * spread + 1) - spread);
+            if (!outerGates.isEmpty()) {
+                BlockPos gate = outerGates.get(server.random.nextInt(outerGates.size()));
+                net.minecraft.core.Direction out = outward(gate);
+                BlockPos before = gate.relative(out, 3 + net.minecraft.util.Mth.ceil(width / 2) + server.random.nextInt(4))
+                        .relative(out.getClockWise(), server.random.nextInt(5) - 2);
+                if (!server.isLoaded(before)) {
+                    continue;
+                }
+                at = new BlockPos(before.getX(), server.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        before.getX(), before.getZ()), before.getZ());
+                // on firm ground, not on a fence post or a lamp of a village (a crab stood on one for good)
+                if (!server.getBlockState(at.below()).isFaceSturdy(server, at.below(), net.minecraft.core.Direction.UP)) {
+                    continue;
+                }
+            }
             AABB box = production.entity().getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(at));
             if (!server.isLoaded(at) || !server.noCollision(box)) {
                 continue;

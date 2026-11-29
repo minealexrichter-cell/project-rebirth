@@ -564,7 +564,8 @@ public class ArsenalGameTests {
 
     @GameTest(template = WIDE)
     public static void incendiaryRoundsBurnTheLivingButNotMachines(GameTestHelper helper) {
-        ServerPlayer pilot = pilotWith(helper, SEAT, WeaponRegistry.BATTLE_RIFLE.get(), 5);
+        ServerPlayer pilot = pilotWith(helper, SEAT, WeaponRegistry.ASSAULT_RIFLE.get(), 5);
+        // a shot that does not kill: the dead do not burn
         Weapons.setLoadedKind(pilot.getMainHandItem(), AmmoKind.INCENDIARY);
         Mob living = villager(helper, new BlockPos(4, 2, 4));
         Mob robot = helper.spawnWithNoFreeWill(HostileRegistry.PATROL_ROBOT.get(), new BlockPos(4, 2, 7));
@@ -573,7 +574,7 @@ public class ArsenalGameTests {
         Weapons.Shot first = Weapons.pressTrigger(pilot);
         helper.assertTrue(first != null && first.hits() == 1 && living.getRemainingFireTicks() > 0, "The villager burns, got " + first);
         Weapons.releaseTrigger(pilot);
-        helper.runAfterDelay(RebirthConfig.weapon("battle_rifle").shotIntervalTicks().get() + 1, () -> {
+        helper.runAfterDelay(RebirthConfig.weapon("assault_rifle").shotIntervalTicks().get() + 1, () -> {
             aimAt(pilot, robot);
             Weapons.Shot second = Weapons.pressTrigger(pilot);
             helper.assertTrue(second != null && second.hits() == 1, "The robot is hit, got " + second);

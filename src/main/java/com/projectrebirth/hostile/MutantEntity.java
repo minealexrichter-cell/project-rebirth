@@ -32,6 +32,8 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
     private final RawAnimation idle, walk, attack;
     private final String name;
     private boolean configured;
+    @javax.annotation.Nullable
+    private BlockBreaker breaker;
 
     protected MutantEntity(EntityType<? extends Monster> type, Level level, String name) {
         super(type, level);
@@ -87,7 +89,12 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        var players = new NearestAttackableTargetGoal<>(this, Player.class, true);
+        if (BlockBreaker.strength(getType()) != BlockBreaker.Strength.NONE && RebirthConfig.SERVER_SPEC.isLoaded()) {
+            // 2026-11-29, owner's change: a mutant that breaks its way keeps after a player who hides behind a wall
+            players.setUnseenMemoryTicks(RebirthConfig.MUTANT_BREAK_MEMORY.get() * 20);
+        }
+        targetSelector.addGoal(2, players);
         // 1.9.0, block C: they are beasts of the Wasteland: villagers, animals and machines are prey too, and they keep from fire
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false, MutantEntity::isPrey));
         goalSelector.addGoal(1, new FleeFireGoal(this));
@@ -127,6 +134,63 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
                 setHealth(getMaxHealth());
             }
         }
+        if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+            breakWay(server);
+        }
+    }
+
+    /** How strong a breaker of blocks this kind is (the entity tags projectrebirth:breaks_weak_blocks and breaks_strong_blocks). */
+    protected BlockBreaker.Strength breakStrength() {
+        return BlockBreaker.strength(getType());
+    }
+
+    /**
+     * 2026-11-29, owner's change: a mutant held up on the way to its target by a wall, a door or a window breaks through it.
+     * The weak ones break only the weak blocks; the brute and the behemoth almost anything but the hard blocks.
+     */
+    private void breakWay(net.minecraft.server.level.ServerLevel server) {
+        BlockBreaker.Strength strength = breakStrength();
+        if (strength == BlockBreaker.Strength.NONE) {
+            return;
+        }
+        if (breaker == null) {
+            breaker = new BlockBreaker(this);
+        }
+        net.minecraft.world.entity.LivingEntity target = getTarget();
+        if (target == null || !target.isAlive() || !RebirthConfig.SERVER_SPEC.isLoaded() || !RebirthConfig.MUTANT_BREAKS.get()
+                || distanceToSqr(target) > 32 * 32 || isWithinMeleeAttackRange(target)) {
+            breaker.reset(server);
+            return;
+        }
+        if (!breaker.stuck(target.position())) {
+            return;
+        }
+        net.minecraft.core.Direction side = BlockBreaker.towards(this, target.position());
+        net.minecraft.core.BlockPos block = breaker.obstacle(server, side, strength);
+        if (block == null) {
+            net.minecraft.core.Direction other = BlockBreaker.aside(this, target.position(), side);
+            block = other == null ? null : breaker.obstacle(server, other, strength);
+        }
+        if (block == null) {
+            breaker.stop(server);
+            return;
+        }
+        getNavigation().stop();
+        int ticks = RebirthConfig.MUTANT_BREAK_TICKS.get();
+        if (strength == BlockBreaker.Strength.STRONG) {
+            ticks = Math.max(1, (int) Math.round(ticks / RebirthConfig.MUTANT_STRONG_BREAK_SPEED.get()));
+        }
+        if (breaker.work(server, block, ticks, 10)) {
+            breaker.acted();
+        }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (breaker != null && level() instanceof net.minecraft.server.level.ServerLevel server) {
+            breaker.stop(server);
+        }
+        super.remove(reason);
     }
 
     @Override

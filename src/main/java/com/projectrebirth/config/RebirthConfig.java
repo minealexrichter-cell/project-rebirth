@@ -530,6 +530,9 @@ public final class RebirthConfig {
     public static final ModConfigSpec.IntValue MUTANTS_WORLD_CAP;
     public static final ModConfigSpec.BooleanValue MUTANTS_HUNT;
     public static final ModConfigSpec.BooleanValue MUTANTS_FLEE_FIRE;
+    public static final ModConfigSpec.BooleanValue MUTANT_BREAKS;
+    public static final ModConfigSpec.IntValue MUTANT_BREAK_TICKS, MUTANT_BREAK_MEMORY;
+    public static final ModConfigSpec.DoubleValue MUTANT_STRONG_BREAK_SPEED;
     public static final ModConfigSpec.BooleanValue MUTATION_ENABLED;
     public static final ModConfigSpec.IntValue MUTATION_SECONDS;
     public static final ModConfigSpec.IntValue MUTATION_RADIUS;
@@ -1573,6 +1576,14 @@ public final class RebirthConfig {
         // 2026-11-29, owner's change: the wrecks of machines go away too (they used to stay for ever)
         WRECK_LIFETIME = builder.comment("Wreck of a machine or a body (ruins, the machine mind, wanderers): ticks until it sinks away (24000 = 20 minutes; 0 = never).",
                 "The wrecks a player can mend (his power armor, garrison machines) are not wrecks of this kind and stay").defineInRange("wreckLifetime", 24000, 0, 2400000);
+        // 2026-11-29, owner's change: mutants break their way to a target (the game rule mobGriefing applies)
+        builder.comment("Mutants held up on the way to their target break through. Which kinds break which blocks is in the data: the entity tags",
+                "projectrebirth:breaks_weak_blocks and breaks_strong_blocks, the block tags projectrebirth:weak_blocks and break_proof").push("breaking");
+        MUTANT_BREAKS = builder.comment("Mutants break blocks in their way at all").define("enabled", true);
+        MUTANT_BREAK_TICKS = builder.comment("Ticks of work for each point of hardness of a block (stone has 1.5, a wooden door 3)").defineInRange("ticksPerHardness", 30, 1, 1200);
+        MUTANT_STRONG_BREAK_SPEED = builder.comment("The brute and the behemoth break this many times as fast").defineInRange("strongSpeed", 2.0, 0.1, 100.0);
+        MUTANT_BREAK_MEMORY = builder.comment("Seconds a mutant that breaks blocks keeps after a player it cannot see").defineInRange("memorySeconds", 30, 3, 600);
+        builder.pop();
         builder.pop(2);
 
         builder.comment("Temperature (1.5.0): the temperature of a place in degrees Celsius, and the heat or cold stress of a human body,",

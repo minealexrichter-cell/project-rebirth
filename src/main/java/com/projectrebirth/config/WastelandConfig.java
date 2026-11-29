@@ -108,6 +108,8 @@ public final class WastelandConfig {
     public static ModConfigSpec.IntValue MIND_RAID_RADIUS, MIND_RAID_INTERVAL, MIND_RAID_SIZE, MIND_RAID_DURATION, MIND_SUPPRESSION_TICKS;
     public static ModConfigSpec.DoubleValue MIND_RATTLER_HEALTH, MIND_RATTLER_SPEED, MIND_RATTLER_DAMAGE, MIND_RATTLER_RANGE;
     public static ModConfigSpec.IntValue MIND_RATTLER_RADIUS, MIND_RATTLER_INTERVAL;
+    public static ModConfigSpec.BooleanValue MIND_RATTLER_BUILDS;
+    public static ModConfigSpec.IntValue MIND_RATTLER_BREAK_TICKS, MIND_RATTLER_WAY_BLOCKS, MIND_RATTLER_PLACE_TICKS;
     public static ModConfigSpec.DoubleValue MIND_REAPER_HEALTH, MIND_REAPER_SPEED, MIND_REAPER_DAMAGE, MIND_REAPER_REACH;
     public static ModConfigSpec.DoubleValue MIND_GATLING_SWORD_REACH, MIND_GATLING_SWORD_DAMAGE;
     public static ModConfigSpec.IntValue MIND_REAPER_INTERVAL;
@@ -315,6 +317,13 @@ public final class WastelandConfig {
         MIND_RATTLER_RANGE = builder.defineInRange("detectionRange", 24.0, 4.0, 64.0);
         MIND_RATTLER_RADIUS = builder.defineInRange("patrolRadius", 32, 4, 128);
         MIND_RATTLER_INTERVAL = builder.defineInRange("attackIntervalTicks", 18, 1, 1200);
+        // 2026-11-29, owner's change: Rattlers break and put blocks to make a way to a player who hides and to the target of a raid
+        MIND_RATTLER_BUILDS = builder.comment("Rattlers held up on the way to a player or to the target of a raid break blocks and put plating of the node",
+                "(stairs, bridges); the game rule mobGriefing applies, what they may not break is the block tag projectrebirth:break_proof")
+                .define("makeWays", true);
+        MIND_RATTLER_BREAK_TICKS = builder.comment("Ticks of work for each point of hardness of a block it breaks (stone has 1.5)").defineInRange("breakTicksPerHardness", 20, 1, 1200);
+        MIND_RATTLER_WAY_BLOCKS = builder.comment("Blocks of plating one Rattler puts in its life").defineInRange("wayBlocks", 64, 0, 10000);
+        MIND_RATTLER_PLACE_TICKS = builder.comment("Ticks between two blocks it puts").defineInRange("placeTicks", 10, 1, 1200);
         builder.pop();
         builder.push("siege");
         MIND_SIEGE_BREAKS = builder.define("explosionsBreakBlocks", true);

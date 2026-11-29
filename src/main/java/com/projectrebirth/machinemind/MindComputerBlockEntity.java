@@ -467,12 +467,11 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         if (target == null) {
             return;
         }
-        var squad = server.getEntitiesOfClass(MindRattlerEntity.class, new AABB(worldPosition).inflate(28),
+        // 2026-11-29, owner's change: any machine of the node goes (every fighting kind; never a work drone), from all over its
+        // land, the kinds taken in turn so that a squad is mixed, the nearest of each kind first
+        var squad = raidSquad(server.getEntitiesOfClass(MindRattlerEntity.class, new AABB(worldPosition).inflate(UNIT_RANGE, 32, UNIT_RANGE),
                 robot -> robot.isAlive() && nodeId.equals(robot.node()) && !robot.onRaid()
-                        && (!(robot instanceof MindCalamityEntity) || stage >= 5)).stream()
-                .sorted(java.util.Comparator.<MindRattlerEntity>comparingInt(robot -> robot instanceof MindCalamityEntity ? 0 : 1)
-                        .thenComparingDouble(robot -> worldPosition.distToCenterSqr(robot.position())))
-                .limit(WastelandConfig.MIND_RAID_SIZE.get()).toList();
+                        && (!(robot instanceof MindCalamityEntity) || stage >= 5)), WastelandConfig.MIND_RAID_SIZE.get());
         if (squad.size() < 2) {
             return;
         }
@@ -482,6 +481,29 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         nodes.recordRaid(nodeId, target, until);
         squad.forEach(robot -> robot.sendOnRaid(target, until));
         setChanged();
+    }
+
+    /** The squad of a raid: the Calamity first, then the kinds in turn, the nearest machine of each first. */
+    public static List<MindRattlerEntity> raidSquad(List<MindRattlerEntity> robots, BlockPos from, int size) {
+        Map<EntityType<?>, java.util.ArrayDeque<MindRattlerEntity>> kinds = new LinkedHashMap<>();
+        robots.stream().sorted(java.util.Comparator.<MindRattlerEntity>comparingInt(robot -> robot instanceof MindCalamityEntity ? 0 : 1)
+                        .thenComparingDouble(robot -> from.distToCenterSqr(robot.position())))
+                .forEach(robot -> kinds.computeIfAbsent(robot.getType(), type -> new java.util.ArrayDeque<>()).add(robot));
+        List<MindRattlerEntity> squad = new ArrayList<>();
+        while (squad.size() < size && !kinds.isEmpty()) {
+            for (var it = kinds.values().iterator(); it.hasNext() && squad.size() < size; ) {
+                var queue = it.next();
+                squad.add(queue.poll());
+                if (queue.isEmpty()) {
+                    it.remove();
+                }
+            }
+        }
+        return squad;
+    }
+
+    private List<MindRattlerEntity> raidSquad(List<MindRattlerEntity> robots, int size) {
+        return raidSquad(robots, worldPosition, size);
     }
 
     public int units(ServerLevel server, EntityType<?> type) {

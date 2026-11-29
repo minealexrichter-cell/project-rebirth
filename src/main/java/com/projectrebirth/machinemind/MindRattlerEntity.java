@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 import com.projectrebirth.config.WastelandConfig;
+import com.projectrebirth.hostile.BlockBreaker;
 import com.projectrebirth.hostile.RemainsEntity;
 import com.projectrebirth.hostile.WalkingGunner;
 
@@ -36,6 +37,18 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
     private int meleeCooldown;
     private BlockPos raidTarget;
     private long raidUntil;
+    // 2026-11-29, owner's change: a Rattler makes its way to a player who hides and to the target of a raid
+    private static final net.minecraft.tags.TagKey<EntityType<?>> BUILDERS = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.ENTITY_TYPE, com.projectrebirth.ProjectRebirth.id("builds_ways"));
+    @javax.annotation.Nullable
+    private BlockBreaker breaker;
+    @javax.annotation.Nullable
+    private LivingEntity quarry;
+    private int wayBlocks;
+    private int placeCooldown;
+    @javax.annotation.Nullable
+    private BlockPos pillarAt;
+    private int pillarTicks;
 
     public MindRattlerEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -71,6 +84,207 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
                 throughGate(server, post());
             }
         }
+        if (!isRemoved() && level() instanceof ServerLevel server && getType().is(BUILDERS)) {
+            makeWay(server);
+        }
+    }
+
+    // ------------------------------------------------------------------ making its way
+
+    /**
+     * Held up on the way to its target, to a player it cannot see but knows of (within its reach) or to the target of its raid,
+     * it breaks what stands in its way (all but the hard blocks) and puts plating of the node: a step up to a goal above it,
+     * a bridge over a gap. Going down to a goal below, it digs a stair down. Other machines walk the way after it.
+     */
+    private void makeWay(ServerLevel server) {
+        if (breaker == null) {
+            breaker = new BlockBreaker(this);
+        }
+        if (placeCooldown > 0) {
+            placeCooldown--;
+        }
+        boolean on = WastelandConfig.MIND_RATTLER_BUILDS.get() && net.neoforged.neoforge.event.EventHooks.canEntityGrief(server, this);
+        LivingEntity target = getTarget();
+        if (target != null || !on) {
+            quarry = null;
+        } else if (tickCount % 20 == 0 || quarry != null && !quarryFair(quarry)) {
+            quarry = hiddenQuarry();
+        }
+        LivingEntity chase = target != null ? target : quarry;
+        Vec3 goal = chase != null ? chase.position() : onRaid() ? Vec3.atBottomCenterOf(raidTarget) : null;
+        if (goal == null || !on) {
+            breaker.reset(server);
+            return;
+        }
+        double dx = goal.x - getX(), dz = goal.z - getZ();
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        int dy = net.minecraft.util.Mth.floor(goal.y + 0.2) - blockPosition().getY();
+        if (flat < 1.2 && Math.abs(dy) <= 1 || chase != null && isWithinMeleeAttackRange(chase)) {
+            breaker.reset(server);
+            return;
+        }
+        if (chase != null && chase == quarry && !breaker.busy() && tickCount % 20 == 0) {
+            getNavigation().moveTo(quarry, 1.0);
+        }
+        if (!breaker.stuck(goal)) {
+            return;
+        }
+        if (pillarAt != null && pillar(server)) {
+            return;
+        }
+        net.minecraft.core.Direction side = BlockBreaker.towards(this, goal);
+        boolean done = flat >= 1.5 && wayStep(server, side, dy, flat);
+        if (!done && flat >= 1.5) {
+            net.minecraft.core.Direction other = BlockBreaker.aside(this, goal, side);
+            done = other != null && wayStep(server, other, dy, flat);
+        }
+        if (!done && dy >= 2) {
+            // shut in front or right below its goal: up on a pillar of its own
+            done = pillarUp(server);
+        }
+        if (!done) {
+            breaker.stop(server);
+        }
+    }
+
+    /** Jumps to put a block under itself (room above its head first). */
+    private boolean pillarUp(ServerLevel server) {
+        BlockPos feet = blockPosition();
+        if (BlockBreaker.blocks(server, feet.above(2))) {
+            return dig(server, feet.above(2));
+        }
+        if (wayBlocks >= WastelandConfig.MIND_RATTLER_WAY_BLOCKS.get() || !server.getBlockState(feet).canBeReplaced()) {
+            return false;
+        }
+        if (onGround() && placeCooldown == 0) {
+            getNavigation().stop();
+            getJumpControl().jump();
+            pillarAt = feet.immutable();
+            pillarTicks = 0;
+            breaker.acted();
+        }
+        return true;
+    }
+
+    /** In the jump of a pillar: the block goes under it once it is high enough. */
+    private boolean pillar(ServerLevel server) {
+        BlockPos at = pillarAt;
+        if (getY() >= at.getY() + 1.0) {
+            pillarAt = null;
+            put(server, at);
+            return true;
+        }
+        if (++pillarTicks > 15) {
+            pillarAt = null;
+            return false;
+        }
+        getNavigation().stop();
+        return true;
+    }
+
+    /** One step of its way to this side; false when the way that side is shut by what it may not break or put. */
+    private boolean wayStep(ServerLevel server, net.minecraft.core.Direction side, int dy, double flat) {
+        BlockPos feet = blockPosition();
+        BlockPos front = feet.relative(side);
+        if (dy >= 1) {
+            // up: a step ahead, room above the step and above its own head for the jump
+            for (BlockPos room : new BlockPos[] {feet.above(2), front.above(1), front.above(2)}) {
+                if (BlockBreaker.blocks(server, room)) {
+                    return dig(server, room);
+                }
+            }
+            if (!BlockBreaker.blocks(server, front)) {
+                return put(server, front);
+            }
+            walkTo(front.above(), true);
+            return true;
+        }
+        if (dy <= -2 && flat <= 3.0) {
+            // down: a stair down ahead
+            for (BlockPos room : new BlockPos[] {front.above(1), front, front.below()}) {
+                if (BlockBreaker.blocks(server, room)) {
+                    return dig(server, room);
+                }
+            }
+            walkTo(front, false);
+            return true;
+        }
+        for (BlockPos room : new BlockPos[] {front, front.above(1)}) {
+            if (BlockBreaker.blocks(server, room)) {
+                return dig(server, room);
+            }
+        }
+        if (!BlockBreaker.blocks(server, front.below()) && !BlockBreaker.blocks(server, front.below(2))) {
+            // a gap: a bridge
+            return put(server, front.below());
+        }
+        walkTo(front, false);
+        return true;
+    }
+
+    private boolean dig(ServerLevel server, BlockPos pos) {
+        if (!breaker.mayBreak(server, pos, BlockBreaker.Strength.STRONG)) {
+            return false;
+        }
+        getNavigation().stop();
+        if (breaker.work(server, pos, WastelandConfig.MIND_RATTLER_BREAK_TICKS.get(), 8)) {
+            breaker.acted();
+        }
+        return true;
+    }
+
+    /** Puts a block of plating of the node, if it has any left and nothing stands there. */
+    private boolean put(ServerLevel server, BlockPos pos) {
+        var plating = MindRegistry.PLATING.get().defaultBlockState();
+        if (wayBlocks >= WastelandConfig.MIND_RATTLER_WAY_BLOCKS.get() || !server.isLoaded(pos) || !server.getBlockState(pos).canBeReplaced()
+                || !server.isUnobstructed(plating, pos, net.minecraft.world.phys.shapes.CollisionContext.empty())) {
+            return false;
+        }
+        getNavigation().stop();
+        getLookControl().setLookAt(Vec3.atCenterOf(pos));
+        if (placeCooldown > 0) {
+            return true;
+        }
+        server.setBlockAndUpdate(pos, plating);
+        var sound = plating.getSoundType(server, pos, this);
+        server.playSound(null, pos, sound.getPlaceSound(), getSoundSource(), (sound.getVolume() + 1.0f) / 2.0f, sound.getPitch() * 0.8f);
+        swing(InteractionHand.MAIN_HAND);
+        wayBlocks++;
+        placeCooldown = WastelandConfig.MIND_RATTLER_PLACE_TICKS.get();
+        breaker.acted();
+        return true;
+    }
+
+    private void walkTo(BlockPos pos, boolean jump) {
+        getNavigation().stop();
+        getMoveControl().setWantedPosition(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.0);
+        if (jump && onGround()) {
+            getJumpControl().jump();
+        }
+    }
+
+    /** A player it cannot see but knows of: the nearest it would fight, within its reach. */
+    @javax.annotation.Nullable
+    private LivingEntity hiddenQuarry() {
+        return level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, getBoundingBox().inflate(range()), this::quarryFair).stream()
+                .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+    }
+
+    private boolean quarryFair(LivingEntity quarry) {
+        return quarry.isAlive() && quarry instanceof net.minecraft.world.entity.player.Player && fair(quarry) && withinCombatPost(quarry);
+    }
+
+    /** The blocks of plating it has put. */
+    public int wayBlocks() {
+        return wayBlocks;
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (breaker != null && level() instanceof ServerLevel server) {
+            breaker.stop(server);
+        }
+        super.remove(reason);
     }
 
     public boolean onRaid() {
@@ -241,6 +455,7 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
             tag.putLong("RaidTarget", raidTarget.asLong());
             tag.putLong("RaidUntil", raidUntil);
         }
+        tag.putInt("WayBlocks", wayBlocks);
     }
 
     @Override
@@ -249,6 +464,7 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
         node = tag.hasUUID("Node") ? tag.getUUID("Node") : null;
         raidTarget = tag.contains("RaidTarget") ? BlockPos.of(tag.getLong("RaidTarget")) : null;
         raidUntil = tag.getLong("RaidUntil");
+        wayBlocks = tag.getInt("WayBlocks");
     }
 
     @Override

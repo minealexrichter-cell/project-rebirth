@@ -676,6 +676,47 @@ public class MachineMindGameTests {
         });
     }
 
+    @GameTest(template = WIDE, batch = "mind_raid_shelter", timeoutTicks = 300)
+    public static void raidersGoToAnOccupiedShelter(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var computer = node(helper, new BlockPos(4, 7, 11));
+        computer.setStage(level, 3);
+        var one = helper.spawn(MindRegistry.RATTLER.get(), new BlockPos(8, 7, 10));
+        var two = helper.spawn(MindRegistry.RATTLER.get(), new BlockPos(8, 7, 12));
+        one.setNode(computer.nodeId());
+        two.setNode(computer.nodeId());
+        one.setNoAi(true);
+        two.setNoAi(true);
+        // a sealed stone box of 5x5x5 with an air filtration unit in its middle
+        for (int x = 18; x <= 22; x++) {
+            for (int y = 7; y <= 11; y++) {
+                for (int z = 9; z <= 13; z++) {
+                    boolean shell = x == 18 || x == 22 || y == 7 || y == 11 || z == 9 || z == 13;
+                    helper.setBlock(new BlockPos(x, y, z), shell ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR);
+                }
+            }
+        }
+        BlockPos unit = new BlockPos(20, 8, 11);
+        helper.setBlock(unit, com.projectrebirth.shelter.ShelterRegistry.AIR_FILTRATION_UNIT.get());
+        var server = level.getServer();
+        var owner = GuardTurretGameTests.player(helper, net.minecraft.world.level.GameType.SURVIVAL);
+        var shelter = helper.absolutePos(unit);
+        owner.moveTo(shelter.getX() + 0.5, shelter.getY() + 4, shelter.getZ() + 0.5);
+        owner.setInvulnerable(true);
+        helper.runAfterDelay(2, () -> {
+            var room = com.projectrebirth.shelter.Shelters.of(level).scanNow(shelter);
+            helper.assertTrue(room != null && room.isSealed(), "The shelter is sealed");
+            helper.succeedWhen(() -> {
+                helper.assertTrue(one.onRaid() && two.onRaid(), "A squad leaves for the occupied shelter");
+                helper.assertTrue(com.projectrebirth.machinemind.MindRaids.warning(level, shelter) != 0, "The shelter receives a warning");
+                server.getPlayerList().remove(owner);
+                one.discard();
+                two.discard();
+                end(helper, computer);
+            });
+        });
+    }
+
     @GameTest(template = WIDE, batch = "mind_gate", timeoutTicks = 90)
     public static void aRobotOnlyOpensItsNodesGate(GameTestHelper helper) {
         var level = helper.getLevel();

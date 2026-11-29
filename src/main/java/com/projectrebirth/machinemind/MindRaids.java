@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.phys.AABB;
 
-/** Chooses the nearest occupied target without loading terrain or sending a raid to an empty player base. */
+/** Chooses the nearest occupied target (faction core, sealed shelter, wanderer camp, village) without loading terrain or sending a raid to an empty player base. */
 public final class MindRaids {
     static final int OCCUPANCY = 40;
 
@@ -35,6 +35,17 @@ public final class MindRaids {
             for (var core : faction.cores()) {
                 if (core.dimension().equals(level.dimension())) {
                     sites.add(core.pos().above());
+                }
+            }
+        }
+        // a shelter: a sealed room with an air filtration unit, as for a mutant wave
+        var shelters = com.projectrebirth.shelter.Shelters.find(level);
+        if (shelters != null) {
+            var units = java.util.Arrays.stream(shelters.unitPositions()).mapToObj(BlockPos::of)
+                    .filter(pos -> pos.distSqr(origin) <= radius * (double) radius).toList();
+            for (var room : shelters.roomsOf(units)) {
+                if (room.isSealed() && !room.units().isEmpty()) {
+                    sites.add(BlockPos.of(room.units().iterator().nextLong()));
                 }
             }
         }

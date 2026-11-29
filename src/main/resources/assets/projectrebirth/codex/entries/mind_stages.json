@@ -24,6 +24,10 @@
     },
     {
       "type": "text",
+      "text": "codex.projectrebirth.mind_stages.p5"
+    },
+    {
+      "type": "text",
       "text": "codex.projectrebirth.fact.mind_stages"
     }
   ]

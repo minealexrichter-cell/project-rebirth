@@ -422,8 +422,8 @@ category('environment', P + 'respirator', 'Hostile Environment', 'Враждеб
             'АРХИВАРИУС · МАШИННЫЙ РАЗУМ\n\nУцелевшие узлы «Контура», боевой сети Союза. Сорок лет они спали и берегли энергию. Теперь они просыпаются. У «Контура» нет злобы, и цель одна: продолжить войну. Противник — всё, что не он.'),
         entity(P + 'mind_drone', 'A work drone: it builds, and flies from a fight.', 'Рабочий дрон: строит, а от боя улетает.'),
         note('L.: Dark metal, red lines, no marking. If you see that, the node already sees you.', 'Л.: Тёмный металл, красные линии, никакой маркировки. Если ты это видишь — узел уже видит тебя.'),
-        text('REFERENCE\n\nA node may lie in new land no nearer than 1500 blocks from the middle of the world; up to 3 work at once, and while all 3 stand no new one appears; when one is destroyed, a new node may lie in land not yet explored. Drones fell natural trees and take stone and ore about the node, never on the land of a faction; they build over nothing a player put. The monitoring station, the sensors and the console show a node and its stage.',
-            'СПРАВКА\n\nУзел бывает в новых землях не ближе 1500 блоков от центра мира; одновременно в мире работают до 3, и пока стоят все три, новые не появляются. Когда один уничтожен, новый узел может найтись в ещё не разведанных землях. Дроны рубят естественные деревья и берут камень и руду вокруг узла, но не на территории фракций; поверх построек игрока не строят. Узел и его стадию показывают станция мониторинга, сенсоры и пульт.'),
+        text('REFERENCE\n\nA node may lie in any new land; up to 3 work at once, and while all 3 stand no new one appears; when one is destroyed, a new node may lie in land not yet explored. Drones fell natural trees and take stone and ore about the node, never on the land of a faction; they build over nothing a player put. The monitoring station, the sensors and the console show a node and its stage.',
+            'СПРАВКА\n\nУзел может найтись в любых новых землях; одновременно в мире работают до 3, и пока стоят все три, новые не появляются. Когда один уничтожен, новый узел может найтись в ещё не разведанных землях. Дроны рубят естественные деревья и берут камень и руду вокруг узла, но не на территории фракций; поверх построек игрока не строят. Узел и его стадию показывают станция мониторинга, сенсоры и пульт.'),
         text('Game rules: rebirthMachineMind (nodes wake and work), rebirthMachineMindMaxStage (the highest stage).', 'Правила игры: rebirthMachineMind (узлы просыпаются и работают), rebirthMachineMindMaxStage (высшая стадия).')
     ]),
     entry('mind_node', P + 'mind_computer', 1, 4, ['machine_mind'], 'Node and Factory', 'Узел и завод', [
@@ -1079,8 +1079,8 @@ const facts = {
     path: ['Base minimum calm before a catastrophe: %s min.', 'Базовый минимальный интервал до катастрофы: %s мин.'],
     wasteland_stages: ['Base stage dates: II from day %s, III from day %s, IV from day %s. The preset changes their timing.',
         'Базовые сроки: II с дня %s, III с дня %s, IV с дня %s. Набор сложности меняет темп.'],
-    machine_mind: ['Minimum distance from world center: %s blocks. Maximum awakened nodes: %s.',
-        'Минимальное расстояние от центра мира: %s блоков. Максимум пробудившихся узлов: %s.'],
+    machine_mind: ['Nodes working at once: up to %s.',
+        'Одновременно работающих узлов: до %s.'],
     mind_node: ['Points lost: destroyed factory module %s, generator %s, drone %s.',
         'Потеря очков: уничтоженный модуль %s, генератор %s, дрон %s.'],
     mind_stages: ['Points for stages II / III / IV / V: %s / %s / %s / %s. Per kill: creature %s, player %s; per mined block %s. Maximum ahead of the Wasteland: %s stages.',

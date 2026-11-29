@@ -29,15 +29,8 @@ public final class StructureSwitches {
         return x * x + z * z >= (double) radius * radius;
     }
 
-    /** 1.9.0, block F: the same, and a node of the machine mind much farther out. */
+    /** The same for every kind (owner's change to 1.9.0: a node of the machine mind keeps no farther distance of its own). */
     public static boolean outsideSafeArea(String key, int chunkX, int chunkZ) {
-        if (key.equals(MIND)) {
-            int radius = RebirthConfig.SERVER_SPEC.isLoaded() ? com.projectrebirth.config.WastelandConfig.MIND_MIN_DISTANCE.get() : 1500;
-            double x = chunkX * 16.0 + 8.0, z = chunkZ * 16.0 + 8.0;
-            if (x * x + z * z < (double) radius * radius) {
-                return false;
-            }
-        }
         return outsideSafeArea(chunkX, chunkZ);
     }
 

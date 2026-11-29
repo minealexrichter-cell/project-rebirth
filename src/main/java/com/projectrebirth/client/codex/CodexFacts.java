@@ -21,7 +21,7 @@ final class CodexFacts {
             case "path" -> new Object[] {setting(RebirthConfig.ENVIRONMENT_MIN_CALM_SECONDS) / 60f};
             case "wasteland_stages" -> new Object[] {setting(WastelandConfig.STAGE2_DAY),
                     setting(WastelandConfig.STAGE3_DAY), setting(WastelandConfig.STAGE4_DAY)};
-            case "machine_mind" -> new Object[] {setting(WastelandConfig.MIND_MIN_DISTANCE), setting(WastelandConfig.MIND_MAX_NODES)};
+            case "machine_mind" -> new Object[] {setting(WastelandConfig.MIND_MAX_NODES)};
             case "mind_node" -> new Object[] {setting(WastelandConfig.MIND_MODULE_PENALTY),
                     setting(WastelandConfig.MIND_GENERATOR_PENALTY), setting(WastelandConfig.MIND_DRONE_PENALTY)};
             case "mind_stages" -> new Object[] {setting(WastelandConfig.MIND_STAGE_POINTS[0]), setting(WastelandConfig.MIND_STAGE_POINTS[1]),

@@ -113,7 +113,7 @@ public final class WastelandConfig {
     public static ModConfigSpec.DoubleValue MIND_REAPER_HEALTH, MIND_REAPER_SPEED, MIND_REAPER_DAMAGE, MIND_REAPER_REACH;
     public static ModConfigSpec.DoubleValue MIND_GATLING_SWORD_REACH, MIND_GATLING_SWORD_DAMAGE;
     public static ModConfigSpec.IntValue MIND_REAPER_INTERVAL;
-    public static ModConfigSpec.IntValue MIND_MAX_NODES, MIND_MIN_DISTANCE, MIND_AHEAD, MIND_START_RESOURCES, MIND_MAX_RESOURCES, MIND_BLOCK_COST, MIND_BLOCK_WORTH, MIND_INCOME,
+    public static ModConfigSpec.IntValue MIND_MAX_NODES, MIND_AHEAD, MIND_START_RESOURCES, MIND_MAX_RESOURCES, MIND_BLOCK_COST, MIND_BLOCK_WORTH, MIND_INCOME,
             MIND_BUILD_TICKS, MIND_GATHER_RANGE, MIND_MODULE_PENALTY, MIND_GENERATOR_PENALTY, MIND_DRONE_PENALTY,
             MIND_POINTS_MOB, MIND_POINTS_PLAYER, MIND_POINTS_BLOCK;
     /** Points a node needs to go from stage I to II, II to III, III to IV and IV to V. */
@@ -277,7 +277,6 @@ public final class WastelandConfig {
                 "rebirthMachineMindMaxStage apply per world").push("mind");
         MIND_ENABLED = builder.comment("The whole system: off, no node is generated and those there are sleep").define("enabled", true);
         MIND_MAX_NODES = builder.comment("Nodes alive at once in one world; while that many live no new base is generated (destroyed ones do not count)").defineInRange("maxNodes", 3, 0, 1000);
-        MIND_MIN_DISTANCE = builder.comment("No node is generated closer to the middle of the world, blocks").defineInRange("minDistance", 1500, 0, 1_000_000);
         MIND_AHEAD = builder.comment("The stage of the mind is at most this much above the stage of the Wasteland").defineInRange("stagesAhead", 1, 0, 5);
         MIND_START_RESOURCES = builder.comment("Resources of a node that wakes (a block of the base takes blockCost)").defineInRange("startResources", 60, 0, 100_000);
         MIND_MAX_RESOURCES = builder.comment("Resources a node can store").defineInRange("maxResources", 400, 1, 100_000);

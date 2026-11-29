@@ -864,8 +864,10 @@ public class MachineMindGameTests {
         MindNodes copy = MindNodes.load(nodes.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
         helper.assertTrue(copy.all().size() == 3 && !copy.alive(a) && copy.byId(a).stage() == 3 && copy.byNumber(2).id().equals(b), "Kept with the world");
         helper.assertTrue(copy.near(level, 490, 0, 32).size() == 1 && copy.near(level, 0, 0, 32).size() == 1, "Only the living are seen, within range");
-        helper.assertFalse(StructureSwitches.outsideSafeArea(StructureSwitches.MIND, 60, 60), "No node near the middle of the world");
-        helper.assertTrue(StructureSwitches.outsideSafeArea(StructureSwitches.MIND, 120, 0), "Far from it there may be");
+        // owner's change: no distance of its own, only the safe area of every structure
+        int radius = com.projectrebirth.config.RebirthConfig.STRUCTURES_SAFE_RADIUS.get();
+        helper.assertFalse(StructureSwitches.outsideSafeArea(StructureSwitches.MIND, 0, 0), "No node at the middle of the world");
+        helper.assertTrue(StructureSwitches.outsideSafeArea(StructureSwitches.MIND, radius / 16 + 1, 0), "Just beyond the safe area there may be");
         helper.succeed();
     }
 

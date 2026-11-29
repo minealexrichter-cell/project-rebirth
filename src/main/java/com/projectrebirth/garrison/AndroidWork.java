@@ -163,6 +163,8 @@ public final class AndroidWork {
     private int pickupWait;
     /** Ticks between two blocks broken, as a player has (block J: the vanilla delay of five ticks). */
     private int pause;
+    /** 1.9: the wear of its tool not yet taken (a share of a point; see {@link #wear}). */
+    private float toolWear;
     private final EnumSet<ConsoleAlarm> raised = EnumSet.noneOf(ConsoleAlarm.class);
 
     AndroidWork(AndroidEntity android) {
@@ -342,6 +344,19 @@ public final class AndroidWork {
         if (on ? raised.add(alarm) : raised.remove(alarm)) {
             ConsoleLink.report(android, android.machineCore(), alarm, on);
         }
+    }
+
+    /** For tests and benches: what it is doing now, in one line. */
+    String debugState() {
+        return "job=" + job + " cursor=" + cursor + "/" + (task.from().isPresent() && task.to().isPresent() ? cells() : -1)
+                + " deferred=" + deferredMineLayer + " approach=" + approach + " unloading=" + unloading + " rest=" + rest
+                + " blocked=" + blockedJobs.size() + " skipped=" + skipped.size() + " routeBlocked=" + route.blocked()
+                + " pos=" + android.blockPosition() + " nav=" + !android.getNavigation().isDone()
+                + (android.getNavigation().getPath() != null ? "(" + android.getNavigation().getPath().getNextNodeIndex() + "/" + android.getNavigation().getPath().getNodeCount() + ")" : "")
+                + " blockedFor=" + (suppliesBlockedUntil - android.level().getGameTime()) + " onGround=" + android.onGround() + " working=" + android.working()
+                + " charge=" + (int) android.charge() + " hand=" + android.gear().getItem(0) + " route[" + route.debugState() + "]"
+                + (task.chest().isPresent() ? " chestUse=" + canUseContainer(android.position(), task.chest().get())
+                        + " chestDist=" + String.format("%.2f", android.position().distanceToSqr(Vec3.atCenterOf(task.chest().get()))) : "");
     }
 
     /** Public for tests (through the android): the reports it raised. */
@@ -1435,9 +1450,7 @@ public final class AndroidWork {
                 }
                 level.setBlockAndUpdate(now.pos(), Blocks.FARMLAND.defaultBlockState());
                 level.playSound(null, now.pos(), SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0f, 1.0f);
-                hoe.hurtAndBreak(1, level, android, item -> {
-                });
-                android.gear().setChanged();
+                wear(level, hoe);
                 android.workSwing();
                 finishJob(true);
             }
@@ -1521,21 +1534,44 @@ public final class AndroidWork {
         }
         boolean keep = path || !mining() || keepsAll() || isOre(state);
         boolean correct = !state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state);
-        List<ItemStack> drops = keep && correct ? Block.getDrops(state, level, pos, level.getBlockEntity(pos), android, tool) : List.of();
+        List<ItemStack> drops = correct && (keep || fillerCount() < RebirthConfig.WORK_KEEP_SEEDS.get())
+                ? Block.getDrops(state, level, pos, level.getBlockEntity(pos), android, tool) : List.of();
+        if (!keep) {
+            // 1.9: "ores only" still keeps a few fillers, else water and lava it meets could never be plugged and the blocks by them
+            // stayed for ever
+            drops = drops.stream().filter(AndroidWork::isFiller).toList();
+        }
         if (!level.destroyBlock(pos, false, android)) {
             return false;
         }
         drops.forEach(this::store);
-        if (!tool.isEmpty() && state.getDestroySpeed(level, pos) != 0.0f && tool.isDamageableItem()) {
-            tool.hurtAndBreak(1, level, android, item -> {
-            });
-            android.gear().setChanged();
+        if (state.getDestroySpeed(level, pos) != 0.0f) {
+            wear(level, tool);
         }
         if (!path) {
             replant(level, pos, state);
         }
         used(level);
         return true;
+    }
+
+    /**
+     * 1.9 (owner): one use of its tool wears it by [garrison.work] toolWear of a player's: the share adds up, and every whole
+     * point is one point of wear (Unbreaking still counts on top).
+     */
+    private void wear(ServerLevel level, ItemStack tool) {
+        if (tool.isEmpty() || !tool.isDamageableItem()) {
+            return;
+        }
+        toolWear += RebirthConfig.WORK_TOOL_WEAR.get().floatValue();
+        if (toolWear < 1.0f) {
+            return;
+        }
+        int points = (int) toolWear;
+        toolWear -= points;
+        tool.hurtAndBreak(points, level, android, item -> {
+        });
+        android.gear().setChanged();
     }
 
     private void used(ServerLevel level) {

@@ -199,6 +199,11 @@ public class AndroidEntity extends ArtificialBodyEntity implements GarrisonMachi
         return work().raised(alarm);
     }
 
+    /** For tests and benches: what its work is doing now. */
+    public String workDebug() {
+        return work().debugState();
+    }
+
     /** For tests: whether a block of its mine is a step of the stair it leaves. */
     public boolean isMineStep(BlockPos pos) {
         work().checkOrder();

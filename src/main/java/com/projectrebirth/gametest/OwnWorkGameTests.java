@@ -346,7 +346,8 @@ public class OwnWorkGameTests {
                     pickaxeWear = android.gear().getItem(i).getDamageValue();
                 }
             }
-            helper.assertTrue(pickaxeWear >= 40, "And the stone with its pickaxe: worn " + pickaxeWear);
+            // 1.9: a worker's tool wears by toolWear of a player's (0.33 by default)
+            helper.assertTrue(pickaxeWear >= 12, "And the stone with its pickaxe: worn " + pickaxeWear);
             restore.run();
             WorkSites.get(helper.getLevel().getServer()).set(android.getUUID(), null);
             android.discard();

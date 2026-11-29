@@ -339,6 +339,8 @@ public final class RebirthConfig {
     public static final ModConfigSpec.IntValue WORK_KEEP_SEEDS;
     public static final ModConfigSpec.IntValue WORK_REST_SECONDS;
     public static final ModConfigSpec.IntValue WORK_FLEE_SECONDS;
+    /** 1.9 (owner): the share of a player's tool wear a work android's tool takes (0.33: it lasts three times as long). */
+    public static final ModConfigSpec.DoubleValue WORK_TOOL_WEAR;
 
     public static final ModConfigSpec.BooleanValue TURRETS_ENABLED;
     public static final ModConfigSpec.IntValue TURRET_MOUNT_CAPACITY;
@@ -1401,6 +1403,8 @@ public final class RebirthConfig {
         WORK_KEEP_SEEDS = builder.comment("Seeds, saplings or fillers of one kind it keeps in its gear when it hands the rest in").defineInRange("keepSeeds", 16, 0, 64);
         WORK_REST_SECONDS = builder.comment("Seconds it waits before it looks again when there is nothing to do, the chest is full or it has no tool").defineInRange("restSeconds", 30, 1, 3600);
         WORK_FLEE_SECONDS = builder.comment("Seconds it runs to its chest when attacked").defineInRange("fleeSeconds", 10, 1, 600);
+        WORK_TOOL_WEAR = builder.comment("1.9: the share of a player's tool wear the tools of work androids take (1: as a player's; 0.33: they last three times as long; 0: never wear)")
+                .defineInRange("toolWear", 0.33, 0.0, 1.0);
         builder.pop();
         builder.pop(2);
 

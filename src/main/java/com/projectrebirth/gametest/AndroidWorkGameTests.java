@@ -340,11 +340,33 @@ public class AndroidWorkGameTests {
             helper.assertTrue(helper.getBlockState(new BlockPos(4, 3, 4)).isAir() && helper.getBlockState(new BlockPos(3, 3, 3)).isAir(),
                     "The whole area is mined");
             helper.assertTrue(count(chest, Items.RAW_IRON) >= 1, "The ore is in the chest");
-            int stone = count(chest, Items.COBBLESTONE);
-            for (int i = 0; i < AndroidEntity.GEAR; i++) {
-                stone += android.gear().getItem(i).is(Items.COBBLESTONE) ? 1 : 0;
+            // 1.9: only a few fillers stay in its gear (to plug water and lava with), none are handed in
+            int kept = count(android.gear(), Items.COBBLESTONE);
+            helper.assertTrue(count(chest, Items.COBBLESTONE) == 0 && kept <= com.projectrebirth.config.RebirthConfig.WORK_KEEP_SEEDS.get(),
+                    "No stone handed in, at most a few fillers kept: " + kept);
+            android.discard();
+        });
+    }
+
+    /** 1.9 (owner): a worker's tool wears slower than a player's ([garrison.work] toolWear, a third by default). */
+    @GameTest(template = TEMPLATE, timeoutTicks = 600)
+    public static void aWorkersPickaxeWearsSlowerThanAPlayers(GameTestHelper helper) {
+        int blocks = 6;
+        for (int x = 2; x < 2 + blocks; x++) {
+            helper.setBlock(new BlockPos(x, 2, 4), Blocks.STONE);
+        }
+        chest(helper, new BlockPos(1, 2, 6));
+        AndroidEntity android = worker(helper, new BlockPos(1, 2, 2));
+        android.gear().setItem(0, new ItemStack(Items.IRON_PICKAXE));
+        order(helper, android, "mine", new BlockPos(2, 2, 4), new BlockPos(1 + blocks, 2, 4), new BlockPos(1, 2, 6));
+        double share = com.projectrebirth.config.RebirthConfig.WORK_TOOL_WEAR.get();
+        helper.succeedWhen(() -> {
+            for (int x = 2; x < 2 + blocks; x++) {
+                helper.assertBlockPresent(Blocks.AIR, new BlockPos(x, 2, 4));
             }
-            helper.assertTrue(stone == 0, "No stone kept");
+            int worn = android.gear().getItem(0).getDamageValue();
+            helper.assertTrue(worn <= Math.ceil(blocks * share) && worn < blocks,
+                    "Six blocks wear the pickaxe by " + worn + ", a player's would be " + blocks + " (share " + share + ")");
             android.discard();
         });
     }

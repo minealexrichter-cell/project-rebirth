@@ -52,6 +52,9 @@ final class AndroidRoute {
     private int failedSearches;
     private double nearest;
     private long lastProgress;
+    /** The path it walks and how far along it was last seen (going on along it is progress). */
+    private Path followed;
+    private int followedNode;
 
     AndroidRoute(AndroidEntity android, AndroidWork work) {
         this.android = android;
@@ -61,11 +64,21 @@ final class AndroidRoute {
     void reset() {
         cancelStep();
         target = null;
+        followed = null;
         nextSearch = 0;
         refused.clear();
         edits = 0;
         failedSearches = 0;
     }
+
+    /** For tests and benches. */
+    String debugState() {
+        return "target=" + target + " step=" + step + " planned=" + route.size() + " edits=" + edits + " failed=" + failedSearches
+                + " sinceProgress=" + (android.level().getGameTime() - lastProgress) + " nearest=" + String.format("%.2f", nearest)
+                + " path=" + lastPath;
+    }
+
+    private String lastPath = "-";
 
     boolean blocked() {
         return target != null && (failedSearches >= MAX_FAILED_SEARCHES || android.level().getGameTime() - lastProgress >= STALL_LIMIT);
@@ -92,6 +105,20 @@ final class AndroidRoute {
         boolean progressed = distance + 0.25 < nearest;
         if (progressed) {
             nearest = distance;
+        }
+        // 1.9 (owner: miners stood at the rim of their quarry): going on along its path is progress too, where the path leads
+        // away for a while (the top of a quarry's stair turns away from the chest)
+        Path current = android.getNavigation().getPath();
+        if (current != null && !current.isDone()) {
+            if (current != followed) {
+                followed = current;
+                followedNode = current.getNextNodeIndex();
+            } else if (current.getNextNodeIndex() > followedNode) {
+                followedNode = current.getNextNodeIndex();
+                progressed = true;
+            }
+        }
+        if (progressed) {
             lastProgress = now;
         }
         boolean enabled = RebirthConfig.WORK_BUILD_PATH.get() && android.isWorker() && android.working();
@@ -122,7 +149,9 @@ final class AndroidRoute {
         }
         if (enabled) {
             Path path = android.getNavigation().createPath(destination, 1);
-            if (path != null && (path.canReach() || staysAbovePit(path))) {
+            lastPath = path == null ? "none" : "nodes=" + path.getNodeCount() + " reach=" + path.canReach() + " end=" + path.getEndNode()
+                    + " abovePit=" + staysAbovePit(path, destination);
+            if (path != null && (path.canReach() || staysAbovePit(path, destination))) {
                 android.getNavigation().moveTo(path, speed);
             } else {
                 android.getNavigation().stop();
@@ -140,15 +169,28 @@ final class AndroidRoute {
         stepDistance = Double.MAX_VALUE;
     }
 
-    /** An incomplete route can lead into a hole with no way back up. */
-    private boolean staysAbovePit(Path path) {
-        int previousY = android.blockPosition().getY();
+    /**
+     * An incomplete route can lead into a hole with no way back up. It is taken when it ends nearer the destination and never goes
+     * more than a block below both where it starts and the destination: out of a deep quarry and on over hills to the chest, or
+     * down a quarry's stair toward a job deep in it, but not down into a pit on the way to something level with it.
+     * <p>
+     * 1.9 (owner: miners stuck at the bottom of a deep quarry): before, any step down on it refused it, so the path up the stair
+     * and on over the hills to a chest beyond the path range was refused, and the miner stood at the bottom for ever.
+     */
+    private boolean staysAbovePit(Path path, BlockPos destination) {
+        if (path.getNodeCount() == 0) {
+            return false;
+        }
+        BlockPos start = android.blockPosition();
+        BlockPos end = path.getEndNode() != null ? path.getEndNode().asBlockPos() : start;
+        if (end.distSqr(destination) + 1.0 >= start.distSqr(destination)) {
+            return false;
+        }
+        int lowest = Math.min(start.getY(), destination.getY()) - 1;
         for (int i = path.getNextNodeIndex(); i < path.getNodeCount(); i++) {
-            int y = path.getNode(i).y;
-            if (y < previousY) {
+            if (path.getNode(i).y < lowest) {
                 return false;
             }
-            previousY = y;
         }
         return true;
     }

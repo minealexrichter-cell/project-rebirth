@@ -1582,7 +1582,7 @@ public final class RebirthConfig {
         MUTANT_BREAKS = builder.comment("Mutants break blocks in their way at all").define("enabled", true);
         MUTANT_BREAK_TICKS = builder.comment("Ticks of work for each point of hardness of a block (stone has 1.5, a wooden door 3)").defineInRange("ticksPerHardness", 30, 1, 1200);
         MUTANT_STRONG_BREAK_SPEED = builder.comment("The brute and the behemoth break this many times as fast").defineInRange("strongSpeed", 2.0, 0.1, 100.0);
-        MUTANT_BREAK_MEMORY = builder.comment("Seconds a mutant that breaks blocks keeps after a player it cannot see").defineInRange("memorySeconds", 30, 3, 600);
+        MUTANT_BREAK_MEMORY = builder.comment("Seconds a mutant that breaks blocks keeps after a player it cannot see").defineInRange("memorySeconds", 60, 3, 600);
         builder.pop();
         builder.pop(2);
 

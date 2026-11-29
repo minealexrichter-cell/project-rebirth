@@ -196,10 +196,14 @@ public final class BlockBreaker {
         int ahead = Math.max(1, Mth.ceil(mob.getBbWidth() / 2.0f + 0.1f));
         Direction across = side.getClockWise();
         BlockPos front = feet.relative(side, ahead);
-        for (int y = 0; y < height; y++) {
+        for (int y = 0; y <= height; y++) {
             for (int w = 0; w <= half * 2; w++) {
                 int offset = (w + 1) / 2 * (w % 2 == 0 ? -1 : 1);
                 BlockPos pos = front.relative(across, offset).above(y);
+                // the row above its height counts only over a step it would climb (a block left at its feet)
+                if (y == height && !blocks(level, front.relative(across, offset))) {
+                    continue;
+                }
                 if (blocks(level, pos) && mayBreak(level, pos, strength)) {
                     return pos;
                 }

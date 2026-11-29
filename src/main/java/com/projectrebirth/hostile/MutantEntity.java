@@ -34,6 +34,9 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
     private boolean configured;
     @javax.annotation.Nullable
     private BlockBreaker breaker;
+    @javax.annotation.Nullable
+    private net.minecraft.world.entity.LivingEntity chase;
+    private int chaseUntil;
 
     protected MutantEntity(EntityType<? extends Monster> type, Level level, String name) {
         super(type, level);
@@ -88,12 +91,15 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
+        var hurtBy = new HurtByTargetGoal(this).setAlertOthers();
         var players = new NearestAttackableTargetGoal<>(this, Player.class, true);
         if (BlockBreaker.strength(getType()) != BlockBreaker.Strength.NONE && RebirthConfig.SERVER_SPEC.isLoaded()) {
             // 2026-11-29, owner's change: a mutant that breaks its way keeps after a player who hides behind a wall
+            // (seen first or the one who hit it)
             players.setUnseenMemoryTicks(RebirthConfig.MUTANT_BREAK_MEMORY.get() * 20);
+            hurtBy.setUnseenMemoryTicks(RebirthConfig.MUTANT_BREAK_MEMORY.get() * 20);
         }
+        targetSelector.addGoal(1, hurtBy);
         targetSelector.addGoal(2, players);
         // 1.9.0, block C: they are beasts of the Wasteland: villagers, animals and machines are prey too, and they keep from fire
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false, MutantEntity::isPrey));
@@ -157,6 +163,22 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
             breaker = new BlockBreaker(this);
         }
         net.minecraft.world.entity.LivingEntity target = getTarget();
+        if (RebirthConfig.SERVER_SPEC.isLoaded() && RebirthConfig.MUTANT_BREAKS.get()) {
+            // it keeps after the one it chases for memorySeconds since it last saw it, even if the targeting of the game lets go
+            // behind a wall (found in the game: a ghoul at a window forgot the player in a few seconds)
+            if (target != null) {
+                if (target != chase || getSensing().hasLineOfSight(target)) {
+                    chaseUntil = tickCount + RebirthConfig.MUTANT_BREAK_MEMORY.get() * 20;
+                }
+                chase = target;
+            } else if (chase != null && chase.isAlive() && tickCount < chaseUntil && distanceToSqr(chase) <= 32 * 32 && canAttack(chase)
+                    && !(chase instanceof Player player && (player.isCreative() || player.isSpectator()))) {
+                setTarget(chase);
+                target = chase;
+            } else {
+                chase = null;
+            }
+        }
         if (target == null || !target.isAlive() || !RebirthConfig.SERVER_SPEC.isLoaded() || !RebirthConfig.MUTANT_BREAKS.get()
                 || distanceToSqr(target) > 32 * 32 || isWithinMeleeAttackRange(target)) {
             breaker.reset(server);

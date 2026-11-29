@@ -49,6 +49,8 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
     @javax.annotation.Nullable
     private BlockPos pillarAt;
     private int pillarTicks;
+    /** When it last went by way of its gate (out of its base or home): no way of its own is made then. */
+    private int gateTick = -100;
 
     public MindRattlerEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -112,7 +114,7 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
         }
         LivingEntity chase = target != null ? target : quarry;
         Vec3 goal = chase != null ? chase.position() : onRaid() ? Vec3.atBottomCenterOf(raidTarget) : null;
-        if (goal == null || !on) {
+        if (goal == null || !on || tickCount - gateTick < 20) {
             breaker.reset(server);
             return;
         }
@@ -186,8 +188,8 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
     private boolean wayStep(ServerLevel server, net.minecraft.core.Direction side, int dy, double flat) {
         BlockPos feet = blockPosition();
         BlockPos front = feet.relative(side);
-        if (dy >= 1) {
-            // up: a step ahead, room above the step and above its own head for the jump
+        if (dy >= 2) {
+            // up (a goal one block up it reaches with a jump): a step ahead, room above the step and above its own head
             for (BlockPos room : new BlockPos[] {feet.above(2), front.above(1), front.above(2)}) {
                 if (BlockBreaker.blocks(server, room)) {
                     return dig(server, room);
@@ -218,8 +220,8 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
             // a gap: a bridge
             return put(server, front.below());
         }
-        walkTo(front, false);
-        return true;
+        // the way ahead is open: its pathfinder knows better where to go (round the walls of its own base, say)
+        return false;
     }
 
     private boolean dig(ServerLevel server, BlockPos pos) {
@@ -335,28 +337,39 @@ public class MindRattlerEntity extends WalkingGunner implements MindUnit {
         if (computer == null) {
             return false;
         }
-        var area = computer.baseArea(server);
-        boolean inside = area.isInside(new BlockPos(blockPosition().getX(), area.minY(), blockPosition().getZ()));
-        boolean there = area.isInside(new BlockPos(destination.getX(), area.minY(), destination.getZ()));
-        if (inside == there) {
+        // 2026-11-29: the walls of a base go round its computer in rings (an inner fence, the outer wall), each with gates. The
+        // way goes through the gates of the rings between it and its destination, the next ring first (it used to take the
+        // nearest gate of any ring and went to and fro at an inner gate, never out)
+        BlockPos center = computer.getBlockPos();
+        int mine = ring(blockPosition(), center), goal = ring(destination, center);
+        if (mine == goal) {
             return false;
         }
-        BlockPos gate = computer.gates(server).stream().min(Comparator.comparingDouble(pos -> pos.distSqr(blockPosition()))).orElse(null);
+        boolean inside = goal > mine;
+        BlockPos gate = computer.gates(server).stream()
+                .filter(pos -> inside ? ring(pos, center) >= mine - 1 && ring(pos, center) < goal : ring(pos, center) <= mine + 1 && ring(pos, center) > goal)
+                .min(Comparator.<BlockPos>comparingInt(pos -> (ring(pos, center) + 1) / 3 * (inside ? 1 : -1))
+                        .thenComparingDouble(pos -> pos.distSqr(blockPosition()))).orElse(null);
         if (gate == null) {
             return false;
         }
         // out of the walls: the side of the gate away from the computer
-        BlockPos center = computer.getBlockPos();
         int dx = gate.getX() - center.getX(), dz = gate.getZ() - center.getZ();
         net.minecraft.core.Direction out = Math.abs(dx) >= Math.abs(dz)
                 ? (dx >= 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
                 : (dz >= 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH);
         BlockPos near = gate.relative(inside ? out.getOpposite() : out, 1), far = gate.relative(inside ? out : out.getOpposite(), 4);
         BlockPos leg = horizontalDistanceTo(gate) > 1.6 ? near : far;
+        gateTick = tickCount;
         if (tickCount % 10 == 0 || getNavigation().isDone()) {
             getNavigation().moveTo(leg.getX() + 0.5, leg.getY(), leg.getZ() + 0.5, 1.0);
         }
         return true;
+    }
+
+    /** Which ring round the computer a place is on: the larger of its two horizontal offsets. */
+    private static int ring(BlockPos pos, BlockPos center) {
+        return Math.max(Math.abs(pos.getX() - center.getX()), Math.abs(pos.getZ() - center.getZ()));
     }
 
     private double horizontalDistanceTo(BlockPos pos) {

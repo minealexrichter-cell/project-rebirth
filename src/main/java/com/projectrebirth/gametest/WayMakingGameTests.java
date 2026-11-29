@@ -113,9 +113,6 @@ public class WayMakingGameTests {
         var brute = helper.spawn(HostileRegistry.BRUTE.get(), new BlockPos(8, 7, 12));
         brute.setTarget(player);
         helper.succeedWhen(() -> {
-            if (brute.getTarget() == null) {
-                brute.setTarget(player);
-            }
             helper.assertTrue(breached(helper), "The brute breaks through the stone wall: at " + brute.position()
                     + ", target " + brute.getTarget());
             helper.getLevel().getServer().getPlayerList().remove(player);
@@ -148,9 +145,6 @@ public class WayMakingGameTests {
         var ghoul = helper.spawn(HostileRegistry.GLOWING_GHOUL.get(), new BlockPos(8, 7, 12));
         ghoul.setTarget(player);
         helper.succeedWhen(() -> {
-            if (ghoul.getTarget() == null) {
-                ghoul.setTarget(player);
-            }
             helper.assertTrue(opened(helper, 16, 11, 13), "The ghoul breaks the glass");
             helper.assertFalse(opened(helper, 20, 10, 14) || opened(helper, 16, 10, 10) || opened(helper, 16, 14, 14), "It leaves the stone");
             helper.getLevel().getServer().getPlayerList().remove(player);

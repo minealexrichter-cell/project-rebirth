@@ -62,6 +62,13 @@ public final class DevUiShots {
                     ProjectRebirth.LOGGER.info("UI fps {}: {} ({})", text.substring(3).trim(), minecraft.getFps(), minecraft.fpsString);
                     return;
                 }
+                // 1.10.0: hold or let go of the right or left button, as a player would (key use|attack down|up)
+                if (text.startsWith("key ")) {
+                    String[] parts = text.split(" ");
+                    var mapping = parts[1].equals("use") ? minecraft.options.keyUse : minecraft.options.keyAttack;
+                    net.minecraft.client.KeyMapping.set(mapping.getKey(), parts.length > 2 && parts[2].equals("down"));
+                    return;
+                }
                 if (text.startsWith("hidegui ")) {
                     minecraft.options.hideGui = Boolean.parseBoolean(text.substring(8).trim());
                     return;

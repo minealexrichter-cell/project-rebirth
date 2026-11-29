@@ -212,6 +212,8 @@ public class PowerArmorRenderer extends GeoEntityRenderer<PowerArmorEntity> {
                 poseStack.translate(at[0], at[1], at[2]);
                 poseStack.mulPose(Axis.ZP.rotationDegrees(25.0f));
                 poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
+                // rolled about its barrel: a side of the gun faces out from the back, not its underside
+                poseStack.mulPose(Axis.ZP.rotationDegrees(90.0f));
             } else {
                 poseStack.translate(at[3], at[4], at[5]);
                 // barrel down and back, as in a scabbard; the top of the gun faces outwards

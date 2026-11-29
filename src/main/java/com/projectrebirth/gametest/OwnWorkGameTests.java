@@ -277,6 +277,38 @@ public class OwnWorkGameTests {
         });
     }
 
+    /**
+     * 1.9 (owner: stairs of sand and gravel): a step of gravel is made of cobblestone from its gear before the layer under it is
+     * dug, and a step missing (a cave) is put in.
+     */
+    @GameTest(template = TEMPLATE, timeoutTicks = 3600, batch = "own_work")
+    public static void aMinersStairIsNeverOfFallingBlocksNorMissing(GameTestHelper helper) {
+        Runnable restore = smallMine(helper);
+        ServerPlayer owner = player(helper);
+        chest(helper, new BlockPos(2, STAND, 2));
+        AndroidEntity android = worker(helper, owner, 2, 8);
+        android.gear().setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
+        android.gear().setItem(1, new ItemStack(Items.COBBLESTONE, 16));
+        BlockPos corner = mineAt(helper, android, 4, 4, 0);
+        BlockPos gravel = step(corner, 1), missing = step(corner, 2);
+        helper.getLevel().setBlock(gravel, Blocks.GRAVEL.defaultBlockState(), 3);
+        helper.getLevel().setBlock(missing, Blocks.AIR.defaultBlockState(), 3);
+        android.machineCore().setTask(ownWork(helper, "mine", new BlockPos(2, STAND, 2)));
+        helper.succeedWhen(() -> {
+            for (int layer = 0; layer < 4; layer++) {
+                String problem = layerProblem(helper, corner, layer);
+                helper.assertTrue(problem == null, "Layer " + layer + ": " + problem);
+                BlockState stair = helper.getLevel().getBlockState(step(corner, layer));
+                helper.assertFalse(stair.getBlock() instanceof net.minecraft.world.level.block.Fallable, "No falling step on layer " + layer + ": " + stair);
+            }
+            helper.assertTrue(helper.getLevel().getBlockState(gravel).is(Blocks.COBBLESTONE), "The gravel step is cobblestone now");
+            helper.assertTrue(helper.getLevel().getBlockState(missing).is(Blocks.COBBLESTONE), "The missing step is put in");
+            restore.run();
+            WorkSites.get(helper.getLevel().getServer()).set(android.getUUID(), null);
+            android.discard();
+        });
+    }
+
     /** 1.8.0 (owner): water at the wall and in the quarry: the wall is plugged, the quarry is dug out dry. */
     @GameTest(template = TEMPLATE, timeoutTicks = 3600, batch = "own_work")
     public static void aMinerPlugsWaterAndDigsItsQuarryDry(GameTestHelper helper) {

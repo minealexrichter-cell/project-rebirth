@@ -106,7 +106,9 @@ public final class AndroidWork {
         /** 1.8.0: a cell made solid with a filler (what is there is broken first). */
         FILL,
         /** 1.8.0: a torch on the floor. */
-        TORCH
+        TORCH,
+        /** 1.9: a step of the quarry's stair made of a filler (a falling block there broken first, a missing one put in). */
+        STEP
     }
 
     /** One thing to do at one block; tall jobs (trees, cane) are reached from beside, at any height. */
@@ -874,7 +876,10 @@ public final class AndroidWork {
         if (wet != null) {
             return sealJob(level, pos, wet);
         }
-        if (plugged.contains(pos.asLong()) || isStep(pos)) {
+        if (isStep(pos)) {
+            return stepJob(level, pos);
+        }
+        if (plugged.contains(pos.asLong())) {
             return null;
         }
         BlockState state = level.getBlockState(pos);
@@ -886,6 +891,31 @@ public final class AndroidWork {
             return null;
         }
         return new Job(Kind.BREAK, pos, false);
+    }
+
+    /**
+     * 1.9 (owner: stairs of sand and gravel): the stair is the ground left standing, one block a layer, so a step of sand or
+     * gravel fell as soon as the layer under it was dug, and a step in a cave was never there. Such a step is made of a filler
+     * from its gear (one that is no block to stand on at all, a flower or a torch, too). Without fillers it fetches some and the
+     * layer waits.
+     */
+    @Nullable
+    private Job stepJob(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        boolean sound = !MineShaft.falling(state) && state.isFaceSturdy(level, pos, Direction.UP);
+        if (sound || skipped.contains(pos.asLong())) {
+            return null;
+        }
+        if (!state.isAir() && !state.canBeReplaced() && !mayBreak(level, pos, state) || !mayWorkAt(level, pos)) {
+            skipped.add(pos.asLong());
+            return null;
+        }
+        if (fillerSlot() < 0) {
+            wantFillers(level);
+            deferMineLayer(pos);
+            return null;
+        }
+        return new Job(Kind.STEP, pos, true);
     }
 
     /** Whether a cell is in its area. */
@@ -1432,6 +1462,26 @@ public final class AndroidWork {
                     blockedJobs.put(now.pos().asLong(), level.getGameTime() + RETRY_BLOCKED_TICKS);
                 }
                 finishJob(sealed);
+            }
+            case STEP -> {
+                boolean done = false;
+                if (fillerSlot() >= 0 && (state.isAir() || state.canBeReplaced()
+                        || mayBreakCheap(level, now.pos(), state) && breakBlock(level, now.pos(), state, false))) {
+                    // the slot again: what the broken block dropped went into the gear
+                    ItemStack filler = android.gear().getItem(fillerSlot());
+                    if (level.setBlockAndUpdate(now.pos(), ((BlockItem) filler.getItem()).getBlock().defaultBlockState())) {
+                        filler.shrink(1);
+                        android.gear().setChanged();
+                        level.playSound(null, now.pos(), SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
+                        android.workSwing();
+                        used(level);
+                        done = true;
+                    }
+                }
+                if (!done) {
+                    skipped.add(now.pos().asLong());
+                }
+                finishJob(done);
             }
             case TORCH -> {
                 int slot = torchSlot();

@@ -5633,7 +5633,7 @@
         };
         // the wreck (RemainsEntity) plays this clip and holds its last frame
         move('dead',60,dying,'hold');
-        SPECS.mind_calamity={res:1024,outputTextureSize:512,visibleBox:[9,10,4.5],seed:3059,bones,noCoplanarFaces:true,separateFaces:true,animations};
+        SPECS.mind_calamity={res:1024,visibleBox:[9,10,4.5],seed:3059,bones,noCoplanarFaces:true,separateFaces:true,animations};
     })();
 
     // GeckoLib coordinates: the snout points toward -Z, +Y is up.

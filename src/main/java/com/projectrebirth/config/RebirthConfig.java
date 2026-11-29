@@ -573,6 +573,7 @@ public final class RebirthConfig {
     public static final ModConfigSpec.DoubleValue CORPSE_RADIATION;
     public static final ModConfigSpec.IntValue CORPSE_RANGE;
     public static final ModConfigSpec.IntValue CORPSE_LIFETIME;
+    public static final ModConfigSpec.IntValue WRECK_LIFETIME;
     public static final ModConfigSpec.DoubleValue SOURCES_WALL_FACTOR;
     public static final ModConfigSpec.DoubleValue DEBRIS_RADIATION;
     public static final ModConfigSpec.IntValue DEBRIS_RANGE;
@@ -1565,6 +1566,9 @@ public final class RebirthConfig {
         CORPSE_RADIATION = builder.comment("Body of a brute: radiation right next to it").defineInRange("corpseRadiation", 7.0, 0.0, 10000.0);
         CORPSE_RANGE = builder.comment("Body of a brute: reach of its radiation in blocks").defineInRange("corpseRange", 7, 1, 32);
         CORPSE_LIFETIME = builder.comment("Body of a brute: ticks until it rots away (6000 = 5 minutes)").defineInRange("corpseLifetime", 6000, 20, 240000);
+        // 2026-11-29, owner's change: the wrecks of machines go away too (they used to stay for ever)
+        WRECK_LIFETIME = builder.comment("Wreck of a machine or a body (ruins, the machine mind, wanderers): ticks until it sinks away (24000 = 20 minutes; 0 = never).",
+                "The wrecks a player can mend (his power armor, garrison machines) are not wrecks of this kind and stay").defineInRange("wreckLifetime", 24000, 0, 2400000);
         builder.pop(2);
 
         builder.comment("Temperature (1.5.0): the temperature of a place in degrees Celsius, and the heat or cold stress of a human body,",

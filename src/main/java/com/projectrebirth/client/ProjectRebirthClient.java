@@ -182,14 +182,18 @@ public class ProjectRebirthClient {
         event.registerEntityRenderer(com.projectrebirth.hostile.HostileRegistry.TOXIC_SPIT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(com.projectrebirth.hostile.HostileRegistry.BRUTE.get(), c -> new com.projectrebirth.client.render.MutantRenderer<>(c, "brute", 0.9f, false));
         event.registerEntityRenderer(com.projectrebirth.hostile.HostileRegistry.BEHEMOTH.get(),
-                c -> new com.projectrebirth.client.render.MutantRenderer<>(c, "behemoth", 2.9f, false, com.projectrebirth.hostile.BehemothEntity.MODEL_SCALE));
+                c -> new com.projectrebirth.client.render.MutantRenderer<>(c, "behemoth", 2.0f, false, com.projectrebirth.hostile.BehemothEntity.MODEL_SCALE));
         // 1.7.0, block B: the machine under assembly and the manipulators
         event.registerBlockEntityRenderer(com.projectrebirth.machinemind.MindRegistry.MODULE_ENTITY.get(), c -> new com.projectrebirth.client.render.MindRenderers.Module<>(c));
         event.registerBlockEntityRenderer(com.projectrebirth.machinemind.MindRegistry.COMPUTER_ENTITY.get(), c -> new com.projectrebirth.client.render.MindRenderers.Module<>(c));
         com.projectrebirth.machinemind.MindRegistry.RANGED.forEach(robot -> event.registerEntityRenderer(robot.entity().get(), com.projectrebirth.client.render.MindRenderers.Robot::new));
         event.registerEntityRenderer(com.projectrebirth.machinemind.MindRegistry.RATTLER.get(), com.projectrebirth.client.render.MindRenderers.Robot::new);
         event.registerEntityRenderer(com.projectrebirth.machinemind.MindRegistry.SIEGE_CRAB.get(), com.projectrebirth.client.render.MindRenderers.Robot::new);
-        event.registerEntityRenderer(com.projectrebirth.machinemind.MindRegistry.CALAMITY.get(), com.projectrebirth.client.render.MindRenderers.Robot::new);
+        event.registerEntityRenderer(com.projectrebirth.machinemind.MindRegistry.CALAMITY.get(), c -> {
+            var renderer = new com.projectrebirth.client.render.MindRenderers.Robot<com.projectrebirth.machinemind.MindCalamityEntity>(c);
+            renderer.withScale(com.projectrebirth.machinemind.MindCalamityEntity.MODEL_SCALE);
+            return renderer;
+        });
         event.registerEntityRenderer(com.projectrebirth.machinemind.MindRegistry.REAPER.get(), com.projectrebirth.client.render.MindRenderers.Robot::new);
         event.registerEntityRenderer(com.projectrebirth.machinemind.MindRegistry.DRONE.get(), com.projectrebirth.client.render.MindRenderers.Drone::new);
         event.registerBlockEntityRenderer(com.projectrebirth.logistics.LogisticsRegistry.STORAGE_ENTITY.get(),

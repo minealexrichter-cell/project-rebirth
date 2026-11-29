@@ -76,8 +76,8 @@ public class RemainsEntity extends Entity implements GeoEntity {
         MIND_REAPER("mind_reaper", 2.5f, 0.8f, true),
         MIND_STRIDER("mind_strider", 2.5f, 1.3f, true),
         MIND_SIEGE_CRAB("mind_siege_crab", 6.5f, 2.1f, true),
-        MIND_CALAMITY("mind_calamity", 12.0f, 5.0f, true),
-        BEHEMOTH("behemoth", 8.5f, 2.9f, false);
+        MIND_CALAMITY("mind_calamity", 8.0f, 3.5f, true),
+        BEHEMOTH("behemoth", 5.9f, 2.0f, false);
 
         public final String id;
         public final float width, height;
@@ -204,11 +204,12 @@ public class RemainsEntity extends Entity implements GeoEntity {
         }
         age++;
         if (kind == Kind.BEHEMOTH && age == BUTCHER_FALL_TICKS) entityData.set(SETTLED, true);
-        int lifetime = RebirthConfig.SERVER_SPEC.isLoaded() ? RebirthConfig.CORPSE_LIFETIME.get() : 6000;
-        if (!kind.machine && age % 10 == 0) {
+        boolean loaded = RebirthConfig.SERVER_SPEC.isLoaded();
+        int lifetime = kind.machine ? (loaded ? RebirthConfig.WRECK_LIFETIME.get() : 24000) : (loaded ? RebirthConfig.CORPSE_LIFETIME.get() : 6000);
+        if (lifetime > 0 && age % 10 == 0) {
             entityData.set(DECAY, Math.min(1.0f, age / (float) lifetime));
         }
-        if (!kind.machine && age > lifetime) {
+        if (lifetime > 0 && age > lifetime) {
             if (level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 0.4, getZ(), 20, 0.8, 0.3, 0.8, 0.01);
             }
@@ -218,6 +219,17 @@ public class RemainsEntity extends Entity implements GeoEntity {
 
     @Override
     public boolean isPickable() {
+        return true;
+    }
+
+    /** Tests: how long it has lain. */
+    public void setAgeForTest(int ticks) {
+        age = ticks;
+    }
+
+    /** Owner's change (2026-11-29): bodies and wrecks never burn (a brute's or the Butcher's body, any wreck). */
+    @Override
+    public boolean fireImmune() {
         return true;
     }
 

@@ -63,6 +63,23 @@ public final class DevCommands {
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .then(Commands.argument("yaw", FloatArgumentType.floatArg(-180.0f, 180.0f))
                                         .executes(DevCommands::machine)))));
+        // 2026-11-29: the nearest Calamity makes a move against the player at once (charge, sweep, overhead, stomp, rockets,
+        // deploy, shield), to look at it
+        root.then(Commands.literal("calamity")
+                .then(Commands.argument("move", StringArgumentType.word())
+                        .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                java.util.List.of("charge", "sweep", "overhead", "stomp", "rockets", "deploy", "shield"), builder))
+                        .executes(ctx -> {
+                            var player = ctx.getSource().getPlayerOrException();
+                            var giant = ctx.getSource().getLevel().getEntitiesOfClass(com.projectrebirth.machinemind.MindCalamityEntity.class,
+                                    player.getBoundingBox().inflate(64)).stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+                            if (giant == null) {
+                                ctx.getSource().sendFailure(Component.literal("No Calamity within 64 blocks"));
+                                return 0;
+                            }
+                            giant.beginForTest(StringArgumentType.getString(ctx, "move"), player);
+                            return 1;
+                        })));
         // 1.9.0: a node made up for some days at once (its base built, its machines made within their limits) for raid checks
         root.then(Commands.literal("mindbuild")
                 .then(Commands.argument("pos", BlockPosArgument.blockPos())

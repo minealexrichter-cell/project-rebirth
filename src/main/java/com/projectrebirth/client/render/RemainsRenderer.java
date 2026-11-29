@@ -60,13 +60,16 @@ public class RemainsRenderer extends GeoEntityRenderer<RemainsEntity> {
 
     @Override
     protected void applyRotations(RemainsEntity remains, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick, float nativeScale) {
-        // a brute's body sinks into the ground in the last fifth of its time
+        // a body or a wreck sinks into the ground in the last fifth of its time, as deep as it is high
         float sink = Math.max(0.0f, (remains.decay() - 0.8f) / 0.2f);
         if (sink > 0.0f) {
-            poseStack.translate(0.0f, -sink * (remains.kind() == RemainsEntity.Kind.BEHEMOTH ? 3.5f : 1.1f), 0.0f);
+            poseStack.translate(0.0f, -sink * Math.max(1.1f, remains.getBbHeight() + 0.3f), 0.0f);
         }
         if (remains.kind() == RemainsEntity.Kind.BEHEMOTH) {
             float scale = com.projectrebirth.hostile.BehemothEntity.MODEL_SCALE;
+            poseStack.scale(scale, scale, scale);
+        } else if (remains.kind() == RemainsEntity.Kind.MIND_CALAMITY) {
+            float scale = com.projectrebirth.machinemind.MindCalamityEntity.MODEL_SCALE;
             poseStack.scale(scale, scale, scale);
         }
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - remains.getYRot()));

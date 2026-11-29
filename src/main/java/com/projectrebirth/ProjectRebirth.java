@@ -90,6 +90,7 @@ public class ProjectRebirth {
         com.projectrebirth.machinemind.MindRegistry.register(modEventBus);
         Jetpack.register(modEventBus);
         ModSounds.register(modEventBus);
+        com.projectrebirth.core.ModParticles.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
 
         com.projectrebirth.core.RebirthGameRules.init();

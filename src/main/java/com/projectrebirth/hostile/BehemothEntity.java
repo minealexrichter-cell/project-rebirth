@@ -39,7 +39,8 @@ public final class BehemothEntity extends MutantEntity {
         xpReward = 40;
     }
 
-    public static final float MODEL_SCALE = 3.25f;
+    // 2026-11-29, owner's change: smaller (was 3.25, about 8.5 blocks tall; now about 5.9)
+    public static final float MODEL_SCALE = 2.25f;
     private static final int CALM = 0, ROARING = 1, FRENZIED = 2;
     private static final int ROAR_TICKS = 52;
     private static final EntityDataAccessor<Integer> PHASE =
@@ -124,8 +125,9 @@ public final class BehemothEntity extends MutantEntity {
                     if (target == intendedTarget && target.isAlive() && isWithinMeleeAttackRange(target)
                             && getSensing().hasLineOfSight(target)) {
                         swing(InteractionHand.MAIN_HAND);
-                        if (dealMeleeDamage(target) && pending == Strike.BACKHAND) {
-                            target.knockback(1.1, getX()-target.getX(), getZ()-target.getZ());
+                        // owner's change: every blow throws back a little, the backhand more (was only the backhand, 1.1)
+                        if (dealMeleeDamage(target)) {
+                            target.knockback(pending == Strike.BACKHAND ? 0.8 : 0.5, getX()-target.getX(), getZ()-target.getZ());
                         }
                     }
                     pending = null;

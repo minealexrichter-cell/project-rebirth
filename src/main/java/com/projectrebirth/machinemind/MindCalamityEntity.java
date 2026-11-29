@@ -56,6 +56,8 @@ public final class MindCalamityEntity extends MindRattlerEntity {
     private static final DustParticleOptions MARK = new DustParticleOptions(new org.joml.Vector3f(1, 0.12f, 0.05f), 1.6f);
     private static final EntityDataAccessor<Boolean> SHIELD = SynchedEntityData.defineId(MindCalamityEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> FIRING = SynchedEntityData.defineId(MindCalamityEntity.class, EntityDataSerializers.BOOLEAN);
+    /** 2026-11-29, owner's change: drawn at this scale (about 6 blocks tall); the distances below follow it. */
+    public static final float MODEL_SCALE = 0.7f;
     private static final Mount[] MOUNTS = Mount.values();
     private static final List<EntityDataAccessor<Rotations>> MOUNT_AIM = java.util.Arrays.stream(MOUNTS)
             .map(mount -> SynchedEntityData.defineId(MindCalamityEntity.class, EntityDataSerializers.ROTATIONS)).toList();
@@ -72,10 +74,10 @@ public final class MindCalamityEntity extends MindRattlerEntity {
 
         Mount(String bone, double x, double y, double z, double barrel, float yawLimit, float minPitch, float maxPitch) {
             this.bone = bone;
-            this.x = x / 16;
-            this.y = y / 16;
-            this.z = z / 16;
-            this.barrel = barrel / 16;
+            this.x = x / 16 * MODEL_SCALE;
+            this.y = y / 16 * MODEL_SCALE;
+            this.z = z / 16 * MODEL_SCALE;
+            this.barrel = barrel / 16 * MODEL_SCALE;
             this.yawLimit = yawLimit;
             this.minPitch = minPitch;
             this.maxPitch = maxPitch;
@@ -147,12 +149,12 @@ public final class MindCalamityEntity extends MindRattlerEntity {
         getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(8);
         getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         // it steps over walls and low obstacles instead of flying over them
-        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(3.0);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0);
         getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(WastelandConfig.MIND_CALAMITY_SWORD_DAMAGE.get());
     }
 
     @Override protected double range() { return 46; }
-    @Override protected double shootingDistance() { return 4.5; }
+    @Override protected double shootingDistance() { return 3.2; }
     @Override protected RemainsEntity.Kind remainsKind() { return RemainsEntity.Kind.MIND_CALAMITY; }
 
     @Override
@@ -163,7 +165,7 @@ public final class MindCalamityEntity extends MindRattlerEntity {
     @Override
     public AABB getBoundingBoxForCulling() {
         // the sword and the cannon reach well beyond its box
-        return super.getBoundingBoxForCulling().inflate(5.5, 1.0, 5.5);
+        return super.getBoundingBoxForCulling().inflate(4.0, 1.0, 4.0);
     }
 
     // ------------------------------------------------------------------ the fight
@@ -177,8 +179,8 @@ public final class MindCalamityEntity extends MindRattlerEntity {
             return true;
         }
         int phase = phase();
-        if (sees && distance <= 6.5 && tickCount >= nextMelee) {
-            if (phase >= 2 && distance <= 4.5 && tickCount >= nextStomp) {
+        if (sees && distance <= 4.6 && tickCount >= nextMelee) {
+            if (phase >= 2 && distance <= 3.2 && tickCount >= nextStomp) {
                 nextStomp = tickCount + 160;
                 start(Act.STOMP, target);
             } else {
@@ -188,11 +190,11 @@ public final class MindCalamityEntity extends MindRattlerEntity {
             nextMelee = tickCount + 46 - 8 * phase;
             return true;
         }
-        if (sees && distance > 7 && tickCount >= nextCannon && aimCannon(target)) {
+        if (sees && distance > 5 && tickCount >= nextCannon && aimCannon(target)) {
             startCannon(target);
             return true;
         }
-        if (sees && phase >= 2 && distance > 6 && tickCount >= nextRockets) {
+        if (sees && phase >= 2 && distance > 4.5 && tickCount >= nextRockets) {
             nextRockets = tickCount + 220 - 40 * phase;
             start(Act.ROCKETS, target);
             return true;
@@ -226,6 +228,8 @@ public final class MindCalamityEntity extends MindRattlerEntity {
         switch (act) {
             case CHARGE -> {
                 if (tickCount % 4 == 0) beam(server, false);
+                int length = Math.max(1, cannonRelease - actStart);
+                com.projectrebirth.hostile.GunEffects.charge(server, muzzle(Mount.CANNON), Mth.clamp((float) t / length, 0, 1));
                 if (tickCount >= cannonRelease) {
                     beam(server, true);
                     triggerAnim("action", "fire");
@@ -245,8 +249,8 @@ public final class MindCalamityEntity extends MindRattlerEntity {
                 }
             }
             case STUCK -> {
-                if (tickCount % 6 == 0) server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX() + forward().x * 5, getY() + 0.3,
-                        getZ() + forward().z * 5, 6, 0.4, 0.2, 0.4, 0.15);
+                if (tickCount % 6 == 0) server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX() + forward().x * 3.5, getY() + 0.3,
+                        getZ() + forward().z * 3.5, 6, 0.4, 0.2, 0.4, 0.15);
                 if (t >= act.length) {
                     act = Act.PULL;
                     actStart = tickCount;
@@ -279,16 +283,16 @@ public final class MindCalamityEntity extends MindRattlerEntity {
     private void sweep(ServerLevel server) {
         Vec3 ahead = forward();
         float damage = WastelandConfig.MIND_CALAMITY_SWORD_DAMAGE.get().floatValue();
-        for (LivingEntity victim : victims(7.0)) {
+        for (LivingEntity victim : victims(5.0)) {
             Vec3 to = victim.position().subtract(position()).multiply(1, 0, 1);
             if (to.lengthSqr() < 1.0e-4 || to.normalize().dot(ahead) > -0.2) {
                 if (victim.hurt(damageSources().mobAttack(this), damage)) {
-                    victim.knockback(1.4, getX() - victim.getX(), getZ() - victim.getZ());
+                    victim.knockback(0.7, getX() - victim.getX(), getZ() - victim.getZ());
                 }
             }
         }
         playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 3, 0.5f);
-        Vec3 tip = position().add(0, 2.5, 0).add(ahead.scale(4));
+        Vec3 tip = position().add(0, 1.8, 0).add(ahead.scale(2.8));
         server.sendParticles(ParticleTypes.SWEEP_ATTACK, tip.x, tip.y, tip.z, 4, 1.5, 0.3, 1.5, 0);
     }
 
@@ -296,14 +300,14 @@ public final class MindCalamityEntity extends MindRattlerEntity {
     private void overhead(ServerLevel server) {
         Vec3 ahead = forward();
         float damage = WastelandConfig.MIND_CALAMITY_SWORD_DAMAGE.get().floatValue() * 1.3f;
-        for (LivingEntity victim : victims(8.0)) {
+        for (LivingEntity victim : victims(5.6)) {
             Vec3 to = victim.position().subtract(position()).multiply(1, 0, 1);
             double along = to.dot(ahead), side = Math.abs(to.x * ahead.z - to.z * ahead.x);
-            if (along > 0.5 && along < 8.0 && side < 1.8) {
-                victim.hurt(damageSources().mobAttack(this), damage);
+            if (along > 0.4 && along < 5.6 && side < 1.3 && victim.hurt(damageSources().mobAttack(this), damage)) {
+                victim.knockback(0.5, getX() - victim.getX(), getZ() - victim.getZ());
             }
         }
-        Vec3 point = position().add(ahead.scale(5));
+        Vec3 point = position().add(ahead.scale(3.5));
         server.sendParticles(ParticleTypes.EXPLOSION, point.x, getY() + 0.2, point.z, 2, 0.4, 0.1, 0.4, 0);
         server.sendParticles(ParticleTypes.LARGE_SMOKE, point.x, getY() + 0.3, point.z, 18, 0.8, 0.2, 0.8, 0.03);
         playSound(SoundEvents.GENERIC_EXPLODE.value(), 2.5f, 0.8f);
@@ -311,21 +315,21 @@ public final class MindCalamityEntity extends MindRattlerEntity {
 
     /** The stomp: a shock wave round it, harder near it, that throws everything out. */
     private void stomp(ServerLevel server) {
-        double radius = 7.0;
+        double radius = 5.0;
         float damage = WastelandConfig.MIND_CALAMITY_STOMP_DAMAGE.get().floatValue();
         for (LivingEntity victim : victims(radius)) {
-            if (!victim.onGround() && victim.getY() > getY() + 1.5) continue;
+            if (!victim.onGround() && victim.getY() > getY() + 1.2) continue;
             double distance = victim.distanceTo(this);
             float share = (float) Math.max(0.35, 1 - distance / radius);
             if (victim.hurt(damageSources().mobAttack(this), damage * share)) {
                 Vec3 away = victim.position().subtract(position()).multiply(1, 0, 1).normalize();
-                victim.push(away.x * 1.4 * share, 0.45, away.z * 1.4 * share);
+                victim.push(away.x * 0.75 * share, 0.3, away.z * 0.75 * share);
                 victim.hurtMarked = true;
             }
         }
         for (int i = 0; i < 36; i++) {
             double angle = i * Math.PI * 2 / 36;
-            for (double r = 2; r <= radius; r += 2.5) {
+            for (double r = 1.5; r <= radius; r += 1.75) {
                 server.sendParticles(ParticleTypes.POOF, getX() + Math.cos(angle) * r, getY() + 0.2, getZ() + Math.sin(angle) * r, 1, 0, 0.05, 0, 0.02);
             }
         }
@@ -345,7 +349,7 @@ public final class MindCalamityEntity extends MindRattlerEntity {
         if (t == act.hit) {
             int flight = 30;
             for (int i = 0; i < marks.size(); i++) {
-                Vec3 from = position().add(0, 7.0, 0).add(right().scale(i % 2 == 0 ? 1.1 : -1.1)).add(forward().scale(-1.2));
+                Vec3 from = position().add(0, 4.9, 0).add(right().scale(i % 2 == 0 ? 0.8 : -0.8)).add(forward().scale(-0.85));
                 level().addFreshEntity(new MechRocketEntity(level(), this, from, marks.get(i), flight + i * 2,
                         WastelandConfig.MIND_CALA_ROCKET_POWER.get().floatValue(), breaks(), ignites()));
             }
@@ -355,7 +359,7 @@ public final class MindCalamityEntity extends MindRattlerEntity {
 
     /** Machines out of the back hatch: Rattlers to hold the ground and a drone to mend. */
     private void deploy(ServerLevel server) {
-        Vec3 back = position().add(forward().scale(-2.2)).add(0, 0.5, 0);
+        Vec3 back = position().add(forward().scale(-1.8)).add(0, 0.5, 0);
         int rattlers = WastelandConfig.MIND_CALAMITY_DEPLOY.get();
         for (int i = 0; i <= rattlers; i++) {
             EntityType<? extends net.minecraft.world.entity.Mob> type = i < rattlers ? MindRegistry.RATTLER.get() : MindRegistry.DRONE.get();
@@ -425,6 +429,7 @@ public final class MindCalamityEntity extends MindRattlerEntity {
             server.sendParticles(release ? ParticleTypes.FLAME : WARNING, point.x, point.y, point.z, 1, 0, 0, 0, 0);
         }
         if (!release) return;
+        com.projectrebirth.hostile.GunEffects.heavyShot(server, start, cannonDirection);
         var hit = ProjectileUtil.getEntityHitResult(server, this, start, end, getBoundingBox().expandTowards(end.subtract(position())).inflate(1),
                 entity -> entity instanceof LivingEntity living && !(living instanceof MindUnit) && living != this && fair(living), 0.32f);
         if (hit != null) hit.getEntity().hurt(damageSources().mobAttack(this), WastelandConfig.MIND_CALAMITY_CANNON_DAMAGE.get().floatValue());
@@ -571,7 +576,7 @@ public final class MindCalamityEntity extends MindRattlerEntity {
         if (shielded()) {
             amount *= (float) (1 - WastelandConfig.MIND_CALAMITY_SHIELD_BLOCK.get());
             if (level() instanceof ServerLevel server) {
-                server.sendParticles(WARNING, getX(), getY() + 4, getZ(), 12, 1.6, 2.5, 1.6, 0);
+                server.sendParticles(WARNING, getX(), getY() + 3, getZ(), 12, 1.2, 1.8, 1.2, 0);
             }
         } else if (act == Act.STUCK) {
             amount *= 1.5f;
@@ -667,7 +672,13 @@ public final class MindCalamityEntity extends MindRattlerEntity {
         Act next = Act.valueOf(move.toUpperCase(java.util.Locale.ROOT));
         setTarget(target);
         if (next == Act.CHARGE) {
-            aimCannon(target);
+            // at once: turned and aimed, as the fight would have it after a few ticks
+            Vec3 to = target.position().subtract(position());
+            float yaw = (float) (Mth.atan2(-to.x, to.z) * Mth.RAD_TO_DEG);
+            setYRot(yaw);
+            yBodyRot = yaw;
+            yHeadRot = yaw;
+            entityData.set(Mount.CANNON.aim(), aimAt(Mount.CANNON, target.getEyePosition()));
             startCannon(target);
         } else {
             start(next, target);

@@ -354,6 +354,27 @@ public class MachineMindGameTests {
         });
     }
 
+    /** Owner's change (2026-11-29): wrecks go away after a while, and no body or wreck burns. */
+    @GameTest(template = WIDE, batch = "mind_wreck_lifetime", timeoutTicks = 40)
+    public static void wrecksGoAwayAndNothingDeadBurns(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var marker = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(10, 7, 10));
+        var wreck = com.projectrebirth.hostile.RemainsEntity.leave(marker, com.projectrebirth.hostile.RemainsEntity.Kind.MIND_RATTLER);
+        marker.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(16, 7, 10)));
+        var body = com.projectrebirth.hostile.RemainsEntity.leave(marker, com.projectrebirth.hostile.RemainsEntity.Kind.BEHEMOTH);
+        marker.discard();
+        wreck.igniteForSeconds(5);
+        body.igniteForSeconds(5);
+        helper.assertFalse(wreck.isOnFire() || body.isOnFire(), "A wreck and the Butcher's body do not burn");
+        int lifetime = com.projectrebirth.config.RebirthConfig.WRECK_LIFETIME.get();
+        wreck.setAgeForTest(lifetime - 2);
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(lifetime == 0 || wreck.isRemoved(), "The wreck went away after " + lifetime + " ticks");
+            body.discard();
+            helper.succeed();
+        });
+    }
+
     // 2026-11-29, owner's change: the Calamity is a two-legged giant that walks and fights with a sword
     @GameTest(template = "calamity_arena", batch = "mind_calamity_walk", timeoutTicks = 120)
     public static void calamityWalksWithoutFlying(GameTestHelper helper) {
@@ -407,7 +428,7 @@ public class MachineMindGameTests {
                             + ", last " + (damage == null ? "none" : damage.getMsgId() + " by " + damage.getEntity()) + ", target " + boss.getTarget()
                             + ", aim " + boss.displayedAim(com.projectrebirth.machinemind.MindCalamityEntity.Mount.GATLING_LEFT, 1));
             var muzzle = boss.muzzle(com.projectrebirth.machinemind.MindCalamityEntity.Mount.GATLING_LEFT);
-            helper.assertTrue(muzzle.y > boss.getY() + 5, "They fire from the shoulders: " + muzzle);
+            helper.assertTrue(muzzle.y > boss.getY() + 3.5, "They fire from the shoulders: " + muzzle);
             boss.discard();
             target.discard();
         });
@@ -418,8 +439,8 @@ public class MachineMindGameTests {
         var boss = helper.spawnWithNoFreeWill(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
         boss.setYRot(-90);
         boss.yBodyRot = -90;
-        var front = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(13, 7, 12));
-        var behind = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 7, 12));
+        var front = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(12, 7, 12));
+        var behind = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(5, 7, 12));
         front.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
         front.setHealth(200);
         boss.beginForTest("sweep", front);
@@ -427,6 +448,8 @@ public class MachineMindGameTests {
         helper.runAfterDelay(1, () -> {
             helper.assertTrue(front.getHealth() < 200, "The sweep hit what was before it");
             helper.assertTrue(behind.getHealth() == behind.getMaxHealth(), "Not what was behind it");
+            double thrown = front.getDeltaMovement().horizontalDistance();
+            helper.assertTrue(thrown > 0.2 && thrown < 1.0, "Thrown back, but not far: " + thrown);
             boss.beginForTest("overhead", front);
             for (int i = 0; i <= 22; i++) boss.stepForTest();
             helper.assertTrue(boss.stuck(), "The blade stuck in the ground: " + boss.move());
@@ -443,7 +466,7 @@ public class MachineMindGameTests {
     @GameTest(template = "calamity_arena", batch = "mind_calamity_stomp", timeoutTicks = 60)
     public static void theStompThrowsBackWhatIsNear(GameTestHelper helper) {
         var boss = helper.spawnWithNoFreeWill(MindRegistry.CALAMITY.get(), new BlockPos(9, 7, 12));
-        var near = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(13, 7, 12));
+        var near = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(12, 7, 12));
         near.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
         near.setHealth(200);
         boss.beginForTest("stomp", near);

@@ -93,6 +93,10 @@ public class MechRocketEntity extends Entity implements software.bernie.geckolib
         Vec3 to = at(tickCount);
         setDeltaMovement(to.subtract(from));
         Vec3 motion = getDeltaMovement();
+        // the launch: flame and smoke at the pod, for every rocket of every machine (owner's change, 2026-11-29)
+        if (tickCount == 1 && level() instanceof net.minecraft.server.level.ServerLevel server) {
+            GunEffects.launch(server, from, motion);
+        }
         if (motion.lengthSqr() > 1.0e-6) {
             setYRot((float) (Mth.atan2(-motion.x, motion.z) * Mth.RAD_TO_DEG));
             setXRot((float) (Mth.atan2(motion.y, motion.horizontalDistance()) * Mth.RAD_TO_DEG));

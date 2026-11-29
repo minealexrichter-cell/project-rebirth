@@ -60,7 +60,7 @@ public final class HostileRegistry {
             () -> EntityType.Builder.of(BruteEntity::new, MobCategory.MONSTER).sized(1.3f, 2.5f).eyeHeight(2.2f).clientTrackingRange(10).build("brute"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<BehemothEntity>> BEHEMOTH = ENTITY_TYPES.register("behemoth",
-            () -> EntityType.Builder.of(BehemothEntity::new, MobCategory.MONSTER).sized(4.25f, 8.4f).eyeHeight(6.9f).clientTrackingRange(12).build("behemoth"));
+            () -> EntityType.Builder.of(BehemothEntity::new, MobCategory.MONSTER).sized(2.95f, 5.8f).eyeHeight(4.8f).clientTrackingRange(12).build("behemoth"));
 
     /** 1.9.0, block C: farm animals changed by a contaminated place. */
     public static final DeferredHolder<EntityType<?>, EntityType<MutatedAnimalEntity>> MUTATED_COW = ENTITY_TYPES.register("mutated_cow",

@@ -114,7 +114,10 @@ public final class WeaponClient {
     private static final Map<String, Vector3f> SUPPORT = Map.of(
             "assault_rifle", new Vector3f(0.0f, -0.05f, -0.65f),
             "battle_rifle", new Vector3f(0.0f, -0.05f, -0.75f),
-            "combat_shotgun", new Vector3f(0.0f, -0.05f, -0.68f));
+            "combat_shotgun", new Vector3f(0.0f, -0.05f, -0.68f),
+            // 1.10.0, block B: the carrying handle of the machine gun, the foregrip of the heavy rifle
+            "heavy_machine_gun", new Vector3f(0.0f, 0.55f, -0.45f),
+            "heavy_rifle", new Vector3f(0.0f, 0.0f, -1.45f));
 
     private static boolean triggerDown;
     private static boolean aimDown;
@@ -204,7 +207,8 @@ public final class WeaponClient {
             public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
                 return hand == InteractionHand.MAIN_HAND && carries(entity) ? HeavyWeaponPose.POSE.getValue() : null;
             }
-        }, WeaponRegistry.ASSAULT_RIFLE.get(), WeaponRegistry.BATTLE_RIFLE.get(), WeaponRegistry.COMBAT_SHOTGUN.get());
+        }, WeaponRegistry.ASSAULT_RIFLE.get(), WeaponRegistry.BATTLE_RIFLE.get(), WeaponRegistry.COMBAT_SHOTGUN.get(),
+                WeaponRegistry.HEAVY_MACHINE_GUN.get(), WeaponRegistry.HEAVY_RIFLE.get());
     }
 
     private static void leanCarrier(RenderPlayerEvent.Pre event) {
@@ -396,7 +400,11 @@ public final class WeaponClient {
 
     private static float zoomFactor(double partialTick) {
         float amount = Mth.lerp((float) partialTick, zoomOld, zoom);
-        return Mth.lerp(amount, 1.0f, RebirthClientConfig.WEAPON_SCOPE_FOV.get().floatValue());
+        // 1.10.0: a strong scope (scope_power in the weapon data) brings the view closer still
+        Player player = Minecraft.getInstance().player;
+        float power = player == null ? 1.0f : Weapons.definition(player, player.getMainHandItem().getItem())
+                .map(definition -> definition.param(WeaponDefinition.Param.SCOPE_POWER)).orElse(1.0f);
+        return Mth.lerp(amount, 1.0f, RebirthClientConfig.WEAPON_SCOPE_FOV.get().floatValue() / Math.max(0.1f, power));
     }
 
     private static void onComputeFov(ViewportEvent.ComputeFov event) {

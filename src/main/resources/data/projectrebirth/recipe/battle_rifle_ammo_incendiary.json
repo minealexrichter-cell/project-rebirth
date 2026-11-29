@@ -1,0 +1,20 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 74,
+  "time": 60,
+  "ingredients": [
+    {
+      "item": "projectrebirth:battle_rifle_ammo",
+      "count": 5
+    },
+    {
+      "item": "minecraft:fire_charge",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:battle_rifle_ammo_incendiary",
+    "count": 5
+  }
+}

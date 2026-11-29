@@ -251,8 +251,10 @@ public record WeaponDefinition(Optional<Holder<Item>> ammo, FireMode fireMode, R
         COMBO_BONUS("combo_bonus", 0.2f),
         /** MELEE: the longest series that still adds damage. */
         COMBO_MAX("combo_max", 3.0f),
-        /** MELEE: ticks a hit target is stunned (slowed almost to a stop); 0 = none. */
-        STUN_TICKS("stun_ticks", 0.0f);
+        /** MELEE: ticks a hit target is stunned (it stands and does nothing); 0 = none. */
+        STUN_TICKS("stun_ticks", 0.0f),
+        /** A scope: how much closer it brings the view than the usual scope (client setting); 2 = twice as close. */
+        SCOPE_POWER("scope_power", 1.0f);
 
         static final Set<String> KEYS = java.util.Arrays.stream(values()).map(p -> p.key).collect(java.util.stream.Collectors.toUnmodifiableSet());
         public final String key;

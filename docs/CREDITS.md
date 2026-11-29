@@ -72,6 +72,8 @@ http://creativecommons.org/publicdomain/zero/1.0/
 
 Скачаны, но не используются: `shotguncock.wav`, `clipload1.wav`, `clipload2.wav`.
 
+**1.10.0, блок B** (ничего не скачано): звуки тяжёлого пулемёта и крупнокалиберной винтовки сделаны скриптом `assets_src/sounds/weapons/make_arsenal_b_sounds.sh` из записей выше (те же авторы и лицензия CC0) — ниже тон, медленнее, сильнее низы: `heavy_machine_gun_shot1–2` из `assault_rifle_shot1–2`, `heavy_rifle_shot1–2` из `battle_rifle_shot1–2`, `heavy_machine_gun_reload` и `heavy_rifle_reload` из `battle_rifle_reload`, щелчки — из `assault_rifle_empty` и `battle_rifle_empty`. Гул стволов `heavy_machine_gun_spin` и звук заряда `heavy_rifle_charge` синтезированы (ffmpeg).
+
 ### Звуки среды (1.3.0)
 
 **С разрешения владельца** (07.11.2026). Файлы лежат в `assets/projectrebirth/sounds/environment/`. Лицензия каждой страницы проверена 07.11.2026: **CC0**. Исходные файлы в проект не входят, подготовка записана в `assets_src/sounds/environment/prepare_environment_sounds.sh`: моно, 44,1 кГц, обрезка, выравнивание пика, плавное начало и конец, `.ogg`.

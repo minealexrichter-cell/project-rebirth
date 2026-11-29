@@ -1,0 +1,24 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 54,
+  "time": 60,
+  "ingredients": [
+    {
+      "tag": "c:ingots/titanium",
+      "count": 1
+    },
+    {
+      "tag": "c:ingots/copper",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gunpowder",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:heavy_rifle_ammo",
+    "count": 3
+  }
+}

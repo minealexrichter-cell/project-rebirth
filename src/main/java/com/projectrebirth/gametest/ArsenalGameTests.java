@@ -27,7 +27,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -212,8 +211,8 @@ public class ArsenalGameTests {
 
     @GameTest(template = SMALL)
     public static void aWeaponWithoutKindsAndAPilotWithoutRoundsCannotChoose(GameTestHelper helper) {
-        ServerPlayer pilot = pilot(helper, new BlockPos(1, 2, 1), 10, null);
-        helper.assertTrue(Weapons.cycleAmmo(pilot) == null, "The assault rifle of the data has no other kinds yet");
+        ServerPlayer pilot = pilot(helper, new BlockPos(1, 2, 1), 10, rifle(WeaponDefinition.FireMode.AUTOMATIC));
+        helper.assertTrue(Weapons.cycleAmmo(pilot) == null, "A rifle without other kinds has nothing to choose");
         Weapons.setTestDefinition(pilot, withPiercing());
         Weapons.cycleAmmo(pilot);
         helper.assertFalse(Weapons.startReload(pilot), "No armor-piercing rounds in the inventory: no reload");
@@ -444,7 +443,7 @@ public class ArsenalGameTests {
             float first = target.getMaxHealth() - target.getHealth();
             helper.assertTrue(Math.abs(first - rifleDamage()) < EPSILON, "The blow lands with the full damage, got " + first);
             helper.assertTrue(target.getDeltaMovement().horizontalDistanceSqr() > 0.0, "and knocks back");
-            helper.assertTrue(target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "and stuns");
+            helper.assertTrue(com.projectrebirth.weapons.WeaponStun.isStunned(target), "and stuns");
             helper.assertTrue(aside.getHealth() == aside.getMaxHealth(), "Not what is beside and behind");
             helper.assertTrue(Weapons.ammoIn(pilot.getMainHandItem()) == 0, "A blow takes no rounds");
             target.setDeltaMovement(Vec3.ZERO);
@@ -493,5 +492,121 @@ public class ArsenalGameTests {
         helper.assertFalse(swapped, "Mounts off: no swap");
         helper.assertTrue(pilot.getMainHandItem().is(WeaponRegistry.ASSAULT_RIFLE.get()), "and the rifle stays in hand");
         done(helper, pilot);
+    }
+
+    // ---------------------------------------------------------------- block B: firearms and kinds of rounds
+
+    /** A pilot holding a weapon of the data (no test definition) with the given rounds. */
+    private static ServerPlayer pilotWith(GameTestHelper helper, BlockPos seat, Item weapon, int rounds) {
+        ServerPlayer pilot = pilot(helper, seat, 0, null);
+        hold(pilot, weapon, rounds);
+        return pilot;
+    }
+
+    @GameTest(template = SMALL)
+    public static void everyCaliberHasItsThreeKindsAndEachKindARecipe(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var recipes = com.projectrebirth.technology.TechRecipes.recipesFor(helper.getLevel(), com.projectrebirth.technology.Station.WEAPON_WORKSHOP);
+        Item[] weapons = {WeaponRegistry.ASSAULT_RIFLE.get(), WeaponRegistry.BATTLE_RIFLE.get(), WeaponRegistry.COMBAT_SHOTGUN.get(),
+                WeaponRegistry.HEAVY_MACHINE_GUN.get(), WeaponRegistry.HEAVY_RIFLE.get()};
+        for (Item weapon : weapons) {
+            WeaponDefinition definition = Weapons.definition(access, weapon).orElseThrow();
+            String caliber = BuiltInRegistries.ITEM.getKey(definition.ammoItem()).getPath();
+            for (AmmoKind kind : AmmoKind.values()) {
+                Item rounds = definition.ammoItem(kind);
+                helper.assertTrue(rounds != null && rounds == WeaponRegistry.ammo(caliber, kind), weapon + " loads " + kind + " of its caliber");
+                helper.assertTrue(recipes.stream().anyMatch(recipe -> recipe.value().result().is(rounds)), "A recipe for " + rounds);
+            }
+        }
+        helper.assertTrue(WeaponRegistry.AMMO_VARIANTS.size() == 15, "Five calibers, three kinds each");
+        WeaponDefinition machineGun = Weapons.definition(access, WeaponRegistry.HEAVY_MACHINE_GUN.get()).orElseThrow();
+        WeaponDefinition heavyRifle = Weapons.definition(access, WeaponRegistry.HEAVY_RIFLE.get()).orElseThrow();
+        helper.assertTrue(machineGun.method() == FireMethod.SPIN_UP && machineGun.weight().isHeavy(), "The machine gun spins up and is heavy");
+        helper.assertTrue(heavyRifle.method() == FireMethod.CHARGE && heavyRifle.scope() && heavyRifle.weight().isHeavy(), "The heavy rifle charges, has a scope and is heavy");
+        done(helper);
+    }
+
+    @GameTest(template = SMALL)
+    public static void theHeavyMachineGunSpinsUpThenFiresAndSlowsTheArmor(GameTestHelper helper) {
+        ServerPlayer rifleman = pilotWith(helper, new BlockPos(3, 2, 3), WeaponRegistry.ASSAULT_RIFLE.get(), 5);
+        float light = armorOf(rifleman).pilotSpeed(rifleman);
+        ServerPlayer gunner = pilotWith(helper, new BlockPos(1, 2, 1), WeaponRegistry.HEAVY_MACHINE_GUN.get(), 50);
+        helper.assertTrue(armorOf(gunner).pilotSpeed(gunner) < light * 0.9f, "The machine gun in hand slows the armor");
+        int spinUp = Weapons.definition(helper.getLevel().registryAccess(), WeaponRegistry.HEAVY_MACHINE_GUN.get()).orElseThrow().ticks(Param.SPIN_UP_TICKS);
+        helper.assertTrue(Weapons.pressTrigger(gunner) == null, "The press only starts the barrels");
+        for (int i = 1; i < spinUp; i++) {
+            Weapons.tick(gunner);
+        }
+        helper.assertTrue(Weapons.ammoIn(gunner.getMainHandItem()) == 50, "Nothing fired before the barrels are up");
+        Weapons.tick(gunner);
+        helper.assertTrue(Weapons.ammoIn(gunner.getMainHandItem()) == 49, "Then it fires");
+        done(helper);
+    }
+
+    @GameTest(template = WIDE, timeoutTicks = 100)
+    public static void theHeavyRiflePiercesThreeOnAFullCharge(GameTestHelper helper) {
+        ServerPlayer pilot = pilotWith(helper, SEAT, WeaponRegistry.HEAVY_RIFLE.get(), 5);
+        Mob first = villager(helper, new BlockPos(3, 2, 4));
+        Mob second = villager(helper, new BlockPos(5, 2, 4));
+        Mob third = villager(helper, new BlockPos(7, 2, 4));
+        Weapons.setAiming(pilot, true);
+        aimAt(pilot, third);
+        Weapons.pressTrigger(pilot);
+        int charge = Weapons.definition(helper.getLevel().registryAccess(), WeaponRegistry.HEAVY_RIFLE.get()).orElseThrow().ticks(Param.CHARGE_TICKS);
+        helper.runAfterDelay(charge + 1, () -> {
+            Weapons.Shot shot = Weapons.releaseTrigger(pilot);
+            helper.assertTrue(shot != null && shot.hits() == 3, "A full charge passes through all three, got " + shot);
+            helper.assertTrue(first.getHealth() < first.getMaxHealth() && second.getHealth() < second.getMaxHealth()
+                    && third.getHealth() < third.getMaxHealth(), "All three are hurt");
+            done(helper);
+        });
+    }
+
+    @GameTest(template = WIDE)
+    public static void incendiaryRoundsBurnTheLivingButNotMachines(GameTestHelper helper) {
+        ServerPlayer pilot = pilotWith(helper, SEAT, WeaponRegistry.BATTLE_RIFLE.get(), 5);
+        Weapons.setLoadedKind(pilot.getMainHandItem(), AmmoKind.INCENDIARY);
+        Mob living = villager(helper, new BlockPos(4, 2, 4));
+        Mob robot = helper.spawnWithNoFreeWill(HostileRegistry.PATROL_ROBOT.get(), new BlockPos(4, 2, 7));
+        Weapons.setAiming(pilot, true);
+        aimAt(pilot, living);
+        Weapons.Shot first = Weapons.pressTrigger(pilot);
+        helper.assertTrue(first != null && first.hits() == 1 && living.getRemainingFireTicks() > 0, "The villager burns, got " + first);
+        Weapons.releaseTrigger(pilot);
+        helper.runAfterDelay(RebirthConfig.weapon("battle_rifle").shotIntervalTicks().get() + 1, () -> {
+            aimAt(pilot, robot);
+            Weapons.Shot second = Weapons.pressTrigger(pilot);
+            helper.assertTrue(second != null && second.hits() == 1, "The robot is hit, got " + second);
+            helper.assertTrue(robot.getRemainingFireTicks() <= 0, "A machine does not catch fire");
+            done(helper);
+        });
+    }
+
+    @GameTest(template = WIDE, timeoutTicks = 100)
+    public static void empRoundsStunMachinesOnlyAndNotOverAndOver(GameTestHelper helper) {
+        ServerPlayer pilot = pilotWith(helper, SEAT, WeaponRegistry.BATTLE_RIFLE.get(), 5);
+        Weapons.setLoadedKind(pilot.getMainHandItem(), AmmoKind.EMP);
+        Mob robot = helper.spawnWithNoFreeWill(HostileRegistry.PATROL_ROBOT.get(), new BlockPos(4, 2, 4));
+        Mob living = villager(helper, new BlockPos(4, 2, 7));
+        Weapons.setAiming(pilot, true);
+        aimAt(pilot, robot);
+        Weapons.Shot shot = Weapons.pressTrigger(pilot);
+        helper.assertTrue(shot != null && shot.hits() == 1, "The robot is hit, got " + shot);
+        helper.assertTrue(com.projectrebirth.weapons.WeaponStun.isStunned(robot), "EMP stuns a machine");
+        // pushed, a ticking robot would slide; a stunned one stays where it is
+        Vec3 before = robot.position();
+        robot.setDeltaMovement(0.5, 0.0, 0.0);
+        helper.assertFalse(com.projectrebirth.weapons.WeaponStun.stun(robot, 20, true), "It cannot be stunned again at once");
+        com.projectrebirth.weapons.Weapons.applyKind(living, AmmoKind.EMP);
+        helper.assertFalse(com.projectrebirth.weapons.WeaponStun.isStunned(living), "EMP does not stun the living");
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(robot.position().distanceTo(before) < 1.0E-3, "A stunned machine does not move, " + before + " -> " + robot.position());
+            int stun = RebirthConfig.WEAPON_EMP_STUN_TICKS.get();
+            helper.runAfterDelay(stun, () -> {
+                helper.assertFalse(com.projectrebirth.weapons.WeaponStun.isStunned(robot), "The stun wears off");
+                helper.assertTrue(robot.position().distanceTo(before) > 0.1, "and it moves again");
+                done(helper);
+            });
+        });
     }
 }

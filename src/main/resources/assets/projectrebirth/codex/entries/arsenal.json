@@ -15,12 +15,54 @@
       "text": "codex.projectrebirth.arsenal.p2"
     },
     {
-      "type": "text",
-      "text": "codex.projectrebirth.arsenal.p3"
+      "type": "recipe",
+      "value": "projectrebirth:assault_rifle_ammo_armor_piercing"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:assault_rifle_ammo_incendiary"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:assault_rifle_ammo_emp"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:heavy_machine_gun",
+      "text": "codex.projectrebirth.arsenal.p6"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:heavy_machine_gun"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:heavy_machine_gun_ammo"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:heavy_rifle",
+      "text": "codex.projectrebirth.arsenal.p9"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:heavy_rifle"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:heavy_rifle_ammo"
     },
     {
       "type": "text",
-      "text": "codex.projectrebirth.arsenal.p4"
+      "text": "codex.projectrebirth.arsenal.p12"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.arsenal.p13"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.arsenal.p14"
     }
   ]
 }

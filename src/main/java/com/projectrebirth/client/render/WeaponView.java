@@ -37,6 +37,10 @@ public final class WeaponView implements GeoAnimatable {
     private static final RawAnimation EMPTY = RawAnimation.begin().thenPlay("animation.weapon.empty");
     private static final RawAnimation RELOAD = RawAnimation.begin().thenPlayAndHold("animation.weapon.reload");
     private static final RawAnimation RELOAD_SHELLS = RawAnimation.begin().thenLoop("animation.weapon.reload");
+    /** 1.10.0: the barrels of a machine gun turning; its speed follows the spin-up the armor shows. */
+    private static final RawAnimation SPIN = RawAnimation.begin().thenLoop("animation.weapon.spin");
+    /** The weapons whose models have barrels that spin. */
+    private static final java.util.Set<String> SPINNING = java.util.Set.of("heavy_machine_gun");
     private static final int FLASH_TICKS = 2;
     private static final int KICK_TICKS = 4;
     private static final int TRACKED_POINT_LIFE = 3;
@@ -50,6 +54,7 @@ public final class WeaponView implements GeoAnimatable {
     private final String id;
     private boolean aiming;
     private boolean reloading;
+    private float spin;
     private float reloadSpeed = 1.0f;
     private float aimAmount;
     private long lastShotAt = -100L;
@@ -101,6 +106,7 @@ public final class WeaponView implements GeoAnimatable {
             aiming = wanderer.isAggressive();
         }
         reloading = armored && ((PowerArmorEntity) holder.getVehicle()).weaponReloadEnd() > 0L;
+        spin = armored ? ((PowerArmorEntity) holder.getVehicle()).weaponProgress() : 0.0f;
         RebirthConfig.WeaponStats stats = Weapons.statsOf(item);
         if (stats != null) {
             double seconds = id.equals("combat_shotgun") ? SHELL_RELOAD_SECONDS : MAGAZINE_RELOAD_SECONDS;
@@ -182,6 +188,15 @@ public final class WeaponView implements GeoAnimatable {
             }
             return state.setAndContinue(id.equals("combat_shotgun") ? RELOAD_SHELLS : RELOAD);
         }));
+        if (SPINNING.contains(id)) {
+            controllers.add(new AnimationController<>(this, "spin", 0, state -> {
+                if (spin <= 0.01f) {
+                    return PlayState.STOP;
+                }
+                state.getController().setAnimationSpeed(spin);
+                return state.setAndContinue(SPIN);
+            }));
+        }
         controllers.add(new AnimationController<>(this, "action", 0, state -> PlayState.STOP)
                 .triggerableAnim("shot", SHOT).triggerableAnim("empty", EMPTY));
     }

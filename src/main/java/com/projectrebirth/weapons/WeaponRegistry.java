@@ -1,6 +1,7 @@
 package com.projectrebirth.weapons;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -9,6 +10,7 @@ import com.projectrebirth.ProjectRebirth;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
@@ -73,6 +75,39 @@ public final class WeaponRegistry {
     public static final DeferredItem<Item> ASSAULT_RIFLE_AMMO = ITEMS.registerSimpleItem("assault_rifle_ammo");
     public static final DeferredItem<Item> BATTLE_RIFLE_AMMO = ITEMS.registerSimpleItem("battle_rifle_ammo");
     public static final DeferredItem<Item> SHOTGUN_SHELL = ITEMS.registerSimpleItem("shotgun_shell");
+    /** 1.10.0, block B: the heavy machine gun (spins up) and the heavy rifle (charged, pierces). */
+    public static final DeferredItem<WeaponItem> HEAVY_MACHINE_GUN = weapon("heavy_machine_gun");
+    public static final DeferredItem<WeaponItem> HEAVY_RIFLE = weapon("heavy_rifle");
+    public static final DeferredItem<Item> HEAVY_MACHINE_GUN_AMMO = ITEMS.registerSimpleItem("heavy_machine_gun_ammo");
+    public static final DeferredItem<Item> HEAVY_RIFLE_AMMO = ITEMS.registerSimpleItem("heavy_rifle_ammo");
+
+    /** The calibers of power armor, in the order of the creative tab. */
+    public static final List<String> CALIBERS = List.of("assault_rifle_ammo", "battle_rifle_ammo", "shotgun_shell", "heavy_machine_gun_ammo", "heavy_rifle_ammo");
+    /**
+     * 1.10.0, block B: armor-piercing, incendiary and EMP rounds of every caliber, named {@code <caliber>_<kind>}. Which weapon
+     * loads which is in its data ("variants").
+     */
+    public static final Map<String, DeferredItem<Item>> AMMO_VARIANTS = new java.util.LinkedHashMap<>();
+
+    static {
+        for (String caliber : CALIBERS) {
+            for (AmmoKind kind : AmmoKind.values()) {
+                if (kind != AmmoKind.STANDARD) {
+                    String id = caliber + "_" + kind.getSerializedName();
+                    AMMO_VARIANTS.put(id, ITEMS.registerSimpleItem(id));
+                }
+            }
+        }
+    }
+
+    /** The item of rounds of a caliber and kind; null for an unknown pair. */
+    public static Item ammo(String caliber, AmmoKind kind) {
+        if (kind == AmmoKind.STANDARD) {
+            return BuiltInRegistries.ITEM.get(ProjectRebirth.id(caliber));
+        }
+        DeferredItem<Item> variant = AMMO_VARIANTS.get(caliber + "_" + kind.getSerializedName());
+        return variant == null ? null : variant.get();
+    }
 
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ProjectRebirth.MOD_ID);
     private static final Map<String, WeaponSounds> WEAPON_SOUNDS = new HashMap<>();
@@ -82,7 +117,13 @@ public final class WeaponRegistry {
         weaponSounds("assault_rifle", 96.0f);
         weaponSounds("battle_rifle", 128.0f);
         weaponSounds("combat_shotgun", 72.0f);
+        weaponSounds("heavy_machine_gun", 112.0f);
+        weaponSounds("heavy_rifle", 160.0f);
     }
+
+    /** 1.10.0: the hum of spinning barrels and the whine of a charge. */
+    public static final Supplier<SoundEvent> SPIN = SOUNDS.register("weapon.heavy_machine_gun.spin", SoundEvent::createVariableRangeEvent);
+    public static final Supplier<SoundEvent> CHARGE = SOUNDS.register("weapon.heavy_rifle.charge", SoundEvent::createVariableRangeEvent);
 
     /** The three sounds of a weapon. */
     public record WeaponSounds(Supplier<SoundEvent> shot, Supplier<SoundEvent> reload, Supplier<SoundEvent> empty) {
@@ -113,6 +154,7 @@ public final class WeaponRegistry {
         COMPONENTS.register(modEventBus);
         ATTACHMENTS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
+        WeaponStun.register(modEventBus);
         SOUNDS.register(modEventBus);
         WeaponInputPayload.register(modEventBus);
         WeaponShotPayload.register(modEventBus);

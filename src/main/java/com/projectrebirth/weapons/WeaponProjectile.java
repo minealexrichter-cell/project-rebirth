@@ -125,7 +125,9 @@ public class WeaponProjectile extends ThrowableItemProjectile {
             return;
         }
         target.invulnerableTime = 0;
-        target.hurt(source, dealt);
+        if (target.hurt(source, dealt)) {
+            Weapons.applyKind(target, kind);
+        }
         target.invulnerableTime = 0;
     }
 

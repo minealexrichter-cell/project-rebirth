@@ -1,0 +1,19 @@
+{
+  "ammo": "projectrebirth:heavy_machine_gun_ammo",
+  "fire_mode": "automatic",
+  "reload": "magazine",
+  "method": "spin_up",
+  "params": {
+    "spin_up_ticks": 25,
+    "spin_down_ticks": 40
+  },
+  "variants": {
+    "armor_piercing": "projectrebirth:heavy_machine_gun_ammo_armor_piercing",
+    "incendiary": "projectrebirth:heavy_machine_gun_ammo_incendiary",
+    "emp": "projectrebirth:heavy_machine_gun_ammo_emp"
+  },
+  "weight": {
+    "speed": 0.75,
+    "recoil": 1
+  }
+}

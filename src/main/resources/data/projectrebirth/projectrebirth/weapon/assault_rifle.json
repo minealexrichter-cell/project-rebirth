@@ -1,5 +1,10 @@
 {
   "ammo": "projectrebirth:assault_rifle_ammo",
   "fire_mode": "automatic",
-  "reload": "magazine"
+  "reload": "magazine",
+  "variants": {
+    "armor_piercing": "projectrebirth:assault_rifle_ammo_armor_piercing",
+    "incendiary": "projectrebirth:assault_rifle_ammo_incendiary",
+    "emp": "projectrebirth:assault_rifle_ammo_emp"
+  }
 }

@@ -1,0 +1,20 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 77,
+  "time": 60,
+  "ingredients": [
+    {
+      "item": "projectrebirth:shotgun_shell",
+      "count": 4
+    },
+    {
+      "item": "minecraft:fire_charge",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:shotgun_shell_incendiary",
+    "count": 4
+  }
+}

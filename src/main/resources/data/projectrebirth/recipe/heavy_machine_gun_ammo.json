@@ -1,0 +1,24 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 52,
+  "time": 60,
+  "ingredients": [
+    {
+      "tag": "c:ingots/copper",
+      "count": 2
+    },
+    {
+      "tag": "c:ingots/iron",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gunpowder",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:heavy_machine_gun_ammo",
+    "count": 20
+  }
+}

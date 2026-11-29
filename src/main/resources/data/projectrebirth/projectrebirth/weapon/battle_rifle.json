@@ -2,5 +2,10 @@
   "ammo": "projectrebirth:battle_rifle_ammo",
   "fire_mode": "semi_automatic",
   "reload": "magazine",
-  "scope": true
+  "scope": true,
+  "variants": {
+    "armor_piercing": "projectrebirth:battle_rifle_ammo_armor_piercing",
+    "incendiary": "projectrebirth:battle_rifle_ammo_incendiary",
+    "emp": "projectrebirth:battle_rifle_ammo_emp"
+  }
 }

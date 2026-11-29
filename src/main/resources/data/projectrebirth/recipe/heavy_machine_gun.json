@@ -1,0 +1,28 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 32,
+  "time": 600,
+  "ingredients": [
+    {
+      "tag": "c:ingots/titanium",
+      "count": 10
+    },
+    {
+      "item": "projectrebirth:heavy_actuator",
+      "count": 2
+    },
+    {
+      "item": "projectrebirth:actuator",
+      "count": 2
+    },
+    {
+      "item": "projectrebirth:processor",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:heavy_machine_gun",
+    "count": 1
+  }
+}

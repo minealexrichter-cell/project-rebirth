@@ -1,5 +1,10 @@
 {
   "ammo": "projectrebirth:shotgun_shell",
   "fire_mode": "semi_automatic",
-  "reload": "single_round"
+  "reload": "single_round",
+  "variants": {
+    "armor_piercing": "projectrebirth:shotgun_shell_armor_piercing",
+    "incendiary": "projectrebirth:shotgun_shell_incendiary",
+    "emp": "projectrebirth:shotgun_shell_emp"
+  }
 }

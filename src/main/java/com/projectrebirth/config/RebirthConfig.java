@@ -72,6 +72,9 @@ public final class RebirthConfig {
     public static final ModConfigSpec.BooleanValue WEAPON_MOUNTS_ENABLED;
     public static final ModConfigSpec.IntValue WEAPON_MOUNT_SWAP_TICKS;
     public static final ModConfigSpec.BooleanValue WEAPON_WEIGHT_ENABLED;
+    public static final ModConfigSpec.IntValue WEAPON_INCENDIARY_SECONDS;
+    public static final ModConfigSpec.IntValue WEAPON_EMP_STUN_TICKS;
+    public static final ModConfigSpec.IntValue WEAPON_STUN_IMMUNITY_TICKS;
     private static final Map<String, ModConfigSpec.DoubleValue[]> AMMO_VERSUS = new HashMap<>();
     private static final Map<String, ModConfigSpec.DoubleValue[]> WEAPON_VERSUS = new HashMap<>();
     private static final Map<String, EnvironmentEventStats> ENVIRONMENT_EVENTS = new HashMap<>();
@@ -1769,6 +1772,12 @@ public final class RebirthConfig {
         defineWeapon(builder, "assault_rifle", 30, 6.0, 64.0, 3, 1, 1.5, 0.6, 6.0, 0.25, 0.4, 64.0, 1.0, 50, 0.6, 0.3, 0.05, 0.3);
         defineWeapon(builder, "battle_rifle", 10, 18.0, 128.0, 10, 1, 0.5, 0.0, 0.0, 0.25, 0.2, 128.0, 1.0, 50, 0.5, 1.8, 0.0, 0.0);
         defineWeapon(builder, "combat_shotgun", 6, 4.0, 24.0, 20, 8, 6.0, 0.0, 0.0, 0.25, 0.7, 6.0, 0.25, 16, 0.6, 3.5, 0.0, 0.0);
+        // 1.10.0, block B. The heavy machine gun: spins up (weapon data), then 10 shots a second; holds back waves and infantry.
+        defineWeapon(builder, "heavy_machine_gun", 100, 5.0, 56.0, 2, 1, 3.0, 0.15, 4.0, 0.3, 0.6, 40.0, 0.6, 80, 0.45, 0.25, 0.03, 0.4,
+                1.1, 0.9, 0.9, 0.6);
+        // The heavy rifle: damage of a full charge (a weaker charge does its part), through up to 3 targets; for machines far away.
+        defineWeapon(builder, "heavy_rifle", 5, 40.0, 160.0, 30, 1, 0.3, 0.0, 0.0, 0.25, 0.1, 160.0, 1.0, 70, 0.35, 4.0, 0.0, 0.0,
+                0.8, 1.2, 1.4, 1.5);
 
         builder.comment("1.10.0: damage of each kind of rounds against each protection class (entity type tags projectrebirth:protection/*);",
                 "the damage of a hit is the weapon's damage x the weapon's own multiplier (weapons.<id>.versus) x this").push("protection");
@@ -1789,6 +1798,12 @@ public final class RebirthConfig {
                 .defineInRange("mountSwapTicks", 10, 0, 200);
         WEAPON_WEIGHT_ENABLED = builder.comment("Heavy weapons in hand slow the armor and kick harder (numbers in the weapon data); off, no weapon weighs anything")
                 .define("weight", true);
+        WEAPON_INCENDIARY_SECONDS = builder.comment("1.10.0, block B: seconds an incendiary round sets the living and the armored living on fire; 0 = never")
+                .defineInRange("incendiarySeconds", 4, 0, 60);
+        WEAPON_EMP_STUN_TICKS = builder.comment("Ticks an EMP round stuns a machine (it stands and does nothing); heavy machines half as long; 0 = never")
+                .defineInRange("empStunTicks", 24, 0, 200);
+        WEAPON_STUN_IMMUNITY_TICKS = builder.comment("Ticks after a stun (EMP or a heavy blow) in which the same target cannot be stunned again")
+                .defineInRange("stunImmunityTicks", 60, 0, 1200);
         builder.pop();
         builder.pop();
 

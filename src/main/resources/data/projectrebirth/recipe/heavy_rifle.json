@@ -1,0 +1,32 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 34,
+  "time": 600,
+  "ingredients": [
+    {
+      "tag": "c:ingots/titanium",
+      "count": 10
+    },
+    {
+      "item": "projectrebirth:processor",
+      "count": 3
+    },
+    {
+      "item": "projectrebirth:stabilizer",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:actuator",
+      "count": 1
+    },
+    {
+      "item": "minecraft:glass_pane",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:heavy_rifle",
+    "count": 1
+  }
+}

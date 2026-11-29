@@ -357,7 +357,7 @@ public class WeaponGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void everyWeaponHasItsThreeSounds(GameTestHelper helper) {
-        for (String id : List.of("assault_rifle", "battle_rifle", "combat_shotgun")) {
+        for (String id : List.of("assault_rifle", "battle_rifle", "combat_shotgun", "heavy_machine_gun", "heavy_rifle")) {
             WeaponRegistry.WeaponSounds sounds = WeaponRegistry.sounds(id);
             helper.assertTrue(sounds != null && sounds.shot().get() != null && sounds.reload().get() != null && sounds.empty().get() != null, "Sounds of " + id);
         }
@@ -442,7 +442,11 @@ public class WeaponGameTests {
                 // 1.7.0: the weapon nodes of the turrets cost what a rifle does
                 helper.assertTrue(uses && usesTitanium && usesActuator, "A rifle needs titanium, processors and actuators: " + result);
             } else {
-                helper.assertTrue(ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(gunpowder)), "Rounds need gunpowder: " + result);
+                // 1.10.0: the kinds of rounds are made from standard rounds of their caliber
+                boolean fromRounds = WeaponRegistry.CALIBERS.stream().anyMatch(caliber -> ingredients.stream()
+                        .anyMatch(ingredient -> ingredient.ingredient().test(new ItemStack(WeaponRegistry.ammo(caliber, com.projectrebirth.weapons.AmmoKind.STANDARD)))));
+                helper.assertTrue(fromRounds || ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(gunpowder)),
+                        "Rounds need gunpowder or rounds: " + result);
             }
         }
         helper.succeed();
@@ -465,7 +469,8 @@ public class WeaponGameTests {
     @GameTest(template = TEMPLATE)
     public static void everyWeaponHasDataNumbersItsOwnAmmoAndARecipe(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
-        List<Supplier<WeaponItem>> weapons = List.of(WeaponRegistry.ASSAULT_RIFLE, WeaponRegistry.BATTLE_RIFLE, WeaponRegistry.COMBAT_SHOTGUN);
+        List<Supplier<WeaponItem>> weapons = List.of(WeaponRegistry.ASSAULT_RIFLE, WeaponRegistry.BATTLE_RIFLE, WeaponRegistry.COMBAT_SHOTGUN,
+                WeaponRegistry.HEAVY_MACHINE_GUN, WeaponRegistry.HEAVY_RIFLE);
         var recipes = TechRecipes.recipesFor(helper.getLevel(), Station.WEAPON_WORKSHOP);
         java.util.Set<Item> ammo = new java.util.HashSet<>();
         for (Supplier<WeaponItem> weapon : weapons) {

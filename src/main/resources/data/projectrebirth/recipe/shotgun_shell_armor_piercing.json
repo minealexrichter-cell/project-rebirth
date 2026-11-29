@@ -1,0 +1,20 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 76,
+  "time": 60,
+  "ingredients": [
+    {
+      "item": "projectrebirth:shotgun_shell",
+      "count": 4
+    },
+    {
+      "tag": "c:ingots/titanium",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:shotgun_shell_armor_piercing",
+    "count": 4
+  }
+}

@@ -1,6 +1,6 @@
 // The icons of the three guns (1.8.0 block G, the icon audit): the old ones were dark grey shapes without light edges and were
 // lost on dark slots. Side views in the mod's palette: light steel with a dark outline, amber and turquoise details.
-// Run: node blockbench/tools/build_weapon_icons.js  →  textures/item/{assault_rifle,battle_rifle,combat_shotgun}.png
+// Run: node blockbench/tools/build_weapon_icons.js  →  textures/item/{assault_rifle,battle_rifle,combat_shotgun,heavy_machine_gun,heavy_rifle}.png
 const fs = require('fs');
 const zlib = require('zlib');
 const path = require('path');
@@ -20,6 +20,44 @@ const PALETTE = {
 
 // 16×16, the muzzle at the top right, the stock at the bottom left
 const ICONS = {
+    // 1.10.0, block B: the heavy machine gun, a thick body with three barrels and a box of rounds below
+    heavy_machine_gun: [
+        '............oooo',
+        '...........olwlo',
+        '..........olmmlo',
+        '.........olmdmo.',
+        '........olmmdo..',
+        '.......oaaamo...',
+        '......olllmmo...',
+        '.....olwmmmdo...',
+        '....olmmddmo....',
+        '...olmmoAAAo....',
+        '..oldmo.oAAo....',
+        '.oldmo..oAAo....',
+        'olddo...oooo....',
+        'oddo............',
+        '.oo.............',
+        '................',
+    ],
+    // 1.10.0, block B: the heavy rifle, long and thin with a big scope and a muzzle brake
+    heavy_rifle: [
+        '.............ooo',
+        '............olwo',
+        '...........olmo.',
+        '..........olmo..',
+        '......oooolmo...',
+        '.....otttolo....',
+        '.....ooooolo....',
+        '.......ollmo....',
+        '......olwmo.....',
+        '.....olmmAo.....',
+        '....olmoobo.....',
+        '...olmo.oo......',
+        '..olmo..........',
+        '.oddo...........',
+        'oddo............',
+        '.oo.............',
+    ],
     assault_rifle: [
         '................',
         '..............oo',

@@ -4391,6 +4391,63 @@
             muzzle: [0, 4.5, -30],
             ejection: [-3.5, 5, 1]
         }, shotgunAnims), {res: 128});
+
+        // 1.10.0, block B: the heavy machine gun. A big receiver, three barrels in a shroud that spin (bone "barrels"), a
+        // carrying handle on top for the second fist, a box of the belt under it, a short stock with a rubber butt.
+        const ring = (z) => plain([-4, 0.5, z], [8, 7, 1], GD, {edge: false});
+        const hmgAnims = magazineAnimations(2.5, 3, 0.8);
+        hmgAnims['animation.weapon.spin'] = {length: 0.25, loop: 'loop', bones: {barrels: {r: {'0.000': still(0, 0, 0), '0.250': still(0, 0, 120)}}}};
+        SPECS.heavy_machine_gun = Object.assign(weaponSpec(924, {
+            body: [
+                part([-4, 0, -12], [8, 8, 22], GM, {sd: [[3, 1, 6, 2, GD], [12, 2, 6, 3, '#0c0e10'], [13, 3, 4, 1, GLOW]], tp: [[3, 0, 2, 22, GD]]}),
+                plain([-1, 9, -10], [2, 1, 9], GD, {tp: notches(9, 2)}),
+                plain([-0.5, 7.5, -9.5], [1, 2, 1], GD, {edge: false}),
+                plain([-0.5, 7.5, -2.5], [1, 2, 1], GD, {edge: false}),
+                grip(2, 4),
+                plain([-2, -3, -2], [4, 1, 6], GD, {edge: false}),
+                part([-3, 0.5, 9.5], [6, 6, 7], GM),
+                plain([-3.5, -1, 16], [7, 8, 2], GD, {k: [[1, 1, 5, 6, SEAM]]})
+            ],
+            magazine: {pivot: [0, 0, -6], cubes: [plain([-3, -9, -10], [6, 8, 7], '#5f6b3e', {sd: [[0, 1, 7, 1, GD], [0, 4, 7, 1, GD]], f: [[1, 2, 4, 1, GD]]})]},
+            bolt: {pivot: [-4.5, 5.5, -2.5], cubes: [plain([-4.9, 5, -4], [1, 1, 3], GS, {edge: false})]},
+            sight: {pivot: [0, 10, -6], cubes: [plain([-1.5, 9.5, -8], [3, 2, 3], GM, {f: [[1, 0, 1, 1, LENS]], k: [[1, 0, 1, 1, LENS]]})]},
+            muzzle: [0, 4, -47.5],
+            ejection: [-4, 4.5, 0]
+        }, hmgAnims), {res: 256});
+        SPECS.heavy_machine_gun.bones.push({name: 'barrels', parent: 'gun', pivot: [0, 4, -30], cubes: [
+            plain([-1, 5.2, -46], [2, 2, 35], GD, {edge: false}),
+            plain([-2.9, 2, -46], [2, 2, 35], GD, {edge: false}),
+            plain([0.9, 2, -46], [2, 2, 35], GD, {edge: false}),
+            ring(-20), ring(-38),
+            plain([-3.5, 0.5, -47], [7, 7, 2], GM, {f: [[3, 1, 1, 1, BORE], [1, 4, 1, 1, BORE], [5, 4, 1, 1, BORE]]})]});
+
+        // 1.10.0, block B: the heavy rifle. Long and heavy: a thick barrel with a muzzle brake, a big scope, a folded bipod,
+        // a five-round box magazine and a solid stock with a cheek riser; a big bolt handle on the right.
+        SPECS.heavy_rifle = Object.assign(weaponSpec(925, {
+            body: [
+                part([-3, 0, -14], [6, 7, 26], GM, {sd: [[14, 1, 5, 2, GD]], tp: [[2, 0, 2, 26, GD]]}),
+                plain([-1.5, 2.5, -63], [3, 3, 51], GD, {edge: false}),
+                part([-3.5, 1, -34], [7, 5, 21], GM, {sd: vents(2, 8, 1), bt: [[2, 1, 3, 18, GD]]}),
+                plain([-3, 1.5, -70], [6, 5, 8], GM, {sd: [[1, 1, 2, 3, BORE], [4, 1, 2, 3, BORE]], f: [[2, 1, 2, 2, BORE]]}),
+                grip(3, 5),
+                plain([-2, -3, -1], [4, 1, 6], GD, {edge: false}),
+                plain([-4.5, -1.2, -48], [2, 2, 14], GD, {edge: false}),
+                plain([2.5, -1.2, -48], [2, 2, 14], GD, {edge: false}),
+                part([-2.5, -2, 11], [5, 7, 17], GM, {}, {inflate: -0.1}),
+                plain([-1.5, 5, 14], [3, 2, 9], GD, {edge: false}),
+                plain([-3, -6, 27.5], [6, 13, 3], GD, {k: [[1, 1, 4, 11, SEAM]]})
+            ],
+            magazine: {pivot: [0, 0, -5], cubes: [plain([-2, -9, -9], [4, 10, 7], GD, {sd: [[0, 0, 7, 1, GL], [0, 4, 7, 1, SEAM], [0, 7, 7, 1, SEAM]]})]},
+            bolt: {pivot: [-4, 4.5, -1.5], cubes: [plain([-5.4, 4, -2], [2, 1, 1], GS, {edge: false}), plain([-6.5, 3.5, -2.5], [1, 2, 2], GS, {edge: false})]},
+            sight: {pivot: [0, 10, -5], cubes: [
+                plain([-2.5, 9.5, -16], [5, 5, 22], GD, {sd: [[0, 0, 22, 1, GL]], tp: [[1, 4, 3, 3, GM], [1, 14, 3, 3, GM]]}),
+                plain([-3.5, 8.5, -20.5], [7, 7, 5], GM, {f: [[1, 1, 5, 5, LENS], [2, 2, 2, 2, '#c8f6ff']]}),
+                plain([-3, 9, 5.5], [6, 6, 3], GM, {k: [[1, 1, 4, 4, '#2a5a6a']]}),
+                plain([-1, 6.5, -10], [2, 4, 2], GM, {edge: false}),
+                plain([-1, 6.5, 1], [2, 4, 2], GM, {edge: false})]},
+            muzzle: [0, 4, -70.5],
+            ejection: [-3, 5, -2]
+        }, magazineAnimations(2.5, 5, 2.5)), {res: 256});
     })();
 
     // ------------------------------------------------------------------ manipulators (1.7.0, block B)

@@ -1,0 +1,24 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 75,
+  "time": 60,
+  "ingredients": [
+    {
+      "item": "projectrebirth:battle_rifle_ammo",
+      "count": 5
+    },
+    {
+      "tag": "c:ingots/copper",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:circuit_board",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:battle_rifle_ammo_emp",
+    "count": 5
+  }
+}

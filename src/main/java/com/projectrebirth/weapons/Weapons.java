@@ -193,6 +193,24 @@ public final class Weapons {
         return (float) ((own == null ? 1.0 : own.get()) * (rounds == null ? 1.0 : rounds.get()));
     }
 
+    /**
+     * 1.10.0, block B: what the kind of rounds does besides damage to a target it has hurt. Incendiary rounds set the living and
+     * the armored living on fire; EMP rounds stun machines for a moment (heavy machines half as long).
+     */
+    public static void applyKind(Entity target, AmmoKind kind) {
+        if (kind == AmmoKind.STANDARD || !RebirthConfig.WEAPON_VARIANTS_ENABLED.get() || !target.isAlive()) {
+            return;
+        }
+        ProtectionClass protection = ProtectionClass.of(target);
+        boolean machine = protection == ProtectionClass.MACHINE || protection == ProtectionClass.HEAVY_MACHINE;
+        if (kind == AmmoKind.INCENDIARY && !machine && RebirthConfig.WEAPON_INCENDIARY_SECONDS.get() > 0) {
+            target.igniteForSeconds(RebirthConfig.WEAPON_INCENDIARY_SECONDS.get());
+        } else if (kind == AmmoKind.EMP && machine) {
+            int ticks = RebirthConfig.WEAPON_EMP_STUN_TICKS.get();
+            WeaponStun.stun(target, protection == ProtectionClass.HEAVY_MACHINE ? ticks / 2 : ticks, true);
+        }
+    }
+
     /** Works on both sides; the client only uses it to know what the keys mean. */
     public static boolean isPilotOfWorkingArmor(Player player) {
         return player.isAlive() && player.getVehicle() instanceof PowerArmorEntity armor && armor.isActive() && armor.getPilot() == player;
@@ -249,6 +267,7 @@ public final class Weapons {
                 if (!state.isReloading() && now >= state.nextShotTime && !state.isCharging()) {
                     if (ammoIn(held.stack()) > 0) {
                         state.chargeStart = now;
+                        playAt(player, WeaponRegistry.CHARGE.get(), 0.8f, 1.0f);
                     } else {
                         clickEmpty(player, held, state, now);
                     }
@@ -330,6 +349,10 @@ public final class Weapons {
             player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), which.apply(sounds).get(), SoundSource.PLAYERS,
                     1.0f, 0.97f + player.getRandom().nextFloat() * 0.06f);
         }
+    }
+
+    private static void playAt(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+        player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
     }
 
     private static String idOf(ItemStack stack) {
@@ -565,7 +588,9 @@ public final class Weapons {
         float total = 0.0f;
         for (Map.Entry<Entity, Float> entry : damageByTarget.entrySet()) {
             float dealt = entry.getValue() * versus(held.id(), kind, entry.getKey());
-            strike(entry.getKey(), source, dealt);
+            if (strike(entry.getKey(), source, dealt)) {
+                applyKind(entry.getKey(), kind);
+            }
             total += dealt;
         }
         showEffects(player, WeaponShotPayload.Effect.SHOT, effects, SHOT_NOISE);
@@ -607,7 +632,9 @@ public final class Weapons {
         int hits = 0;
         for (Hit hit : along.subList(0, Math.min(pierce, along.size()))) {
             float dealt = damageAt(stats, hit.distance()) * charge * versus(held.id(), kind, hit.target());
-            strike(hit.target(), source, dealt);
+            if (strike(hit.target(), source, dealt)) {
+                applyKind(hit.target(), kind);
+            }
             total += dealt;
             hits++;
             effects.add(pellet(hit.at(), WeaponShotPayload.Ending.ENTITY));
@@ -692,7 +719,9 @@ public final class Weapons {
         while (current != null) {
             hit.add(current);
             float dealt = damage * versus(held.id(), kind, current);
-            strike(current, source, dealt);
+            if (strike(current, source, dealt)) {
+                applyKind(current, kind);
+            }
             total += dealt;
             if (hit.size() > 1) {
                 effects.add(pellet(current.getBoundingBox().getCenter(), WeaponShotPayload.Ending.ENTITY));
@@ -798,8 +827,8 @@ public final class Weapons {
                 if (knockback > 0.0f && target instanceof LivingEntity living) {
                     living.knockback(knockback, eye.x - box.getCenter().x, eye.z - box.getCenter().z);
                 }
-                if (stun > 0 && target instanceof LivingEntity living) {
-                    living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, stun, 6, false, false), player);
+                if (stun > 0) {
+                    WeaponStun.stun(target, stun, false);
                 }
             }
             total += dealt;
@@ -923,6 +952,10 @@ public final class Weapons {
                     recoverSpread(held, state);
                 }
                 progress = state.spin / up;
+                // the hum of the barrels, one second long, higher and louder as they spin up
+                if (progress > 0.0f && now % 20 == 0) {
+                    playAt(player, WeaponRegistry.SPIN.get(), 0.3f + 0.7f * progress, 0.7f + 0.5f * progress);
+                }
             }
             case CHARGE -> {
                 if (state.isCharging()) {

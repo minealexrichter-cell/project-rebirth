@@ -1,0 +1,24 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 81,
+  "time": 60,
+  "ingredients": [
+    {
+      "item": "projectrebirth:heavy_machine_gun_ammo",
+      "count": 20
+    },
+    {
+      "tag": "c:ingots/copper",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:circuit_board",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:heavy_machine_gun_ammo_emp",
+    "count": 20
+  }
+}

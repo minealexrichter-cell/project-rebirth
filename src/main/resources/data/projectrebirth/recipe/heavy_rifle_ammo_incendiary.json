@@ -1,0 +1,20 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 83,
+  "time": 60,
+  "ingredients": [
+    {
+      "item": "projectrebirth:heavy_rifle_ammo",
+      "count": 3
+    },
+    {
+      "item": "minecraft:fire_charge",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:heavy_rifle_ammo_incendiary",
+    "count": 3
+  }
+}

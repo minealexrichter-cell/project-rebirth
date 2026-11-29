@@ -702,5 +702,85 @@
         "volume": 0.8
       }
     ]
+  },
+  "weapon.heavy_machine_gun.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.heavy_machine_gun.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/heavy_machine_gun_shot1",
+        "attenuation_distance": 112
+      },
+      {
+        "name": "projectrebirth:weapon/heavy_machine_gun_shot2",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "weapon.heavy_machine_gun.reload": {
+    "subtitle": "subtitles.projectrebirth.weapon.heavy_machine_gun.reload",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/heavy_machine_gun_reload",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "weapon.heavy_machine_gun.empty": {
+    "subtitle": "subtitles.projectrebirth.weapon.heavy_machine_gun.empty",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/heavy_machine_gun_empty",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "weapon.heavy_rifle.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.heavy_rifle.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/heavy_rifle_shot1",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "projectrebirth:weapon/heavy_rifle_shot2",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "weapon.heavy_rifle.reload": {
+    "subtitle": "subtitles.projectrebirth.weapon.heavy_rifle.reload",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/heavy_rifle_reload",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "weapon.heavy_rifle.empty": {
+    "subtitle": "subtitles.projectrebirth.weapon.heavy_rifle.empty",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/heavy_rifle_empty",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "weapon.heavy_machine_gun.spin": {
+    "subtitle": "subtitles.projectrebirth.weapon.heavy_machine_gun.spin",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/heavy_machine_gun_spin",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "weapon.heavy_rifle.charge": {
+    "subtitle": "subtitles.projectrebirth.weapon.heavy_rifle.charge",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/heavy_rifle_charge",
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

@@ -1,0 +1,22 @@
+{
+  "ammo": "projectrebirth:heavy_rifle_ammo",
+  "fire_mode": "semi_automatic",
+  "reload": "magazine",
+  "scope": true,
+  "method": "charge",
+  "params": {
+    "charge_ticks": 30,
+    "min_charge": 0.3,
+    "pierce": 3,
+    "scope_power": 2
+  },
+  "variants": {
+    "armor_piercing": "projectrebirth:heavy_rifle_ammo_armor_piercing",
+    "incendiary": "projectrebirth:heavy_rifle_ammo_incendiary",
+    "emp": "projectrebirth:heavy_rifle_ammo_emp"
+  },
+  "weight": {
+    "speed": 0.85,
+    "recoil": 1
+  }
+}

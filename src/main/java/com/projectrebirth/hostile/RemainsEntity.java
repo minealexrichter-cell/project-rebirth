@@ -76,7 +76,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
         MIND_REAPER("mind_reaper", 2.5f, 0.8f, true),
         MIND_STRIDER("mind_strider", 2.5f, 1.3f, true),
         MIND_SIEGE_CRAB("mind_siege_crab", 6.5f, 2.1f, true),
-        MIND_CALAMITY("mind_calamity", 8.0f, 3.5f, true),
+        MIND_CALAMITY("mind_calamity", 3.5f, 1.4f, true),
         BEHEMOTH("behemoth", 5.9f, 2.0f, false);
 
         public final String id;

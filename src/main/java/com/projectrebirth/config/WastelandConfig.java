@@ -296,7 +296,7 @@ public final class WastelandConfig {
         builder.comment("Growth of a node by points: it goes up a stage when it has the points of that stage, most of its base stands,",
                 "it has not been hurt for a minute and it is not above the stage of the Wasteland + stagesAhead").push("growth");
         String[] stageNames = {"II", "III", "IV", "V"};
-        int[] stagePoints = {100, 250, 500, 800};
+        int[] stagePoints = {50, 250, 500, 800};
         for (int i = 0; i < 4; i++) {
             MIND_STAGE_POINTS[i] = builder.comment("Points to reach stage " + stageNames[i]).defineInRange("pointsToStage" + (i + 2), stagePoints[i], 1, 1_000_000);
         }

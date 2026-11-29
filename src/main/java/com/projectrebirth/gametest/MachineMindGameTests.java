@@ -840,12 +840,19 @@ public class MachineMindGameTests {
         MindModuleBlockEntity line = (MindModuleBlockEntity) level.getBlockEntity(computer.getBlockPos().offset(0, 0, 6));
         helper.assertTrue(line != null && line.active() && line.computer() == computer, "The assembly line belongs to the node");
         int drones = computer.units(level, MindRegistry.DRONE.get());
-        helper.assertTrue(drones == 2, "Its drones, no more than the cap: " + drones);
+        int droneCap = computer.productions(level).stream().filter(p -> p.entity() == MindRegistry.DRONE.get())
+                .mapToInt(MindStage.Production::cap).findFirst().orElse(-1);
+        helper.assertTrue(drones == droneCap, "Its drones, no more than the cap: " + drones + " of " + droneCap);
         // owner's change: it grows by points; the blocks its drones would have mined count, the rest comes from kills
-        helper.assertTrue(computer.stage() == 1 && computer.points() > 0 && computer.points() < computer.needed(),
-                "Mining counted, not yet a stage: " + computer.points());
-        computer.addPoints(computer.needed());
-        computer.catchUp(level, 60L);
+        // (a day of mining may already be enough for stage II, whose threshold is set in the config)
+        int minedPerDay = (int) (DAY / 100L) / Math.max(1, WastelandConfig.MIND_BLOCK_WORTH.get()) * WastelandConfig.MIND_POINTS_BLOCK.get();
+        int expected = minedPerDay >= MindComputerBlockEntity.needed(1) ? Math.min(2, MindComputerBlockEntity.cap(level)) : 1;
+        helper.assertTrue(computer.stage() == expected && (computer.stage() > 1 || computer.points() > 0),
+                "Mining counted: stage " + computer.stage() + ", points " + computer.points());
+        if (computer.stage() == 1) {
+            computer.addPoints(computer.needed());
+            computer.catchUp(level, 60L);
+        }
         helper.assertTrue(computer.stage() == Math.min(2, MindComputerBlockEntity.cap(level)), "Then it is stage II");
         helper.assertTrue(MindNodes.get(level.getServer()).byId(computer.nodeId()).stage() == computer.stage(), "The list knows");
         end(helper, computer);

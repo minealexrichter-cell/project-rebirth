@@ -276,7 +276,7 @@ public final class WastelandConfig {
                 "built and made in each stage is in the data (projectrebirth/mind_stages, structure/mind); the game rules rebirthMachineMind and",
                 "rebirthMachineMindMaxStage apply per world").push("mind");
         MIND_ENABLED = builder.comment("The whole system: off, no node is generated and those there are sleep").define("enabled", true);
-        MIND_MAX_NODES = builder.comment("Nodes that wake in one world (destroyed ones count)").defineInRange("maxNodes", 3, 0, 1000);
+        MIND_MAX_NODES = builder.comment("Nodes awake at once in one world (destroyed ones do not count: a sleeping base wakes in the place of one)").defineInRange("maxNodes", 3, 0, 1000);
         MIND_MIN_DISTANCE = builder.comment("No node is generated closer to the middle of the world, blocks").defineInRange("minDistance", 1500, 0, 1_000_000);
         MIND_AHEAD = builder.comment("The stage of the mind is at most this much above the stage of the Wasteland").defineInRange("stagesAhead", 1, 0, 5);
         MIND_START_RESOURCES = builder.comment("Resources of a node that wakes (a block of the base takes blockCost)").defineInRange("startResources", 60, 0, 100_000);

@@ -834,15 +834,21 @@ public class MachineMindGameTests {
     }
 
     @GameTest(template = SMALL)
-    public static void nodesWakeWithinTheLimitAndAreKept(GameTestHelper helper) {
+    public static void nodesWakeWithinTheLimitOfLivingAndAreKept(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         MindNodes nodes = new MindNodes();
         UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
         helper.assertTrue(nodes.wake(a, level, BlockPos.ZERO, 1, 2, false) && nodes.wake(b, level, new BlockPos(500, 64, 0), 1, 2, false), "Two wake");
         helper.assertFalse(nodes.wake(c, level, BlockPos.ZERO, 1, 2, false), "The third does not");
+        helper.assertTrue(nodes.byId(c) == null, "A sleeping one is not in the list");
         nodes.update(a, 3, false);
-        helper.assertFalse(nodes.wake(c, level, BlockPos.ZERO, 1, 2, false), "Nor instead of a destroyed one");
-        helper.assertTrue(nodes.wake(c, level, BlockPos.ZERO, 1, 2, true), "Only by the command");
+        helper.assertTrue(nodes.living() == 1, "A destroyed one frees its place");
+        helper.assertTrue(nodes.wake(c, level, BlockPos.ZERO, 1, 2, false), "One wakes in the place of a destroyed one");
+        helper.assertFalse(nodes.wake(a, level, BlockPos.ZERO, 1, 2, false), "A destroyed one does not wake again");
+        UUID d = UUID.randomUUID();
+        helper.assertFalse(nodes.wake(d, level, BlockPos.ZERO, 1, 2, false), "Two living: a fourth sleeps");
+        helper.assertTrue(nodes.wake(d, level, BlockPos.ZERO, 1, 2, true), "Over the limit only by the command");
+        nodes.forget(d);
         MindNodes copy = MindNodes.load(nodes.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
         helper.assertTrue(copy.all().size() == 3 && !copy.alive(a) && copy.byId(a).stage() == 3 && copy.byNumber(2).id().equals(b), "Kept with the world");
         helper.assertTrue(copy.near(level, 490, 0, 32).size() == 1 && copy.near(level, 0, 0, 32).size() == 1, "Only the living are seen, within range");

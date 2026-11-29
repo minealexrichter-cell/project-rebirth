@@ -64,6 +64,8 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
     /** Ticks after damage in which the node does not grow. */
     private static final long ALARM = 1200L;
     private static final int BASE_REACH = 20;
+    /** Ticks between the asks of a sleeping base for a free place. */
+    private static final long RETRY = 1200L;
     private static final int UNIT_RANGE = 96;
     private long nextRaid;
     private long raidReturnUntil;
@@ -243,7 +245,9 @@ public class MindComputerBlockEntity extends MindModuleBlockEntity {
         if (Math.floorMod(server.getGameTime() + pos.asLong(), 20L) != 0L) {
             return;
         }
-        if (!asked) {
+        // a base sleeping for want of a place (never one destroyed: that one is a wreck) asks again once a minute
+        if (!asked || (!awake && Math.floorMod(server.getGameTime() + pos.asLong(), RETRY) < 20L
+                && MindNodes.get(server.getServer()).byId(nodeId) == null)) {
             asked = true;
             awake = MindNodes.get(server.getServer()).wake(nodeId, server, pos, stage, WastelandConfig.MIND_MAX_NODES.get(), forced);
             setChanged();

@@ -25,8 +25,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
- * 1.9.0, block F: the nodes of the machine mind that woke in the world, alive and destroyed (a destroyed one keeps its place in
- * the count, so that no new one wakes instead of it). Kept with the Overworld.
+ * 1.9.0, block F: the nodes of the machine mind that woke in the world, alive and destroyed (a destroyed one keeps its number;
+ * since the owner's change only the living count towards maxNodes, so a sleeping base may wake in its place). Kept with the Overworld.
  */
 public final class MindNodes extends SavedData {
     private static final String NAME = ProjectRebirth.MOD_ID + "_mind_nodes";
@@ -89,12 +89,15 @@ public final class MindNodes extends SavedData {
         return tag;
     }
 
-    /** A node wakes: enters it, or says no when the world has as many as it may. A forced one (a command) always enters. */
+    /**
+     * A node wakes: enters it, or says no (and stays out of the list) while the world has as many living ones as it may; a
+     * destroyed one frees its place. A forced one (a command) always enters.
+     */
     public boolean wake(UUID id, ServerLevel level, BlockPos pos, int stage, int max, boolean forced) {
         if (nodes.containsKey(id)) {
             return nodes.get(id).alive();
         }
-        if (!forced && nodes.size() >= max) {
+        if (!forced && living() >= max) {
             return false;
         }
         int number = nodes.values().stream().mapToInt(Node::number).max().orElse(0) + 1;
@@ -127,6 +130,10 @@ public final class MindNodes extends SavedData {
     public boolean alive(UUID id) {
         Node node = nodes.get(id);
         return node != null && node.alive();
+    }
+
+    public int living() {
+        return (int) nodes.values().stream().filter(Node::alive).count();
     }
 
     public Collection<Node> all() {

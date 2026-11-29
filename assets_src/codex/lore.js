@@ -380,12 +380,12 @@ module.exports = {
             'Л.: Огонь ничего не сделает стали. Сталь мало что сделает рою. Разберись, что против чего, пока не понадобилось.']
     },
     weapon_mounts: {
-        en: ['The hull of field armour carries two hardpoints for spare weapons. Changing weapons takes a moment; reloading under fire takes longer.',
+        en: ['The hull of field armour carries a hardpoint for a spare weapon on its back. Changing weapons takes a moment; reloading under fire takes longer.',
             'Weight on the hardpoints rests on the frame. Weight in the hands is carried by the arm actuators and slows the whole armour.'],
-        ru: ['На корпусе полевой брони два узла подвески запасного оружия. Смена оружия занимает мгновение; перезарядка под огнём — дольше.',
+        ru: ['На спине корпуса полевой брони — узел подвески запасного оружия. Смена оружия занимает мгновение; перезарядка под огнём — дольше.',
             'Вес на узлах подвески ложится на раму. Вес в руках несут приводы рук, и он замедляет всю броню.'],
-        note: ['L.: Rifle on the back, something loud on the leg. Switch, do not reload.',
-            'Л.: Винтовка на спине, что-нибудь громкое на бедре. Меняй, а не перезаряжай.']
+        note: ['L.: Something loud in the hands, a rifle on the back. Switch, do not reload.',
+            'Л.: В руках что-нибудь громкое, на спине винтовка. Меняй, а не перезаряжай.']
     },
 
     // ================================================================ factions

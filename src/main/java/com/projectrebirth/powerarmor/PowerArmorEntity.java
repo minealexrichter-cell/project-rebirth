@@ -96,9 +96,8 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
     private static final EntityDataAccessor<Boolean> FLOODLIGHT_ON = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> AIMING_WEAPON = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Long> WEAPON_RELOAD_END = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.LONG);
-    /** 1.10.0: the weapons on the two mounts (back, thigh), seen by everyone. */
+    /** 1.10.0: the weapon on the back mount, seen by everyone. */
     private static final EntityDataAccessor<ItemStack> MOUNT_BACK = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.ITEM_STACK);
-    private static final EntityDataAccessor<ItemStack> MOUNT_THIGH = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.ITEM_STACK);
     /** 1.10.0: spin-up or charge of the weapon in hand, 0..1, for the helmet and the poses. */
     private static final EntityDataAccessor<Float> WEAPON_PROGRESS = SynchedEntityData.defineId(PowerArmorEntity.class, EntityDataSerializers.FLOAT);
     /** The shell that opens to let the pilot in and out (1.5.2): one of the SHELL_ states. */
@@ -202,7 +201,6 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
         builder.define(AIMING_WEAPON, false);
         builder.define(WEAPON_RELOAD_END, 0L);
         builder.define(MOUNT_BACK, ItemStack.EMPTY);
-        builder.define(MOUNT_THIGH, ItemStack.EMPTY);
         builder.define(WEAPON_PROGRESS, 0.0f);
         builder.define(SHELL, SHELL_CLOSED);
         builder.define(MINING, false);
@@ -486,8 +484,18 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
         entityData.set(WEAPON_PROGRESS, progress);
     }
 
+    /** The save key of the thigh mount of the first 1.10 builds. */
+    private static final String LEGACY_THIGH = "thigh";
+    /** A weapon from that mount waiting to fall out (see tick). */
+    private ItemStack legacyWeapon = ItemStack.EMPTY;
+
+    /** For tests: the weapon from an old thigh mount that has not fallen out yet. */
+    public ItemStack legacyMountedWeapon() {
+        return legacyWeapon;
+    }
+
     private static EntityDataAccessor<ItemStack> mountData(com.projectrebirth.weapons.WeaponMount mount) {
-        return mount == com.projectrebirth.weapons.WeaponMount.BACK ? MOUNT_BACK : MOUNT_THIGH;
+        return MOUNT_BACK;
     }
 
     /** 1.10.0: the weapon hanging on a mount, or empty. Changing it goes through {@link #setMountedWeapon} on the server. */
@@ -703,6 +711,11 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
     @Override
     public void tick() {
         super.tick();
+        // a weapon of the thigh mount of the first 1.10 builds, which had no room on the back: it falls out once
+        if (!level().isClientSide && !legacyWeapon.isEmpty()) {
+            spawnAtLocation(legacyWeapon);
+            legacyWeapon = ItemStack.EMPTY;
+        }
         if (isParked()) {
             Parked.holdRotation(this);
         }
@@ -1272,6 +1285,9 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
                 mounts.put(mount.id, mountedWeapon(mount).save(registryAccess()));
             }
         }
+        if (!legacyWeapon.isEmpty()) {
+            mounts.put(LEGACY_THIGH, legacyWeapon.save(registryAccess()));
+        }
         if (!mounts.isEmpty()) {
             tag.put("WeaponMounts", mounts);
         }
@@ -1300,6 +1316,16 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
         CompoundTag mounts = tag.getCompound("WeaponMounts");
         for (com.projectrebirth.weapons.WeaponMount mount : com.projectrebirth.weapons.WeaponMount.values()) {
             setMountedWeapon(mount, ItemStack.parseOptional(registryAccess(), mounts.getCompound(mount.id)));
+        }
+        // the thigh mount was taken out (owner, 2026-11-30): its weapon goes onto a free back, or falls out next to the armor
+        ItemStack thigh = ItemStack.parseOptional(registryAccess(), mounts.getCompound(LEGACY_THIGH));
+        legacyWeapon = ItemStack.EMPTY;
+        if (!thigh.isEmpty()) {
+            if (mountedWeapon(com.projectrebirth.weapons.WeaponMount.BACK).isEmpty()) {
+                setMountedWeapon(com.projectrebirth.weapons.WeaponMount.BACK, thigh);
+            } else {
+                legacyWeapon = thigh;
+            }
         }
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
     }

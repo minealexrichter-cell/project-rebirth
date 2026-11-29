@@ -1792,7 +1792,7 @@ public final class RebirthConfig {
         builder.comment("1.10.0: kinds of rounds, weapon mounts of the armor and the weight of heavy weapons").push("arsenal");
         WEAPON_VARIANTS_ENABLED = builder.comment("Kinds of rounds (armor-piercing, incendiary, EMP): off, every weapon loads only its standard rounds")
                 .define("ammoVariants", true);
-        WEAPON_MOUNTS_ENABLED = builder.comment("Two weapon mounts on the armor (back and thigh) and the key that swaps weapons")
+        WEAPON_MOUNTS_ENABLED = builder.comment("The weapon mount on the back of the armor and the key that swaps weapons")
                 .define("mounts", true);
         WEAPON_MOUNT_SWAP_TICKS = builder.comment("Ticks after a swap from a mount before the weapon fires")
                 .defineInRange("mountSwapTicks", 10, 0, 200);

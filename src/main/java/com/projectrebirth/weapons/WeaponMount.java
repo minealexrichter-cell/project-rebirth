@@ -1,12 +1,12 @@
 package com.projectrebirth.weapons;
 
 /**
- * The two weapon mounts of a power armor (1.10.0, block A): a weapon hangs on the back and one on the right thigh, and
- * the swap key takes the next one into the hands. Saved by name; new mounts go to the end.
+ * The weapon mounts of a power armor (1.10.0, block A): a weapon hangs on the back, and the swap key changes it for the
+ * one in the hands. The thigh mount of the first builds was taken out (owner, 2026-11-30; PowerArmorEntity moves its weapon
+ * onto the back). Saved by name; new mounts go to the end.
  */
 public enum WeaponMount {
-    BACK("back"),
-    THIGH("thigh");
+    BACK("back");
 
     public final String id;
 

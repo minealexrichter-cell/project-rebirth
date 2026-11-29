@@ -175,20 +175,20 @@ public class PowerArmorRenderer extends GeoEntityRenderer<PowerArmorEntity> {
     }
 
     /**
-     * 1.10.0, block A: the weapons on the two mounts. The back one hangs across the back, its barrel up over the left
-     * shoulder; the thigh one hangs barrel down and back along the outer side of the right thigh. Both move with their bone. The
-     * places are measured from the hull of each armor (geo models), in blocks from the bone's pivot.
+     * 1.10.0, block A: the weapon on the back mount. It hangs across the back, its barrel up over the left shoulder, a side
+     * of the gun facing out; it moves with the torso. The places are measured from the hull of each armor (geo models), in
+     * blocks from the torso pivot.
      */
     private static class MountedWeaponLayer extends GeoRenderLayer<PowerArmorEntity> {
         /** The guns are made for the fists of armor and are long; on a mount they are drawn smaller. */
         private static final float SCALE = 0.4f;
         /** The grip is the origin of a weapon model and the barrel runs far ahead: the middle of a gun is about this far, in its own blocks. */
         private static final float MIDDLE = 0.6f;
-        /** Per armor: back x, y, z from the torso pivot; thigh x, y, z from the right leg pivot. */
+        /** Per armor: x, y, z from the torso pivot. */
         private static final java.util.Map<ArmorVariant, float[]> PLACES = java.util.Map.of(
-                ArmorVariant.COMBAT, new float[] {0.0f, 0.8f, 0.78f, 0.42f, -0.1f, 0.05f},
-                ArmorVariant.MOBILE, new float[] {0.0f, 0.75f, 0.68f, 0.36f, -0.05f, 0.05f},
-                ArmorVariant.WORKER, new float[] {0.0f, 0.95f, 0.74f, 0.40f, -0.2f, 0.05f});
+                ArmorVariant.COMBAT, new float[] {0.0f, 0.8f, 0.78f},
+                ArmorVariant.MOBILE, new float[] {0.0f, 0.75f, 0.68f},
+                ArmorVariant.WORKER, new float[] {0.0f, 0.95f, 0.74f});
 
         MountedWeaponLayer(PowerArmorRenderer renderer) {
             super(renderer);
@@ -197,29 +197,21 @@ public class PowerArmorRenderer extends GeoEntityRenderer<PowerArmorEntity> {
         @Override
         public void renderForBone(PoseStack poseStack, PowerArmorEntity armor, GeoBone bone, RenderType renderType,
                                   MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-            boolean back = bone.getName().equals("torso");
-            if (!back && !bone.getName().equals("right_leg")) {
+            if (!bone.getName().equals("torso")) {
                 return;
             }
-            ItemStack stack = armor.mountedWeapon(back ? com.projectrebirth.weapons.WeaponMount.BACK : com.projectrebirth.weapons.WeaponMount.THIGH);
+            ItemStack stack = armor.mountedWeapon(com.projectrebirth.weapons.WeaponMount.BACK);
             if (stack.isEmpty()) {
                 return;
             }
             float[] at = PLACES.getOrDefault(armor.getVariant(), PLACES.get(ArmorVariant.COMBAT));
             poseStack.pushPose();
             RenderUtil.translateToPivotPoint(poseStack, bone);
-            if (back) {
-                poseStack.translate(at[0], at[1], at[2]);
-                poseStack.mulPose(Axis.ZP.rotationDegrees(25.0f));
-                poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
-                // rolled about its barrel: a side of the gun faces out from the back, not its underside
-                poseStack.mulPose(Axis.ZP.rotationDegrees(90.0f));
-            } else {
-                poseStack.translate(at[3], at[4], at[5]);
-                // barrel down and back, as in a scabbard; the top of the gun faces outwards
-                poseStack.mulPose(Axis.XP.rotationDegrees(-135.0f));
-                poseStack.mulPose(Axis.ZP.rotationDegrees(-90.0f));
-            }
+            poseStack.translate(at[0], at[1], at[2]);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(25.0f));
+            poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
+            // rolled about its barrel: a side of the gun faces out from the back, not its underside
+            poseStack.mulPose(Axis.ZP.rotationDegrees(90.0f));
             poseStack.scale(SCALE, SCALE, SCALE);
             poseStack.translate(0.0f, 0.0f, MIDDLE);
             WeaponRenderer.INSTANCE.draw(poseStack, WeaponView.of(null, stack.getItem()), bufferSource, packedLight, partialTick, WeaponRenderer.Space.NONE);

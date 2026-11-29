@@ -31,7 +31,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public class ArmorMountingMenu extends AbstractContainerMenu {
     public static final int SLOT_COUNT = ArmorSlot.values().length;
-    /** 1.10.0: the two weapon mounts come after the parts. */
+    /** 1.10.0: the weapon mount comes after the parts. */
     public static final int MOUNT_COUNT = WeaponMount.values().length;
     public static final int TOTAL = SLOT_COUNT + MOUNT_COUNT;
     public static final int INVENTORY_Y = 152;
@@ -95,13 +95,13 @@ public class ArmorMountingMenu extends AbstractContainerMenu {
         };
     }
 
-    /** 1.10.0: the back mount beside the back of the hull, the thigh mount beside the right leg (on the left: the armor faces the viewer). */
+    /** 1.10.0: the back mount, beside the back of the hull. */
     public static int mountX(WeaponMount mount) {
-        return mount == WeaponMount.BACK ? 262 : 20;
+        return 262;
     }
 
     public static int mountY(WeaponMount mount) {
-        return mount == WeaponMount.BACK ? 82 : 108;
+        return 82;
     }
 
     @Nullable

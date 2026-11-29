@@ -239,10 +239,11 @@ public class ArsenalGameTests {
         helper.assertTrue(armor.mountedWeapon(WeaponMount.BACK).isEmpty(), "The back is free");
         ItemStack shotgun = new ItemStack(WeaponRegistry.COMBAT_SHOTGUN.get());
         Weapons.setAmmo(shotgun, 4);
-        armor.setMountedWeapon(WeaponMount.THIGH, shotgun);
-        helper.assertTrue(Weapons.swapMount(pilot), "The next weapon comes from the thigh");
+        armor.setMountedWeapon(WeaponMount.BACK, shotgun);
+        helper.assertTrue(Weapons.swapMount(pilot), "The rifle in hand is changed for the shotgun on the back");
         helper.assertTrue(pilot.getMainHandItem().is(WeaponRegistry.COMBAT_SHOTGUN.get()), "The shotgun is in hand");
-        helper.assertTrue(armor.mountedWeapon(WeaponMount.THIGH).is(WeaponRegistry.ASSAULT_RIFLE.get()), "The rifle hangs where the shotgun was");
+        helper.assertTrue(armor.mountedWeapon(WeaponMount.BACK).is(WeaponRegistry.ASSAULT_RIFLE.get()), "The rifle hangs where the shotgun was");
+        helper.assertTrue(WeaponMount.values().length == 1, "There is only the back mount");
         helper.assertTrue(Weapons.pressTrigger(pilot) == null, "Right after a swap the weapon does not fire yet");
         Weapons.releaseTrigger(pilot);
         // nothing was made or lost
@@ -278,27 +279,58 @@ public class ArsenalGameTests {
         PowerArmorEntity armor = helper.spawn(PowerArmorRegistry.POWER_ARMOR.get(), new BlockPos(2, 2, 2));
         ItemStack rifle = new ItemStack(WeaponRegistry.BATTLE_RIFLE.get());
         Weapons.setAmmo(rifle, 6);
-        armor.setMountedWeapon(WeaponMount.THIGH, rifle);
+        armor.setMountedWeapon(WeaponMount.BACK, rifle);
         CompoundTag saved = new CompoundTag();
         armor.saveWithoutId(saved);
         PowerArmorEntity loaded = PowerArmorRegistry.POWER_ARMOR.get().create(helper.getLevel());
         loaded.load(saved);
-        helper.assertTrue(loaded.mountedWeapon(WeaponMount.THIGH).is(WeaponRegistry.BATTLE_RIFLE.get())
-                && Weapons.ammoIn(loaded.mountedWeapon(WeaponMount.THIGH)) == 6, "The thigh rifle and its 6 rounds are kept");
-        helper.assertTrue(loaded.mountedWeapon(WeaponMount.BACK).isEmpty(), "The empty back stays empty");
+        helper.assertTrue(loaded.mountedWeapon(WeaponMount.BACK).is(WeaponRegistry.BATTLE_RIFLE.get())
+                && Weapons.ammoIn(loaded.mountedWeapon(WeaponMount.BACK)) == 6, "The rifle on the back and its 6 rounds are kept");
         CompoundTag old = new CompoundTag();
         armor.saveWithoutId(old);
         old.remove("WeaponMounts");
         PowerArmorEntity fromOldWorld = PowerArmorRegistry.POWER_ARMOR.get().create(helper.getLevel());
         fromOldWorld.load(old);
-        helper.assertTrue(fromOldWorld.mountedWeapon(WeaponMount.BACK).isEmpty() && fromOldWorld.mountedWeapon(WeaponMount.THIGH).isEmpty(),
-                "An armor of 1.9 has empty mounts");
+        helper.assertTrue(fromOldWorld.mountedWeapon(WeaponMount.BACK).isEmpty(), "An armor of 1.9 has an empty mount");
         armor.hurt(helper.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
         helper.assertTrue(armor.isRemoved(), "/kill removes the armor");
         long dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(new BlockPos(2, 2, 2))).inflate(3.0),
                 item -> item.getItem().is(WeaponRegistry.BATTLE_RIFLE.get())).size();
         helper.assertTrue(dropped == 1, "Its rifle falls out once, got " + dropped);
         done(helper);
+    }
+
+    /** The thigh mount of the first 1.10 builds was taken out: its weapon goes onto a free back, or falls out once. */
+    @GameTest(template = SMALL)
+    public static void aWeaponOfTheOldThighMountIsNotLost(GameTestHelper helper) {
+        PowerArmorEntity armor = helper.spawn(PowerArmorRegistry.POWER_ARMOR.get(), new BlockPos(2, 2, 2));
+        CompoundTag onlyThigh = new CompoundTag();
+        armor.saveWithoutId(onlyThigh);
+        CompoundTag mounts = new CompoundTag();
+        ItemStack shotgun = new ItemStack(WeaponRegistry.COMBAT_SHOTGUN.get());
+        Weapons.setAmmo(shotgun, 3);
+        mounts.put("thigh", shotgun.save(helper.getLevel().registryAccess()));
+        onlyThigh.put("WeaponMounts", mounts);
+        PowerArmorEntity moved = PowerArmorRegistry.POWER_ARMOR.get().create(helper.getLevel());
+        moved.load(onlyThigh);
+        helper.assertTrue(moved.mountedWeapon(WeaponMount.BACK).is(WeaponRegistry.COMBAT_SHOTGUN.get())
+                && Weapons.ammoIn(moved.mountedWeapon(WeaponMount.BACK)) == 3, "With a free back the thigh weapon moves onto it");
+        helper.assertTrue(moved.legacyMountedWeapon().isEmpty(), "and nothing is left to fall out");
+        CompoundTag both = onlyThigh.copy();
+        both.getCompound("WeaponMounts").put("back", new ItemStack(WeaponRegistry.BATTLE_RIFLE.get()).save(helper.getLevel().registryAccess()));
+        armor.load(both);
+        armor.setPos(helper.absoluteVec(new Vec3(2.5, 2.0, 2.5)));
+        helper.assertTrue(armor.mountedWeapon(WeaponMount.BACK).is(WeaponRegistry.BATTLE_RIFLE.get()), "The back keeps its own weapon");
+        CompoundTag again = new CompoundTag();
+        armor.saveWithoutId(again);
+        helper.assertTrue(again.getCompound("WeaponMounts").contains("thigh"), "Saved before it fell out, the thigh weapon is still kept");
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(armor.legacyMountedWeapon().isEmpty(), "It has fallen out");
+            long dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(new BlockPos(2, 2, 2))).inflate(3.0),
+                    item -> item.getItem().is(WeaponRegistry.COMBAT_SHOTGUN.get())).size();
+            helper.assertTrue(dropped == 1, "The thigh shotgun lies next to the armor, once; got " + dropped);
+            done(helper);
+        });
     }
 
     @GameTest(template = SMALL)

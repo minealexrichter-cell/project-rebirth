@@ -84,6 +84,11 @@ public final class DevUiShots {
                     ProjectRebirth.LOGGER.info("UI stance {} = {}: {}", parts.length > 1 ? parts[1] : "?", parts.length > 2 ? parts[2] : "?", set ? "set" : "no such value");
                     return;
                 }
+                // the mod's HUD off or on, to see what is under it (hud on|off)
+                if (text.startsWith("hud ")) {
+                    com.projectrebirth.config.RebirthClientConfig.HUD_ENABLED.set(text.endsWith("on"));
+                    return;
+                }
                 if (text.equals("reloadres")) {
                     minecraft.reloadResourcePacks();
                     return;

@@ -12,9 +12,15 @@ import com.projectrebirth.config.RebirthConfig;
 import com.projectrebirth.weapons.Weapons;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -43,24 +49,56 @@ public final class SurvivorHands {
             "carbine", new Hold(new Vector3f(0.0f, -3.0f, 1.5f), new Vector3f(0.0f, -0.5f, -14.0f), 7.4f, 0.5f, true, new Vector3f(0.22f, -0.2f, -0.56f), 5.0f));
     private static final Hold DEFAULT = HOLDS.get("carbine");
 
-    /**
-     * Owner's change: the pistol at rest as Scorched Guns holds its Defender pistol: bigger, higher and nearer the middle,
-     * the muzzle turned in to the crosshair and a little up. Not final, so that a development client can tune it.
-     */
-    public static float pistolX = 0.33f;
-    public static float pistolY = -0.27f;
-    public static float pistolZ = -0.64f;
-    public static float pistolYaw = 40.0f;
-    public static float pistolPitch = 7.0f;
-    public static float pistolRoll = 0.0f;
+    /** The pistol's size aimed (as the owner accepted it). */
     public static float pistolScale = 0.56f;
 
-    private static Hold hold(String id) {
+    /**
+     * Owner's change: at rest the pistol and the arm are where Scorched Guns puts its Defender pistol, one to one. The
+     * numbers are those of its renderer, model and idle animation (GeckoLib's conventions: a bone's pivot has its X
+     * turned, an animated rotation its X and Y): the gun's frame is the hand's base point (0.56, -0.52, -0.72), the model's
+     * first-person offset (-4.75, 8.75, -3) px, GeckoLib's lift (0.01) and the idle offset (0, 0, -0.7) px, with no turn;
+     * the arm is the player's arm part at the arm bone (pivot (6.475, -3.6182, 6.00305) px, idle position (6.2, -2.95,
+     * 6.55) px, rotation (90, 0, -180)), scaled (0.66, 0.78, 0.66) and moved (0.25, -0.1, 0.1625). Our pistol's grip is put
+     * in that hand, at the size below.
+     */
+    private static final Vector3f DEFENDER_FRAME = new Vector3f(0.56f - 4.75f / 16.0f, -0.52f + 8.75f / 16.0f + 0.01f,
+            -0.72f - 3.0f / 16.0f - 0.7f / 16.0f);
+    private static final Vector3f DEFENDER_ARM_PIVOT = new Vector3f(6.475f, -3.6182f, 6.00305f).div(16.0f);
+    /** The middle of the fist in the arm part (the right arm's box is x -3..1, y -2..10), one pixel short of its end. */
+    private static final Vector3f ARM_FIST = new Vector3f(-1.0f, 9.0f, 0.0f).div(16.0f);
+    /** Our pistol's size at rest (as long as the Defender) and a fine shift of its grip in the fist, in pixels of the model. */
+    public static float pistolRestScale = 0.7f;
+    public static float pistolFitX = 0.0f;
+    public static float pistolFitY = 1.0f;
+    public static float pistolFitZ = 2.0f;
+
+    private static Hold hold(String id, float aim) {
         if (id.equals("pistol")) {
             Hold base = HOLDS.get("pistol");
-            return new Hold(base.grip(), base.support(), base.sightHeight(), pistolScale, false, new Vector3f(pistolX, pistolY, pistolZ), pistolYaw);
+            return new Hold(base.grip(), base.support(), base.sightHeight(), pistolScale, false, base.hip(), base.hipYaw());
         }
         return HOLDS.getOrDefault(id, DEFAULT);
+    }
+
+    /** The Defender's arm in its gun frame, right hand (from the arm bone to the arm part's origin). */
+    private static Matrix4f defenderArm() {
+        Vector3f pivot = DEFENDER_ARM_PIVOT;
+        return new Matrix4f()
+                .translate(-6.2f / 16.0f, -2.95f / 16.0f, 6.55f / 16.0f)
+                .translate(pivot)
+                .rotateZ(-Mth.PI).rotateX(-Mth.HALF_PI)
+                .translate(-pivot.x, -pivot.y, -pivot.z)
+                .scale(0.66f, 0.78f, 0.66f)
+                .translate(0.25f, -0.1f, 0.1625f)
+                // the arm part is set to the bone's pivot
+                .translate(pivot);
+    }
+
+    /** The pistol at rest in the Defender's gun frame, right hand: its grip in the Defender's fist. */
+    private static Matrix4f defenderGun(Vector3f grip) {
+        Vector3f fist = defenderArm().transformPosition(new Vector3f(ARM_FIST));
+        Vector3f ours = new Vector3f(grip).add(pistolFitX, pistolFitY, pistolFitZ).mul(WeaponRenderer.HELD_SCALE / 16.0f);
+        return new Matrix4f().translate(fist).scale(pistolRestScale).translate(-ours.x, -ours.y, -ours.z);
     }
 
     /** For the development client: sets a tuning value by name; false if there is no such value. */
@@ -93,7 +131,7 @@ public final class SurvivorHands {
         WeaponView view = WeaponView.of(player, stack.getItem());
         float partialTick = event.getPartialTick();
         view.update(player, partialTick);
-        Hold hold = hold(view.id());
+        Hold hold = hold(view.id(), view.aimAmount());
         boolean pistol = view.id().equals("pistol");
         // a two-handed gun takes the other hand too: whatever it holds stays out of sight
         if (event.getHand() != InteractionHand.MAIN_HAND) {
@@ -115,11 +153,29 @@ public final class SurvivorHands {
         float reload = reloadDip(player, stack);
         Matrix4f gun = new Matrix4f().translate(place)
                 .rotateY(side * hold.hipYaw() * (1.0f - aim) * Mth.DEG_TO_RAD)
-                .rotateX(((HIP_PITCH + (pistol ? pistolPitch : 0.0f)) * (1.0f - aim) + kick * (6.0f - 4.0f * aim)) * Mth.DEG_TO_RAD)
-                .rotateZ(side * (pistol ? pistolRoll : 0.0f) * (1.0f - aim) * Mth.DEG_TO_RAD)
+                .rotateX((HIP_PITCH * (1.0f - aim) + kick * (6.0f - 4.0f * aim)) * Mth.DEG_TO_RAD)
                 // during a reload the gun tips over to show its magazine
                 .rotateZ(side * reload * 25.0f * Mth.DEG_TO_RAD)
                 .scale(hold.scale());
+        // owner's change: the pistol at rest as the Defender of Scorched Guns, one to one; aimed as before, the way between
+        // is smooth; the same sway, kick, equip and reload as the other guns
+        Matrix4f defenderFrame = null;
+        if (pistol && aim < 1.0f) {
+            Vector3f moved = new Vector3f(sway * 0.012f, Math.abs(sway) * 0.01f - event.getEquipProgress() * 0.5f,
+                    kick * 0.06f + event.getEquipProgress() * 0.2f);
+            Matrix4f frame = new Matrix4f().translate(moved).translate(DEFENDER_FRAME)
+                    .rotateX(kick * 6.0f * Mth.DEG_TO_RAD).rotateZ(reload * 25.0f * Mth.DEG_TO_RAD);
+            Matrix4f rest = new Matrix4f(frame).mul(defenderGun(hold.grip()));
+            if (side < 0.0f) {
+                mirror(frame);
+                mirror(rest);
+            }
+            // the Defender's frame is carried along with the pistol while it comes up
+            Matrix4f frameInGun = new Matrix4f(rest).invert().mul(frame);
+            Matrix4f blended = new Matrix4f(rest).lerp(gun, aim);
+            defenderFrame = new Matrix4f(blended).mul(frameInGun);
+            gun = blended;
+        }
 
         PoseStack pose = event.getPoseStack();
         WeaponRenderer.INSTANCE.beginHand(pose);
@@ -137,11 +193,57 @@ public final class SurvivorHands {
         HumanoidArm mainSide = player.getMainArm();
         Vector3f mainShoulder = new Vector3f(mainSide == HumanoidArm.RIGHT ? RIGHT_SHOULDER : LEFT_SHOULDER);
         Vector3f otherShoulder = new Vector3f(mainSide == HumanoidArm.RIGHT ? LEFT_SHOULDER : RIGHT_SHOULDER);
-        arm(pose, event.getMultiBufferSource(), event.getPackedLight(), player, mainSide, mainFist, mainShoulder);
+        if (defenderFrame != null && aim < 0.5f) {
+            // the Defender's arm, as Scorched Guns draws it; aimed further the arm reaches from the shoulder as before
+            Matrix4f armAt = new Matrix4f(defenderFrame).mul(side < 0.0f ? mirror(defenderArm()) : defenderArm());
+            defenderArmPart(pose, event.getMultiBufferSource(), event.getPackedLight(), player, mainSide, armAt);
+        } else {
+            arm(pose, event.getMultiBufferSource(), event.getPackedLight(), player, mainSide, mainFist, mainShoulder);
+        }
         if (twoHands) {
             arm(pose, event.getMultiBufferSource(), event.getPackedLight(), player, mainSide.getOpposite(), otherFist, otherShoulder);
         }
         return true;
+    }
+
+    /** The same transform seen in a mirror (left hand for right): the X axis turned on both sides. */
+    private static Matrix4f mirror(Matrix4f matrix) {
+        return matrix.scaleLocal(-1.0f, 1.0f, 1.0f).scale(-1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * The arm part drawn at a transform, as Scorched Guns draws the arm of its animated guns: the player's arm and sleeve
+     * with no pose of their own. In an artificial body the game's own hook draws the body's arm there instead.
+     */
+    private static void defenderArmPart(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, HumanoidArm side,
+                                        Matrix4f at) {
+        boolean right = side == HumanoidArm.RIGHT;
+        pose.pushPose();
+        pose.mulPose(at);
+        if (Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer) {
+            // the hook expects the part at its own place (-5, 2, 0) or (5, 2, 0)
+            pose.pushPose();
+            pose.translate((right ? 5.0f : -5.0f) / 16.0f, -2.0f / 16.0f, 0.0f);
+            boolean drawn = ClientHooks.renderSpecificFirstPersonArm(pose, buffers, light, player, side);
+            pose.popPose();
+            if (!drawn) {
+                PlayerModel<AbstractClientPlayer> model = renderer.getModel();
+                ModelPart part = right ? model.rightArm : model.leftArm;
+                ModelPart sleeve = right ? model.rightSleeve : model.leftSleeve;
+                PartPose partPose = part.storePose();
+                PartPose sleevePose = sleeve.storePose();
+                ResourceLocation skin = player.getSkin().texture();
+                part.setPos(0.0f, 0.0f, 0.0f);
+                part.setRotation(0.0f, 0.0f, 0.0f);
+                part.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
+                sleeve.setPos(0.0f, 0.0f, 0.0f);
+                sleeve.setRotation(0.0f, 0.0f, 0.0f);
+                sleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
+                part.loadPose(partPose);
+                sleeve.loadPose(sleevePose);
+            }
+        }
+        pose.popPose();
     }
 
     /** 0 to 1 and back within the reload the server told this survivor. */

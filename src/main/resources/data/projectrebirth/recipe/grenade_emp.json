@@ -1,0 +1,24 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 58,
+  "time": 60,
+  "ingredients": [
+    {
+      "item": "projectrebirth:grenade",
+      "count": 2
+    },
+    {
+      "tag": "c:ingots/copper",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:circuit_board",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:grenade_emp",
+    "count": 2
+  }
+}

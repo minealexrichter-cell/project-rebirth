@@ -4448,6 +4448,71 @@
             muzzle: [0, 4, -70.5],
             ejection: [-3, 5, -2]
         }, magazineAnimations(2.5, 5, 2.5)), {res: 256});
+
+        // 1.10.0, block C: the grenade launcher. A short thick barrel with a muzzle ring, a revolving drum of six under the
+        // receiver (bone "magazine", it turns on reload), a foregrip, a ladder sight, a folding stock. Loaded round by round.
+        const drumHoles = [[1, 1, 2, 2, BORE], [5, 1, 2, 2, BORE], [1, 5, 2, 2, BORE], [5, 5, 2, 2, BORE]];
+        SPECS.grenade_launcher = Object.assign(weaponSpec(926, {
+            body: [
+                part([-3, 0, -8], [6, 7, 16], GM, {tp: [[2, 0, 2, 16, GD]]}),
+                plain([-2, 2, -30], [4, 4, 23], GD, {sd: [[0, 0, 23, 1, GL]]}),
+                plain([-3, 1.5, -32], [6, 6, 3], GM, {f: [[1, 1, 4, 4, BORE]]}),
+                plain([-1.5, -3.5, -26], [3, 6, 3], GD, {edge: false}),
+                grip(2, 4),
+                plain([-2, -3, -2], [4, 1, 6], GD, {edge: false}),
+                part([-2, 0.5, 7.5], [4, 5, 10], GM),
+                plain([-3, -3, 17], [6, 9, 2], GD, {k: [[1, 1, 4, 7, SEAM]]})
+            ],
+            magazine: {pivot: [0, -2.5, -12], cubes: [plain([-4, -6.5, -16.5], [8, 8, 8], '#5f6b3e', {f: drumHoles, k: drumHoles, sd: [[0, 3, 8, 1, GD]]})]},
+            bolt: {pivot: [-3.4, 4.5, -2.5], cubes: [plain([-3.9, 4, -4], [1, 1, 3], GS, {edge: false})]},
+            sight: {pivot: [0, 8, -5], cubes: [plain([-1.5, 6.5, -6], [3, 3, 2], GM, {f: [[1, 1, 1, 1, LENS]]})]},
+            muzzle: [0, 4.5, -32.5],
+            ejection: [-3, 4, 0]
+        }, shotgunAnims), {res: 256});
+
+        // 1.10.0, block C: the rocket launcher. A long fat tube with a bell at both ends, the red nose of a rocket in the mouth
+        // (bone "magazine": the rocket goes in from the back on reload), an optic on the left side, a front grip and a shoulder pad.
+        SPECS.rocket_launcher = Object.assign(weaponSpec(927, {
+            body: [
+                part([-3.5, 0, -36], [7, 7, 46], GM, {tp: [[3, 0, 1, 46, GD]], sd: [[10, 1, 3, 2, '#c9a227'], [30, 1, 3, 2, '#c9a227']]}),
+                plain([-4, -0.5, -38], [8, 8, 3], GD, {f: [[1, 1, 6, 6, BORE], [3, 3, 2, 2, RED]]}),
+                plain([-4, -0.5, 9], [8, 8, 3], GD, {k: [[1, 1, 6, 6, BORE]]}),
+                grip(1, 3),
+                plain([-2, -3, -1], [4, 1, 6], GD, {edge: false}),
+                plain([-1.5, -6, -16], [3, 7, 3], GD, {edge: false}),
+                plain([-3, -3.5, 2], [6, 4, 6], RUBBER, {edge: false}),
+                plain([3, 3.5, -12], [3, 4, 6], GM, {f: [[1, 1, 1, 2, LENS]], k: [[1, 1, 1, 2, '#2a5a6a']]})
+            ],
+            magazine: {pivot: [0, 3.5, 10], cubes: [plain([-2, 1.5, 9.5], [4, 4, 4], RED, {k: [[1, 1, 2, 2, GD]]})]},
+            bolt: {pivot: [-4, 3.5, -1], cubes: [plain([-4.4, 3, -2], [1, 1, 2], GS, {edge: false})]},
+            sight: {pivot: [0, 7, -6], cubes: [plain([-0.5, 6.5, -6], [1, 2, 1], GL, {edge: false})]},
+            muzzle: [0, 3.5, -38.5],
+            ejection: [0, 3.5, 12.5]
+        }, magazineAnimations(2.5, 1, 3.0)), {res: 256});
+
+        // 1.10.0, block C: the flamethrower. A long nozzle with a shroud and a little amber pilot flame at its tip, a red fuel
+        // tank under the receiver joined by a hose (bone "magazine", it is changed on reload), a foregrip and a short stock.
+        const FUEL = '#b8402e';
+        SPECS.flamethrower = Object.assign(weaponSpec(928, {
+            body: [
+                part([-3, 0, -8], [6, 7, 16], GM, {tp: [[2, 0, 2, 16, GD]]}),
+                part([-2.5, 1, -20], [5, 5, 13], GM, {sd: vents(1, 6, 1)}),
+                plain([-1.5, 2, -34], [3, 3, 15], GD, {edge: false}),
+                plain([-2, 1.5, -37], [4, 4, 4], GD, {f: [[1, 1, 2, 2, BORE]]}),
+                plain([-1, -1, -35.5], [2, 2, 2], GUN_AMBER, {edge: false}),
+                plain([-1, -4.5, -22.5], [2, 7, 3], GD, {edge: false}),
+                grip(2, 4),
+                plain([-2, -3, -2], [4, 1, 6], GD, {edge: false}),
+                part([-2, 0.5, 7.5], [4, 5, 8], GM),
+                plain([-3, -2, 15], [6, 8, 2], GD, {k: [[1, 1, 4, 6, SEAM]]}),
+                plain([-1, -1.5, -6.5], [2, 2, 2], RUBBER, {edge: false})
+            ],
+            magazine: {pivot: [0, -4.5, -4], cubes: [plain([-3.5, -8, -10], [7, 7, 12], FUEL, {sd: [[2, 0, 1, 7, '#e0604a'], [9, 0, 1, 7, GD]], f: [[2, 2, 3, 3, GD]]})]},
+            bolt: {pivot: [-3.4, 3.5, -2], cubes: [plain([-3.9, 3, -3], [1, 1, 2], GS, {edge: false})]},
+            sight: {pivot: [0, 7.5, -9.5], cubes: [plain([-1, 6.5, -9.5], [2, 2, 2], GL, {edge: false})]},
+            muzzle: [0, 3.5, -37.5],
+            ejection: [-3, 4, 0]
+        }, magazineAnimations(2.5, 1, 0.3)), {res: 256});
     })();
 
     // ------------------------------------------------------------------ manipulators (1.7.0, block B)

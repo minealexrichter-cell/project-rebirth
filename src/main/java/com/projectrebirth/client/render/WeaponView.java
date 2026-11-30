@@ -55,6 +55,7 @@ public final class WeaponView implements GeoAnimatable {
     private boolean aiming;
     private boolean reloading;
     private float spin;
+    private boolean shells;
     private float reloadSpeed = 1.0f;
     private float aimAmount;
     private long lastShotAt = -100L;
@@ -109,7 +110,11 @@ public final class WeaponView implements GeoAnimatable {
         spin = armored ? ((PowerArmorEntity) holder.getVehicle()).weaponProgress() : 0.0f;
         RebirthConfig.WeaponStats stats = Weapons.statsOf(item);
         if (stats != null) {
-            double seconds = id.equals("combat_shotgun") ? SHELL_RELOAD_SECONDS : MAGAZINE_RELOAD_SECONDS;
+            // 1.10.0: loaded round by round (the shotgun, the grenade launcher) by the weapon data, not by its name
+            shells = Weapons.definition(holder.level().registryAccess(), item)
+                    .map(definition -> definition.reload() == com.projectrebirth.weapons.WeaponDefinition.ReloadMode.SINGLE_ROUND)
+                    .orElse(id.equals("combat_shotgun"));
+            double seconds = shells ? SHELL_RELOAD_SECONDS : MAGAZINE_RELOAD_SECONDS;
             reloadSpeed = (float) (seconds * 20.0 / stats.reloadTicks().get());
         }
         aimAmount = Mth.approach(aimAmount, aiming ? 1.0f : 0.0f, 0.12f);
@@ -186,7 +191,7 @@ public final class WeaponView implements GeoAnimatable {
                 state.getController().forceAnimationReset();
                 return PlayState.STOP;
             }
-            return state.setAndContinue(id.equals("combat_shotgun") ? RELOAD_SHELLS : RELOAD);
+            return state.setAndContinue(shells ? RELOAD_SHELLS : RELOAD);
         }));
         if (SPINNING.contains(id)) {
             controllers.add(new AnimationController<>(this, "spin", 0, state -> {

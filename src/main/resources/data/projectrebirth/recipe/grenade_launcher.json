@@ -1,0 +1,28 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 36,
+  "time": 600,
+  "ingredients": [
+    {
+      "tag": "c:ingots/titanium",
+      "count": 8
+    },
+    {
+      "item": "projectrebirth:actuator",
+      "count": 2
+    },
+    {
+      "item": "projectrebirth:processor",
+      "count": 1
+    },
+    {
+      "tag": "c:ingots/iron",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:grenade_launcher",
+    "count": 1
+  }
+}

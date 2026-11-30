@@ -1,0 +1,65 @@
+{
+  "icon": "projectrebirth:grenade_launcher",
+  "x": 5,
+  "y": 5,
+  "parents": [
+    "arsenal"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.explosives.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.explosives.p2"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:grenade_launcher",
+      "text": "codex.projectrebirth.explosives.p3"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:grenade_launcher"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:grenade"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:grenade_incendiary"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:grenade_emp"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:rocket_launcher",
+      "text": "codex.projectrebirth.explosives.p8"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:rocket_launcher"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:flamethrower",
+      "text": "codex.projectrebirth.explosives.p10"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:flamethrower"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:flamethrower_fuel"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.explosives.p13"
+    }
+  ]
+}

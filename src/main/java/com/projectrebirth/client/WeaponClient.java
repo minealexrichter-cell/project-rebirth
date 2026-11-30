@@ -106,10 +106,13 @@ public final class WeaponClient {
     private static final Vector3f GUN_AT_EYE = new Vector3f(0.0f, -0.29f, -0.72f);
     /**
      * 1.10.0: weapons that are not brought to the eye when aiming. The heavy machine gun is tall and fired from the hip:
-     * aimed, it only comes lower and closer to the middle, so that neither it nor the arms cover the view.
+     * aimed, it only comes lower and closer to the middle, so that neither it nor the arms cover the view. The rocket launcher
+     * stays on the right shoulder.
      */
     private static final Map<String, Vector3f> AIM_AT = Map.of(
-            "heavy_machine_gun", new Vector3f(0.2f, -0.52f, -0.8f));
+            "heavy_machine_gun", new Vector3f(0.2f, -0.52f, -0.8f),
+            // 1.10.0, block C: the fat tube of the rocket launcher rests on the right shoulder, beside the line of sight
+            "rocket_launcher", new Vector3f(0.34f, -0.36f, -0.7f));
     private static final float HIP_YAW = 6.0f;
     private static final float HIP_PITCH = 2.0f;
     private static final Vector3f RIGHT_SHOULDER = new Vector3f(0.95f, -1.15f, 0.1f);
@@ -123,7 +126,11 @@ public final class WeaponClient {
             "combat_shotgun", new Vector3f(0.0f, -0.05f, -0.68f),
             // 1.10.0, block B: under the barrel shroud of the machine gun (the handle on top put the arm across the view), the foregrip of the heavy rifle
             "heavy_machine_gun", new Vector3f(0.0f, -0.05f, -1.0f),
-            "heavy_rifle", new Vector3f(0.0f, 0.0f, -1.45f));
+            "heavy_rifle", new Vector3f(0.0f, 0.0f, -1.45f),
+            // 1.10.0, block C: the foregrips under the barrels
+            "grenade_launcher", new Vector3f(0.0f, 0.0f, -1.53f),
+            "rocket_launcher", new Vector3f(0.0f, -0.35f, -0.9f),
+            "flamethrower", new Vector3f(0.0f, -0.05f, -1.3f));
 
     private static boolean triggerDown;
     private static boolean aimDown;
@@ -214,7 +221,8 @@ public final class WeaponClient {
                 return hand == InteractionHand.MAIN_HAND && carries(entity) ? HeavyWeaponPose.POSE.getValue() : null;
             }
         }, WeaponRegistry.ASSAULT_RIFLE.get(), WeaponRegistry.BATTLE_RIFLE.get(), WeaponRegistry.COMBAT_SHOTGUN.get(),
-                WeaponRegistry.HEAVY_MACHINE_GUN.get(), WeaponRegistry.HEAVY_RIFLE.get());
+                WeaponRegistry.HEAVY_MACHINE_GUN.get(), WeaponRegistry.HEAVY_RIFLE.get(), WeaponRegistry.GRENADE_LAUNCHER.get(),
+                WeaponRegistry.ROCKET_LAUNCHER.get(), WeaponRegistry.FLAMETHROWER.get());
     }
 
     private static void leanCarrier(RenderPlayerEvent.Pre event) {

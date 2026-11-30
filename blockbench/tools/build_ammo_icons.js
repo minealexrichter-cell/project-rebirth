@@ -133,6 +133,50 @@ function write(name, rows, palette) {
 }
 
 const dir = path.join(__dirname, '..', '..', 'src', 'main', 'resources', 'assets', 'projectrebirth', 'textures', 'item');
+
+// 1.10.0, block C: the grenades of the grenade launcher (an olive body with a band of its kind: steel, red, turquoise) and
+// the fuel of the flamethrower (a red canister with a cap)
+const GRENADE = [
+    '................',
+    '......kkkk......',
+    '.....ksssdk.....',
+    '....kssssddk....',
+    '....kTTTTTTk....',
+    '...kooooooodk...',
+    '...koOooooodk...',
+    '...koOooooodk...',
+    '...koOooooodk...',
+    '...kooooooodk...',
+    '....kTTTTTTk....',
+    '....kgggggdk....',
+    '.....kgggdk.....',
+    '......kkkk......',
+    '................',
+    '................'];
+const GRENADE_KINDS = {grenade: '#8b9299', grenade_incendiary: '#e0402a', grenade_emp: '#38c8ff'};
+for (const [name, band] of Object.entries(GRENADE_KINDS)) {
+    write(name, GRENADE, Object.assign({}, BASE, {o: '#5f6b3e', O: '#8c9c5a', T: band}));
+    console.log('wrote ' + name);
+}
+write('flamethrower_fuel', [
+    '................',
+    '.......kkk......',
+    '......kdsdk.....',
+    '.....kkkkkkk....',
+    '....kRrrrrrrk...',
+    '....kRrrrrrrk...',
+    '....kRrkkkrrk...',
+    '....kRrkbkrrk...',
+    '....kRrkkkrrk...',
+    '....kRrrrrrrk...',
+    '....kRrrrrrrk...',
+    '....kRrrrrrrk...',
+    '....kddddddk....',
+    '.....kkkkkk.....',
+    '................',
+    '................'], Object.assign({}, BASE, {r: '#b8402e', R: '#e0604a'}));
+console.log('wrote flamethrower_fuel');
+
 for (const [caliber, rows] of Object.entries(PATTERNS)) {
     for (const [kind, colors] of Object.entries(KINDS)) {
         if (kind === 'standard' && !NEW_CALIBERS.has(caliber)) continue;

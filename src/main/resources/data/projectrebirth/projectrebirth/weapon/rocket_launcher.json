@@ -1,0 +1,19 @@
+{
+  "ammo": "projectrebirth:rocket",
+  "fire_mode": "semi_automatic",
+  "reload": "magazine",
+  "method": "projectile",
+  "params": {
+    "projectile_speed": 1.2,
+    "projectile_gravity": 0,
+    "blast_radius": 3.5,
+    "projectile_life": 120,
+    "block_power": 2.5,
+    "lock_ticks": 20,
+    "homing_degrees": 6
+  },
+  "weight": {
+    "speed": 0.8,
+    "recoil": 1
+  }
+}

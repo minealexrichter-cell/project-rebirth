@@ -1,0 +1,24 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 59,
+  "time": 60,
+  "ingredients": [
+    {
+      "tag": "minecraft:coals",
+      "count": 2
+    },
+    {
+      "item": "minecraft:gunpowder",
+      "count": 1
+    },
+    {
+      "tag": "c:ingots/iron",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:flamethrower_fuel",
+    "count": 20
+  }
+}

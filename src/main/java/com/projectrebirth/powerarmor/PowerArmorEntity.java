@@ -595,7 +595,8 @@ public class PowerArmorEntity extends PathfinderMob implements GeoEntity, Player
             return false;
         }
         Entity attacker = source.getEntity();
-        if (attacker != null && hasPassenger(attacker)) {
+        // 1.10.0, block C: the burst of the pilot's own grenade or rocket close by hurts the armor too
+        if (attacker != null && hasPassenger(attacker) && !source.is(com.projectrebirth.weapons.WeaponRegistry.BLAST)) {
             return false;
         }
         // This hurt() does not go through the usual damage event, so friendly fire is checked here directly.

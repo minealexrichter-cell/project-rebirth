@@ -20,6 +20,63 @@ const PALETTE = {
 
 // 16×16, the muzzle at the top right, the stock at the bottom left
 const ICONS = {
+    // 1.10.0, block C: the grenade launcher, a short thick barrel over a drum
+    grenade_launcher: [
+        '..........ooooo.',
+        '.........olwwlo.',
+        '........olmmmlo.',
+        '.......olmmmdo..',
+        '......olmmddo...',
+        '.....oaoAAAo....',
+        '....olmoAaAo....',
+        '...olmmoAAAo....',
+        '..olmmdoooo.....',
+        '.oldmo.obo......',
+        'oldmo..obo......',
+        'oddo...oo.......',
+        '.oo.............',
+        '................',
+        '................',
+        '................',
+    ],
+    // the rocket launcher, a long fat tube with a sight and a rocket's red tip at the mouth
+    rocket_launcher: [
+        '............oooo',
+        '...........oAAAo',
+        '..........olmmlo',
+        '.........olmmlo.',
+        '........olmmlo..',
+        '.......olmmlo...',
+        '......olmmlo....',
+        '....otolmlo.....',
+        '....ooolmlo.....',
+        '...olmmmlo......',
+        '..olmmmoo.......',
+        '.olmmlobo.......',
+        'olmmlo.oo.......',
+        'oddo............',
+        '.oo.............',
+        '................',
+    ],
+    // the flamethrower, a nozzle with an amber pilot flame and a tank under it
+    flamethrower: [
+        '..............aa',
+        '.............oAa',
+        '............olo.',
+        '...........olo..',
+        '..........olo...',
+        '.........olmo...',
+        '........olmmo...',
+        '.......olmmdo...',
+        '......olmmdo....',
+        '.....oooooo.....',
+        '....oAAAAAo.....',
+        '...oAaaaAo......',
+        '..oAAAAAo.......',
+        '.oddo.obo.......',
+        'oddo..oo........',
+        '.oo.............',
+    ],
     // 1.10.0, block B: the heavy machine gun, a thick body with three barrels and a box of rounds below
     heavy_machine_gun: [
         '............oooo',

@@ -32,6 +32,11 @@ public class WeaponState {
     int combo;
     /** 1.10.0: the mount the last weapon was taken from; the next swap starts after it. */
     int lastMount = -1;
+    /** 1.10.0, block C: the creature the aim rests on, and for how many ticks; locked on once it is the weapon's lock_ticks. */
+    net.minecraft.world.entity.Entity lockTarget;
+    int lockTicks;
+    /** The game time from which a stream roars again. */
+    long nextRoar;
     /** The progress last shown on the armor, so that it is sent only when it changes. */
     float shownProgress;
 
@@ -56,6 +61,8 @@ public class WeaponState {
         spin = 0.0f;
         chargeStart = NONE;
         blowTime = NONE;
+        lockTarget = null;
+        lockTicks = 0;
     }
 
     /** Nothing to do for this player until the next input. */

@@ -80,6 +80,16 @@ public final class WeaponRegistry {
     public static final DeferredItem<WeaponItem> HEAVY_RIFLE = weapon("heavy_rifle");
     public static final DeferredItem<Item> HEAVY_MACHINE_GUN_AMMO = ITEMS.registerSimpleItem("heavy_machine_gun_ammo");
     public static final DeferredItem<Item> HEAVY_RIFLE_AMMO = ITEMS.registerSimpleItem("heavy_rifle_ammo");
+    /** 1.10.0, block C: the grenade launcher (a drum of 6), the rocket launcher (locks on; fires the rockets of the garrison) and the flamethrower. */
+    public static final DeferredItem<WeaponItem> GRENADE_LAUNCHER = weapon("grenade_launcher");
+    public static final DeferredItem<WeaponItem> ROCKET_LAUNCHER = weapon("rocket_launcher");
+    public static final DeferredItem<WeaponItem> FLAMETHROWER = weapon("flamethrower");
+    /** Grenades: fragmentation (the standard kind), incendiary and EMP; no armor-piercing grenade. */
+    public static final DeferredItem<Item> GRENADE = ITEMS.registerSimpleItem("grenade", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> GRENADE_INCENDIARY = ITEMS.registerSimpleItem("grenade_incendiary", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> GRENADE_EMP = ITEMS.registerSimpleItem("grenade_emp", new Item.Properties().stacksTo(16));
+    /** Fuel of the flamethrower: one unit for one puff of the stream. */
+    public static final DeferredItem<Item> FLAMETHROWER_FUEL = ITEMS.registerSimpleItem("flamethrower_fuel");
 
     /** The calibers of power armor, in the order of the creative tab. */
     public static final List<String> CALIBERS = List.of("assault_rifle_ammo", "battle_rifle_ammo", "shotgun_shell", "heavy_machine_gun_ammo", "heavy_rifle_ammo");
@@ -119,11 +129,16 @@ public final class WeaponRegistry {
         weaponSounds("combat_shotgun", 72.0f);
         weaponSounds("heavy_machine_gun", 112.0f);
         weaponSounds("heavy_rifle", 160.0f);
+        weaponSounds("grenade_launcher", 80.0f);
+        weaponSounds("rocket_launcher", 128.0f);
+        weaponSounds("flamethrower", 48.0f);
     }
 
     /** 1.10.0: the hum of spinning barrels and the whine of a charge. */
     public static final Supplier<SoundEvent> SPIN = SOUNDS.register("weapon.heavy_machine_gun.spin", SoundEvent::createVariableRangeEvent);
     public static final Supplier<SoundEvent> CHARGE = SOUNDS.register("weapon.heavy_rifle.charge", SoundEvent::createVariableRangeEvent);
+    /** 1.10.0, block C: the beep of a rocket that has locked on. */
+    public static final Supplier<SoundEvent> LOCK = SOUNDS.register("weapon.rocket_launcher.lock", SoundEvent::createVariableRangeEvent);
 
     /** The three sounds of a weapon. */
     public record WeaponSounds(Supplier<SoundEvent> shot, Supplier<SoundEvent> reload, Supplier<SoundEvent> empty) {

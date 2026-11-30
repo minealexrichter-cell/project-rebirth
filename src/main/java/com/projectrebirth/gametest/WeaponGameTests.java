@@ -357,7 +357,7 @@ public class WeaponGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void everyWeaponHasItsThreeSounds(GameTestHelper helper) {
-        for (String id : List.of("assault_rifle", "battle_rifle", "combat_shotgun", "heavy_machine_gun", "heavy_rifle")) {
+        for (String id : List.of("assault_rifle", "battle_rifle", "combat_shotgun", "heavy_machine_gun", "heavy_rifle", "grenade_launcher", "rocket_launcher", "flamethrower")) {
             WeaponRegistry.WeaponSounds sounds = WeaponRegistry.sounds(id);
             helper.assertTrue(sounds != null && sounds.shot().get() != null && sounds.reload().get() != null && sounds.empty().get() != null, "Sounds of " + id);
         }
@@ -443,8 +443,10 @@ public class WeaponGameTests {
                 helper.assertTrue(uses && usesTitanium && usesActuator, "A rifle needs titanium, processors and actuators: " + result);
             } else {
                 // 1.10.0: the kinds of rounds are made from standard rounds of their caliber
-                boolean fromRounds = WeaponRegistry.CALIBERS.stream().anyMatch(caliber -> ingredients.stream()
-                        .anyMatch(ingredient -> ingredient.ingredient().test(new ItemStack(WeaponRegistry.ammo(caliber, com.projectrebirth.weapons.AmmoKind.STANDARD)))));
+                java.util.List<Item> rounds = new java.util.ArrayList<>(WeaponRegistry.CALIBERS.stream()
+                        .map(caliber -> WeaponRegistry.ammo(caliber, com.projectrebirth.weapons.AmmoKind.STANDARD)).toList());
+                rounds.add(WeaponRegistry.GRENADE.get());
+                boolean fromRounds = rounds.stream().anyMatch(round -> ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(new ItemStack(round))));
                 helper.assertTrue(fromRounds || ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(gunpowder)),
                         "Rounds need gunpowder or rounds: " + result);
             }
@@ -470,7 +472,8 @@ public class WeaponGameTests {
     public static void everyWeaponHasDataNumbersItsOwnAmmoAndARecipe(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
         List<Supplier<WeaponItem>> weapons = List.of(WeaponRegistry.ASSAULT_RIFLE, WeaponRegistry.BATTLE_RIFLE, WeaponRegistry.COMBAT_SHOTGUN,
-                WeaponRegistry.HEAVY_MACHINE_GUN, WeaponRegistry.HEAVY_RIFLE);
+                WeaponRegistry.HEAVY_MACHINE_GUN, WeaponRegistry.HEAVY_RIFLE, WeaponRegistry.GRENADE_LAUNCHER, WeaponRegistry.ROCKET_LAUNCHER,
+                WeaponRegistry.FLAMETHROWER);
         var recipes = TechRecipes.recipesFor(helper.getLevel(), Station.WEAPON_WORKSHOP);
         java.util.Set<Item> ammo = new java.util.HashSet<>();
         for (Supplier<WeaponItem> weapon : weapons) {

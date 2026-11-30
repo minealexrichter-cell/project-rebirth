@@ -38,6 +38,11 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.ChatFormatting;
+import net.minecraft.server.MinecraftServer;
+import com.projectrebirth.factions.FactionBlocks;
+import com.projectrebirth.factions.FactionService;
+import com.projectrebirth.weapons.WeaponWreck;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -640,6 +645,191 @@ public class ArsenalGameTests {
                 helper.assertTrue(robot.position().distanceTo(before) > 0.1, "and it moves again");
                 done(helper);
             });
+        });
+    }
+
+    // ---------------------------------------------------------------- block C: explosives and fire
+
+    /** A projectile of the weapon's kind, flying from the given point straight to another, as if just fired. */
+    private static WeaponProjectile launch(GameTestHelper helper, ServerPlayer shooter, String weapon, AmmoKind kind, Item looks, float damage,
+                                           float radius, float blockPower, Vec3 from, Vec3 to) {
+        WeaponProjectile projectile = WeaponProjectile.fired(shooter, helper.absoluteVec(from), weapon, kind, looks, damage, radius, 0.0f, 60);
+        projectile.setBlockPower(blockPower);
+        Vec3 way = to.subtract(from).normalize();
+        projectile.shoot(way.x, way.y, way.z, 0.8f, 0.0f);
+        helper.getLevel().addFreshEntity(projectile);
+        return projectile;
+    }
+
+    @GameTest(template = SMALL)
+    public static void theExplosivesAndTheFlamethrowerAreData(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        WeaponDefinition launcher = Weapons.definition(access, WeaponRegistry.GRENADE_LAUNCHER.get()).orElseThrow();
+        WeaponDefinition rockets = Weapons.definition(access, WeaponRegistry.ROCKET_LAUNCHER.get()).orElseThrow();
+        WeaponDefinition flamer = Weapons.definition(access, WeaponRegistry.FLAMETHROWER.get()).orElseThrow();
+        helper.assertTrue(launcher.method() == FireMethod.PROJECTILE && launcher.reload() == WeaponDefinition.ReloadMode.SINGLE_ROUND
+                && launcher.param(Param.BLOCK_POWER) > 0.0f, "Grenades fly, are loaded one by one and break blocks");
+        helper.assertTrue(launcher.ammoItem(AmmoKind.INCENDIARY) == WeaponRegistry.GRENADE_INCENDIARY.get()
+                && launcher.ammoItem(AmmoKind.EMP) == WeaponRegistry.GRENADE_EMP.get() && launcher.ammoItem(AmmoKind.ARMOR_PIERCING) == null,
+                "Fragmentation, incendiary and EMP grenades, no armor-piercing one");
+        helper.assertTrue(rockets.ammoItem() == com.projectrebirth.garrison.GarrisonRegistry.ROCKET.get() && rockets.ticks(Param.LOCK_TICKS) > 0,
+                "The rocket launcher fires the garrison's rockets and locks on");
+        helper.assertTrue(flamer.method() == FireMethod.STREAM && flamer.display() == WeaponDefinition.Display.FUEL
+                && flamer.ammoItem() == WeaponRegistry.FLAMETHROWER_FUEL.get(), "The flamethrower streams fuel");
+        done(helper);
+    }
+
+    @GameTest(template = WIDE, timeoutTicks = 100, batch = "arsenal_explosions")
+    public static void aFragmentationGrenadeBreaksBlocksUnlessSwitchedOff(GameTestHelper helper) {
+        ServerPlayer pilot = pilot(helper, new BlockPos(1, 2, 1), 0, null);
+        BlockPos wall = new BlockPos(6, 3, 4);
+        BlockPos kept = new BlockPos(6, 3, 7);
+        helper.setBlock(wall, Blocks.STONE);
+        helper.setBlock(kept, Blocks.STONE);
+        launch(helper, pilot, "grenade_launcher", AmmoKind.STANDARD, WeaponRegistry.GRENADE.get(), 14.0f, 3.0f, 1.5f,
+                new Vec3(3.5, 3.5, 4.5), new Vec3(6.5, 3.5, 4.5));
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(helper.getBlockState(wall).isAir(), "The grenade broke the stone it hit");
+            RebirthConfig.WEAPON_EXPLOSIONS_BREAK_BLOCKS.set(false);
+            launch(helper, pilot, "grenade_launcher", AmmoKind.STANDARD, WeaponRegistry.GRENADE.get(), 14.0f, 3.0f, 1.5f,
+                    new Vec3(3.5, 3.5, 7.5), new Vec3(6.5, 3.5, 7.5));
+            helper.runAfterDelay(10, () -> {
+                RebirthConfig.WEAPON_EXPLOSIONS_BREAK_BLOCKS.set(true);
+                helper.assertTrue(helper.getBlockState(kept).is(Blocks.STONE), "With the switch off the stone stays");
+                done(helper);
+            });
+        });
+    }
+
+    @GameTest(template = WIDE, batch = "arsenal_explosions")
+    public static void theLandOfAFactionInPeaceIsNotWrecked(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        FactionService.adminDisband(server, "Arsenal Kappa");
+        ServerPlayer member = player(helper);
+        ServerPlayer stranger = player(helper);
+        FactionService.create(member, "Arsenal Kappa", ChatFormatting.GREEN);
+        BlockPos core = helper.absolutePos(new BlockPos(1, 2, 1));
+        helper.getLevel().setBlockAndUpdate(core, FactionBlocks.FACTION_CORE.get().defaultBlockState());
+        FactionService.addCore(member, helper.getLevel(), core);
+        BlockPos stone = helper.absolutePos(new BlockPos(5, 3, 5));
+        helper.getLevel().setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        helper.assertFalse(WeaponWreck.mayWreck(helper.getLevel(), stranger.getUUID(), stone), "A stranger in peace may not wreck");
+        helper.assertTrue(WeaponWreck.mayWreck(helper.getLevel(), member.getUUID(), stone), "A member may");
+        WeaponWreck.burst(stranger, stranger.getUUID(), Vec3.atCenterOf(stone), 1.5f);
+        boolean stood = helper.getLevel().getBlockState(stone).is(Blocks.STONE);
+        int fires = WeaponWreck.ignite(helper.getLevel(), stranger.getUUID(), stone.above(), 1, 1.0f, helper.getLevel().random);
+        WeaponWreck.burst(member, member.getUUID(), Vec3.atCenterOf(stone), 1.5f);
+        boolean broken = helper.getLevel().getBlockState(stone).isAir();
+        FactionService.adminDisband(server, "Arsenal Kappa");
+        helper.assertTrue(stood, "A stranger's burst breaks nothing there");
+        helper.assertTrue(fires == 0, "and sets no fire");
+        helper.assertTrue(broken, "The member's burst breaks it");
+        done(helper);
+    }
+
+    @GameTest(template = WIDE, timeoutTicks = 100)
+    public static void incendiaryAndEmpGrenadesBurnAndStopButBreakNothing(GameTestHelper helper) {
+        ServerPlayer pilot = pilot(helper, new BlockPos(1, 2, 1), 0, null);
+        BlockPos wall = new BlockPos(6, 3, 4);
+        helper.setBlock(wall, Blocks.OAK_PLANKS);
+        Mob robot = helper.spawnWithNoFreeWill(HostileRegistry.PATROL_ROBOT.get(), new BlockPos(5, 2, 7));
+        launch(helper, pilot, "grenade_launcher", AmmoKind.INCENDIARY, WeaponRegistry.GRENADE_INCENDIARY.get(), 14.0f, 3.0f, 1.5f,
+                new Vec3(3.5, 3.5, 4.5), new Vec3(6.5, 3.5, 4.5));
+        launch(helper, pilot, "grenade_launcher", AmmoKind.EMP, WeaponRegistry.GRENADE_EMP.get(), 14.0f, 3.0f, 1.5f,
+                new Vec3(2.5, 3.0, 7.5), new Vec3(5.5, 3.0, 7.5));
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(helper.getBlockState(wall).is(Blocks.OAK_PLANKS), "An incendiary grenade breaks no block");
+            boolean fire = false;
+            for (BlockPos pos : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(3, 2, 2)), helper.absolutePos(new BlockPos(8, 5, 6)))) {
+                fire |= helper.getLevel().getBlockState(pos).is(Blocks.FIRE);
+            }
+            helper.assertTrue(fire, "but sets fires");
+            helper.assertTrue(com.projectrebirth.weapons.WeaponStun.isStunned(robot), "An EMP grenade stops the robot");
+            done(helper);
+        });
+    }
+
+    @GameTest(template = WIDE, timeoutTicks = 100)
+    public static void aBurstTooCloseHurtsTheShootersOwnArmor(GameTestHelper helper) {
+        ServerPlayer pilot = pilot(helper, new BlockPos(3, 2, 4), 0, null);
+        PowerArmorEntity armor = armorOf(pilot);
+        float structural = armor.getStructural();
+        float health = pilot.getHealth();
+        helper.setBlock(new BlockPos(5, 3, 4), Blocks.STONE);
+        launch(helper, pilot, "grenade_launcher", AmmoKind.STANDARD, WeaponRegistry.GRENADE.get(), 14.0f, 3.0f, 0.0f,
+                new Vec3(4.4, 3.5, 4.5), new Vec3(5.5, 3.5, 4.5));
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(armor.getStructural() < structural, "The armor of the shooter is hurt by its own burst");
+            helper.assertTrue(pilot.getHealth() == health, "Its pilot is not");
+            done(helper);
+        });
+    }
+
+    @GameTest(template = WIDE, timeoutTicks = 200)
+    public static void aRocketLocksOnAfterASecondAndFollowsItsTarget(GameTestHelper helper) {
+        ServerPlayer pilot = pilotWith(helper, SEAT, WeaponRegistry.ROCKET_LAUNCHER.get(), 1);
+        Mob target = villager(helper, new BlockPos(7, 2, 4));
+        int lock = Weapons.definition(helper.getLevel().registryAccess(), WeaponRegistry.ROCKET_LAUNCHER.get()).orElseThrow().ticks(Param.LOCK_TICKS);
+        Weapons.setAiming(pilot, true);
+        aimAt(pilot, target);
+        for (int i = 0; i < lock - 1; i++) {
+            Weapons.tick(pilot);
+        }
+        helper.assertTrue(Weapons.lockedTarget(pilot) == null, "Not locked on before its time");
+        Weapons.tick(pilot);
+        helper.assertTrue(Weapons.lockedTarget(pilot) == target, "Locked on after " + lock + " ticks");
+        helper.assertTrue(armorOf(pilot).weaponProgress() >= 1.0f, "The helmet shows it");
+        Weapons.Shot shot = Weapons.pressTrigger(pilot);
+        helper.assertTrue(shot != null, "The rocket leaves");
+        WeaponProjectile rocket = helper.getLevel().getEntitiesOfClass(WeaponProjectile.class, armorOf(pilot).getBoundingBox().inflate(4.0)).stream()
+                .findFirst().orElse(null);
+        helper.assertTrue(rocket != null && rocket.homingTarget() == target, "and follows the target");
+        // the target steps aside: a rocket without the lock would miss it
+        target.teleportTo(target.getX(), target.getY(), target.getZ() + 2.5);
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(target.getHealth() < target.getMaxHealth() || !target.isAlive(), "The rocket turned and hit it");
+            done(helper);
+        });
+    }
+
+    @GameTest(template = SMALL)
+    public static void ownThingsFactionMatesAndAlliesAreNeverLockedOn(GameTestHelper helper) {
+        ServerPlayer pilot = pilot(helper, new BlockPos(1, 2, 1), 0, null);
+        PowerArmorEntity spare = helper.spawn(PowerArmorRegistry.POWER_ARMOR.get(), new BlockPos(3, 2, 3));
+        spare.setOwner(pilot.getUUID());
+        helper.assertFalse(Weapons.mayLockOn(pilot, spare), "One's own armor is not locked on");
+        helper.assertTrue(Weapons.mayLockOn(pilot, villager(helper, new BlockPos(3, 2, 1))), "A villager is");
+        MinecraftServer server = helper.getLevel().getServer();
+        FactionService.adminDisband(server, "Arsenal Lambda");
+        ServerPlayer mate = player(helper);
+        FactionService.create(pilot, "Arsenal Lambda", ChatFormatting.BLUE);
+        FactionService.adminSetMember(server, mate, "Arsenal Lambda");
+        boolean mateLocked = Weapons.mayLockOn(pilot, mate);
+        FactionService.adminDisband(server, "Arsenal Lambda");
+        helper.assertFalse(mateLocked, "A faction mate is not locked on, whatever the friendly fire");
+        done(helper);
+    }
+
+    @GameTest(template = WIDE)
+    public static void theFlamethrowerBurnsTheLivingAndSetsFireWhereItHits(GameTestHelper helper) {
+        ServerPlayer pilot = pilotWith(helper, SEAT, WeaponRegistry.FLAMETHROWER.get(), 20);
+        Mob living = villager(helper, new BlockPos(4, 2, 4));
+        Weapons.setTestDefinition(pilot, Weapons.definition(helper.getLevel().registryAccess(), WeaponRegistry.FLAMETHROWER.get()).orElseThrow()
+                .withMethod(FireMethod.STREAM, Map.of(Param.CONE_DEGREES.key, 18.0f, Param.BURN_SECONDS.key, 6.0f, Param.IGNITE_CHANCE.key, 1.0f)));
+        helper.setBlock(new BlockPos(7, 2, 4), Blocks.OAK_PLANKS);
+        helper.setBlock(new BlockPos(7, 3, 4), Blocks.OAK_PLANKS);
+        aimAt(pilot, living);
+        Weapons.Shot shot = Weapons.pressTrigger(pilot);
+        helper.assertTrue(shot != null && shot.hits() >= 1 && living.getRemainingFireTicks() > 0, "The villager burns, got " + shot);
+        helper.assertTrue(Weapons.ammoIn(pilot.getMainHandItem()) == 19, "One unit of fuel");
+        living.discard();
+        Weapons.releaseTrigger(pilot);
+        pilot.lookAt(EntityAnchorArgument.Anchor.EYES, helper.absoluteVec(new Vec3(7.0, 2.5, 4.5)));
+        helper.runAfterDelay(4, () -> {
+            Weapons.pressTrigger(pilot);
+            boolean fire = helper.getBlockState(new BlockPos(6, 2, 4)).is(Blocks.FIRE) || helper.getBlockState(new BlockPos(6, 3, 4)).is(Blocks.FIRE);
+            helper.assertTrue(fire, "The stream sets fire in front of the planks it hits");
+            done(helper, pilot);
         });
     }
 }

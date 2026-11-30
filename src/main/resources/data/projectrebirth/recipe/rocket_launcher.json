@@ -1,0 +1,28 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 38,
+  "time": 700,
+  "ingredients": [
+    {
+      "tag": "c:ingots/titanium",
+      "count": 10
+    },
+    {
+      "item": "projectrebirth:processor",
+      "count": 3
+    },
+    {
+      "item": "projectrebirth:actuator",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:sensor_module",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:rocket_launcher",
+    "count": 1
+  }
+}

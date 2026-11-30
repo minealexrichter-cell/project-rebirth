@@ -782,5 +782,107 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "weapon.grenade_launcher.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.grenade_launcher.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/grenade_launcher_shot1",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "projectrebirth:weapon/grenade_launcher_shot2",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "weapon.grenade_launcher.reload": {
+    "subtitle": "subtitles.projectrebirth.weapon.grenade_launcher.reload",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/grenade_launcher_reload",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "weapon.grenade_launcher.empty": {
+    "subtitle": "subtitles.projectrebirth.weapon.grenade_launcher.empty",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/grenade_launcher_empty",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "weapon.rocket_launcher.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.rocket_launcher.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/rocket_launcher_shot1",
+        "attenuation_distance": 128
+      },
+      {
+        "name": "projectrebirth:weapon/rocket_launcher_shot2",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "weapon.rocket_launcher.reload": {
+    "subtitle": "subtitles.projectrebirth.weapon.rocket_launcher.reload",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/rocket_launcher_reload",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "weapon.rocket_launcher.empty": {
+    "subtitle": "subtitles.projectrebirth.weapon.rocket_launcher.empty",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/rocket_launcher_empty",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "weapon.flamethrower.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.flamethrower.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/flamethrower_shot1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "projectrebirth:weapon/flamethrower_shot2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "weapon.flamethrower.reload": {
+    "subtitle": "subtitles.projectrebirth.weapon.flamethrower.reload",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/flamethrower_reload",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "weapon.flamethrower.empty": {
+    "subtitle": "subtitles.projectrebirth.weapon.flamethrower.empty",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/flamethrower_empty",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "weapon.rocket_launcher.lock": {
+    "subtitle": "subtitles.projectrebirth.weapon.rocket_launcher.lock",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/rocket_launcher_lock",
+        "attenuation_distance": 12
+      }
+    ]
   }
 }

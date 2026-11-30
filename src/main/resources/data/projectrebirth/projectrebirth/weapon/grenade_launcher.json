@@ -1,0 +1,21 @@
+{
+  "ammo": "projectrebirth:grenade",
+  "fire_mode": "semi_automatic",
+  "reload": "single_round",
+  "method": "projectile",
+  "params": {
+    "projectile_speed": 1.1,
+    "projectile_gravity": 0.05,
+    "blast_radius": 3,
+    "projectile_life": 60,
+    "block_power": 1.5
+  },
+  "variants": {
+    "incendiary": "projectrebirth:grenade_incendiary",
+    "emp": "projectrebirth:grenade_emp"
+  },
+  "weight": {
+    "speed": 0.85,
+    "recoil": 1
+  }
+}

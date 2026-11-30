@@ -75,6 +75,8 @@ public final class RebirthConfig {
     public static final ModConfigSpec.IntValue WEAPON_INCENDIARY_SECONDS;
     public static final ModConfigSpec.IntValue WEAPON_EMP_STUN_TICKS;
     public static final ModConfigSpec.IntValue WEAPON_STUN_IMMUNITY_TICKS;
+    public static final ModConfigSpec.BooleanValue WEAPON_EXPLOSIONS_BREAK_BLOCKS;
+    public static final ModConfigSpec.BooleanValue WEAPON_FIRE_IGNITES_BLOCKS;
     private static final Map<String, ModConfigSpec.DoubleValue[]> AMMO_VERSUS = new HashMap<>();
     private static final Map<String, ModConfigSpec.DoubleValue[]> WEAPON_VERSUS = new HashMap<>();
     private static final Map<String, EnvironmentEventStats> ENVIRONMENT_EVENTS = new HashMap<>();
@@ -1778,6 +1780,15 @@ public final class RebirthConfig {
         // The heavy rifle: damage of a full charge (a weaker charge does its part), through up to 3 targets; for machines far away.
         defineWeapon(builder, "heavy_rifle", 5, 40.0, 160.0, 30, 1, 0.3, 0.0, 0.0, 0.25, 0.1, 160.0, 1.0, 70, 0.35, 4.0, 0.0, 0.0,
                 0.8, 1.2, 1.4, 1.5);
+        // 1.10.0, block C. Damage of a grenade, a rocket: at the middle of the burst (less and less to its edge; a direct hit full).
+        // The range of the rocket launcher is how far it locks on.
+        defineWeapon(builder, "grenade_launcher", 6, 14.0, 64.0, 16, 1, 1.0, 0.0, 0.0, 0.25, 0.5, 64.0, 1.0, 14, 0.5, 3.0, 0.0, 0.0,
+                1.2, 1.0, 0.9, 0.7);
+        defineWeapon(builder, "rocket_launcher", 1, 35.0, 96.0, 20, 1, 0.5, 0.0, 0.0, 0.25, 0.2, 96.0, 1.0, 90, 0.4, 5.0, 0.0, 0.0,
+                0.8, 1.1, 1.3, 1.6);
+        // The flamethrower: damage of one puff of the stream (10 a second), one unit of fuel each.
+        defineWeapon(builder, "flamethrower", 60, 2.0, 9.0, 2, 1, 0.0, 0.0, 0.0, 0.25, 1.0, 4.0, 0.5, 60, 0.6, 0.1, 0.0, 0.0,
+                1.3, 1.0, 0.4, 0.3);
 
         builder.comment("1.10.0: damage of each kind of rounds against each protection class (entity type tags projectrebirth:protection/*);",
                 "the damage of a hit is the weapon's damage x the weapon's own multiplier (weapons.<id>.versus) x this").push("protection");
@@ -1804,6 +1815,15 @@ public final class RebirthConfig {
                 .defineInRange("empStunTicks", 24, 0, 200);
         WEAPON_STUN_IMMUNITY_TICKS = builder.comment("Ticks after a stun (EMP or a heavy blow) in which the same target cannot be stunned again")
                 .defineInRange("stunImmunityTicks", 60, 0, 1200);
+        builder.pop();
+        builder.comment("1.10.0, block C: what the grenades, rockets and flamethrowers of players do to blocks. Never on the land of another",
+                "faction in peace (only its own members, or enemies in an active war, wreck it)").push("explosions");
+        WEAPON_EXPLOSIONS_BREAK_BLOCKS = builder.comment("Grenades and rockets break blocks (as TNT does, with its block power from the weapon data)")
+                .define("breakBlocks", true);
+        builder.pop();
+        builder.push("fire");
+        WEAPON_FIRE_IGNITES_BLOCKS = builder.comment("The flamethrower and incendiary grenades set blocks on fire")
+                .define("igniteBlocks", true);
         builder.pop();
         builder.pop();
 

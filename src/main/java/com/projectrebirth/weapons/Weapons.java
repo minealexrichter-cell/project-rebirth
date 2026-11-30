@@ -539,7 +539,11 @@ public final class Weapons {
         }
         setAmmo(held.stack(), rounds - 1);
         state.nextShotTime = now + held.stats().shotIntervalTicks().get();
-        play(player, held.id(), WeaponRegistry.WeaponSounds::shot);
+        // a stream roars on, it does not bang at every puff
+        if (held.definition().method() != WeaponDefinition.FireMethod.STREAM || now >= state.nextRoar) {
+            play(player, held.id(), WeaponRegistry.WeaponSounds::shot);
+            state.nextRoar = now + 6;
+        }
         AmmoKind kind = loadedKind(held.stack());
         Shot shot = switch (held.definition().method()) {
             case STREAM -> stream(player, held, kind);
@@ -667,6 +671,11 @@ public final class Weapons {
         BlockHitResult block = level.clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         effects.add(pellet(block.getType() == HitResult.Type.MISS ? far : block.getLocation(),
                 block.getType() == HitResult.Type.MISS ? WeaponShotPayload.Ending.NOTHING : WeaponShotPayload.Ending.BLOCK));
+        // 1.10.0, block C: where the stream hits a block, it may set a fire in front of it
+        float ignite = held.definition().param(WeaponDefinition.Param.IGNITE_CHANCE);
+        if (block.getType() == HitResult.Type.BLOCK && ignite > 0.0f) {
+            WeaponWreck.ignite(level, player.getUUID(), block.getBlockPos().relative(block.getDirection()), 0, ignite, player.getRandom());
+        }
         float total = 0.0f;
         int hits = 0;
         for (Entity target : level.getEntities(player, player.getBoundingBox().inflate(range), target -> canBeHit(player, target))) {
@@ -760,6 +769,11 @@ public final class Weapons {
                 held.stats().damage().get().floatValue(), definition.param(WeaponDefinition.Param.BLAST_RADIUS),
                 definition.param(WeaponDefinition.Param.PROJECTILE_GRAVITY), definition.ticks(WeaponDefinition.Param.PROJECTILE_LIFE));
         projectile.shoot(direction.x, direction.y, direction.z, definition.param(WeaponDefinition.Param.PROJECTILE_SPEED), 0.0f);
+        projectile.setBlockPower(definition.param(WeaponDefinition.Param.BLOCK_POWER));
+        // 1.10.0, block C: a rocket fired with its target locked on follows it
+        if (isLocked(held, state)) {
+            projectile.setHomingTarget(state.lockTarget, definition.param(WeaponDefinition.Param.HOMING_DEGREES));
+        }
         player.level().addFreshEntity(projectile);
         showEffects(player, WeaponShotPayload.Effect.LAUNCH, List.of(pellet(projectile.position(), WeaponShotPayload.Ending.NOTHING)), SHOT_NOISE);
         return new Shot(1, 0, 0.0f);
@@ -979,9 +993,80 @@ public final class Weapons {
                 } else {
                     recoverSpread(held, state);
                 }
+                if (held.definition().ticks(WeaponDefinition.Param.LOCK_TICKS) > 0) {
+                    progress = updateLock(player, held, state);
+                }
             }
         }
         showProgress(player, state, progress);
+    }
+
+    /**
+     * 1.10.0, block C: while a rocket launcher is aimed, the creature under the crosshair is locked on after the weapon's
+     * lock_ticks; another one or none starts it over. One's own things, faction mates and allies are never locked on.
+     *
+     * @return the lock progress for the helmet, 0..1
+     */
+    private static float updateLock(ServerPlayer player, Held held, WeaponState state) {
+        int need = held.definition().ticks(WeaponDefinition.Param.LOCK_TICKS);
+        Entity seen = state.aiming ? lookTarget(player, held.stats().range().get()) : null;
+        if (seen == null || seen != state.lockTarget) {
+            state.lockTarget = seen;
+            state.lockTicks = seen == null ? 0 : 1;
+        } else if (state.lockTicks < need) {
+            state.lockTicks++;
+            if (state.lockTicks == need) {
+                playAt(player, WeaponRegistry.LOCK.get(), 0.7f, 1.4f);
+            }
+        }
+        return Math.min(1.0f, state.lockTicks / (float) need);
+    }
+
+    private static boolean isLocked(Held held, WeaponState state) {
+        int need = held.definition().ticks(WeaponDefinition.Param.LOCK_TICKS);
+        return need > 0 && state.lockTarget != null && state.lockTarget.isAlive() && state.lockTicks >= need;
+    }
+
+    /** For tests: the creature a rocket launcher of this pilot has locked on, or null. */
+    @Nullable
+    public static Entity lockedTarget(ServerPlayer player) {
+        Held held = usable(player);
+        WeaponState state = state(player);
+        return held != null && isLocked(held, state) ? state.lockTarget : null;
+    }
+
+    /** The first creature on the line of sight that may be locked on, up to the range, not behind a wall. */
+    @Nullable
+    private static Entity lookTarget(ServerPlayer player, double range) {
+        Level level = player.level();
+        Vec3 start = player.getEyePosition();
+        Vec3 end = start.add(player.getLookAngle().scale(range));
+        BlockHitResult block = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (block.getType() != HitResult.Type.MISS) {
+            end = block.getLocation();
+        }
+        // a little wider than a bullet: the crosshair only has to rest on the target
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, player, start, end, player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1.0),
+                target -> canBeHit(player, target) && mayLockOn(player, target), 0.5f);
+        return hit == null ? null : hit.getEntity();
+    }
+
+    /** Never one's own things, a faction mate or an ally (whatever the friendly fire), only what lives or works. */
+    public static boolean mayLockOn(ServerPlayer shooter, Entity target) {
+        if (!(target instanceof LivingEntity) || !target.isAlive()) {
+            return false;
+        }
+        java.util.UUID owner = com.projectrebirth.factions.FactionService.ownerOf(target);
+        if (owner == null) {
+            return true;
+        }
+        if (owner.equals(shooter.getUUID())) {
+            return false;
+        }
+        var data = com.projectrebirth.factions.FactionData.get(shooter.server);
+        var own = data.of(shooter.getUUID());
+        var theirs = data.of(owner);
+        return own.isEmpty() || theirs.isEmpty() || own.get() != theirs.get() && !own.get().allies().contains(theirs.get().id());
     }
 
     private static void recoverSpread(Held held, WeaponState state) {

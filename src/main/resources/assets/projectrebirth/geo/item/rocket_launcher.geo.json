@@ -1,0 +1,83 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.rocket_launcher",
+				"texture_width": 256,
+				"texture_height": 256,
+				"visible_bounds_width": 5,
+				"visible_bounds_height": 3,
+				"visible_bounds_offset": [0, 1.5, 0]
+			},
+			"bones": [
+				{
+					"name": "gun",
+					"pivot": [0, 0, 0],
+					"cubes": [
+						{"origin": [-3.5, 0, -36], "size": [7, 7, 46], "uv": [0, 0]},
+						{"origin": [-4, -0.5, -38], "size": [8, 8, 3], "uv": [106, 0]},
+						{"origin": [-4, -0.5, 9], "size": [8, 8, 3], "uv": [128, 0]},
+						{"origin": [-1.5, -7, 1], "size": [3, 7, 4], "pivot": [0, 0, 3], "rotation": [-15, 0, 0], "uv": [192, 0]},
+						{"origin": [-2, -3, -1], "size": [4, 1, 6], "uv": [206, 0]},
+						{"origin": [-1.5, -6, -16], "size": [3, 7, 3], "uv": [242, 0]},
+						{"origin": [-3, -3.5, 2], "size": [6, 4, 6], "uv": [150, 0]},
+						{"origin": [3, 3.5, -12], "size": [3, 4, 6], "uv": [174, 0]}
+					]
+				},
+				{
+					"name": "magazine",
+					"parent": "gun",
+					"pivot": [0, 3.5, 10],
+					"cubes": [
+						{"origin": [-2, 1.5, 9.5], "size": [4, 4, 4], "uv": [226, 0]}
+					]
+				},
+				{
+					"name": "bolt",
+					"parent": "gun",
+					"pivot": [-4, 3.5, -1],
+					"cubes": [
+						{"origin": [-4.4, 3, -2], "size": [1, 1, 2], "uv": [150, 10]}
+					]
+				},
+				{
+					"name": "trigger",
+					"parent": "gun",
+					"pivot": [0, -1, 1],
+					"cubes": [
+						{"origin": [-0.5, -1.5, 0.5], "size": [1, 1.5, 1], "uv": [238, 8]}
+					]
+				},
+				{
+					"name": "sight",
+					"parent": "gun",
+					"pivot": [0, 7, -6],
+					"cubes": [
+						{"origin": [-0.5, 6.5, -6], "size": [1, 2, 1], "uv": [156, 10]}
+					]
+				},
+				{
+					"name": "muzzle",
+					"parent": "gun",
+					"pivot": [0, 3.5, -38.5]
+				},
+				{
+					"name": "muzzle_flash",
+					"parent": "muzzle",
+					"pivot": [0, 3.5, -38.5],
+					"cubes": [
+						{"origin": [-1.5, 2, -43.5], "size": [3, 3, 5], "uv": [206, 7]},
+						{"origin": [-2.5, 3, -41.5], "size": [5, 1, 1], "uv": [222, 8]},
+						{"origin": [-0.5, 1, -41.5], "size": [1, 5, 1], "uv": [234, 8]}
+					]
+				},
+				{
+					"name": "ejection_port",
+					"parent": "gun",
+					"pivot": [0, 3.5, 12.5]
+				}
+			]
+		}
+	]
+}

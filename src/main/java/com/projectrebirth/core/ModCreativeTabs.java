@@ -213,6 +213,13 @@ public final class ModCreativeTabs {
         out.accept(WeaponRegistry.HEAVY_MACHINE_GUN_AMMO.get());
         out.accept(WeaponRegistry.HEAVY_RIFLE_AMMO.get());
         WeaponRegistry.AMMO_VARIANTS.values().forEach(variant -> out.accept(variant.get()));
+        out.accept(WeaponRegistry.GRENADE_LAUNCHER.get());
+        out.accept(WeaponRegistry.ROCKET_LAUNCHER.get());
+        out.accept(WeaponRegistry.FLAMETHROWER.get());
+        out.accept(WeaponRegistry.GRENADE.get());
+        out.accept(WeaponRegistry.GRENADE_INCENDIARY.get());
+        out.accept(WeaponRegistry.GRENADE_EMP.get());
+        out.accept(WeaponRegistry.FLAMETHROWER_FUEL.get());
         out.accept(GarrisonRegistry.ROCKET.get());
     }
 

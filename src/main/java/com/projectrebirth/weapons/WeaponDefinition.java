@@ -254,7 +254,15 @@ public record WeaponDefinition(Optional<Holder<Item>> ammo, FireMode fireMode, R
         /** MELEE: ticks a hit target is stunned (it stands and does nothing); 0 = none. */
         STUN_TICKS("stun_ticks", 0.0f),
         /** A scope: how much closer it brings the view than the usual scope (client setting); 2 = twice as close. */
-        SCOPE_POWER("scope_power", 1.0f);
+        SCOPE_POWER("scope_power", 1.0f),
+        /** PROJECTILE (1.10.0, block C): power of the burst against blocks, as TNT's 4; 0 = no block is broken. */
+        BLOCK_POWER("block_power", 0.0f),
+        /** PROJECTILE: ticks of aiming at one target before the projectile locks on to it and follows it; 0 = never. */
+        LOCK_TICKS("lock_ticks", 0.0f),
+        /** PROJECTILE: degrees a locked-on projectile turns per tick towards its target. */
+        HOMING_DEGREES("homing_degrees", 6.0f),
+        /** STREAM: the chance per puff to set the block where the stream ends on fire. */
+        IGNITE_CHANCE("ignite_chance", 0.0f);
 
         static final Set<String> KEYS = java.util.Arrays.stream(values()).map(p -> p.key).collect(java.util.stream.Collectors.toUnmodifiableSet());
         public final String key;

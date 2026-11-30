@@ -385,9 +385,11 @@ public final class ArmorHelmet {
             UiText.line(graphics, line, 4, 40, width - 8, next != loaded && rounds > 0 ? UiColors.AMBER_LIGHT : UiColors.TEXT_DIM);
         }
         // spin-up of a machine gun, charge of a rifle
-        if (definition.method() == WeaponDefinition.FireMethod.SPIN_UP || definition.method() == WeaponDefinition.FireMethod.CHARGE) {
+        // and the lock-on of a rocket launcher (1.10.0, block C): red once locked, with a beep from the server
+        boolean locks = definition.ticks(WeaponDefinition.Param.LOCK_TICKS) > 0;
+        if (definition.method() == WeaponDefinition.FireMethod.SPIN_UP || definition.method() == WeaponDefinition.FireMethod.CHARGE || locks) {
             float progress = Mth.clamp(armor.weaponProgress(), 0.0f, 1.0f);
-            UiBars.progress(graphics, 4, 49, width - 8, 3, progress, progress >= 1.0f ? UiColors.AMBER_LIGHT : UiColors.AMBER);
+            UiBars.progress(graphics, 4, 49, width - 8, 3, progress, progress >= 1.0f ? (locks ? UiColors.ERROR : UiColors.AMBER_LIGHT) : UiColors.AMBER);
         }
         // the mounts: what the swap key takes
         int y = 54;

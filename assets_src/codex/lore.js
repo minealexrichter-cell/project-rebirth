@@ -379,6 +379,14 @@ module.exports = {
         note: ['L.: Fire does nothing to steel. Steel does little to a swarm. Learn which is which before you need it.',
             'Л.: Огонь ничего не сделает стали. Сталь мало что сделает рою. Разберись, что против чего, пока не понадобилось.']
     },
+    explosives: {
+        en: ['Explosive and incendiary munitions were issued to field units only by written order. The Union counted every grenade.',
+            'There is nobody left to sign the order. The ground you stand on is the only thing the blast will not take from you; the walls around you it will.'],
+        ru: ['Взрывчатые и зажигательные боеприпасы выдавались полевым подразделениям только по письменному приказу. Союз считал каждую гранату.',
+            'Подписывать приказ больше некому. Земля под ногами — единственное, что взрыв у вас не отнимет; стены вокруг отнимет.'],
+        note: ['L.: Not indoors. I learned it the expensive way.',
+            'Л.: Не в помещении. Этот урок мне дорого обошёлся.']
+    },
     weapon_mounts: {
         en: ['The hull of field armour carries a hardpoint for a spare weapon on its back. Changing weapons takes a moment; reloading under fire takes longer.',
             'Weight on the hardpoints rests on the frame. Weight in the hands is carried by the arm actuators and slows the whole armour.'],

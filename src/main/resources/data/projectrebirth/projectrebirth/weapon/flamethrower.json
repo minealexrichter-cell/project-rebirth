@@ -1,0 +1,16 @@
+{
+  "ammo": "projectrebirth:flamethrower_fuel",
+  "fire_mode": "automatic",
+  "reload": "magazine",
+  "method": "stream",
+  "params": {
+    "cone_degrees": 18,
+    "burn_seconds": 6,
+    "ignite_chance": 0.25
+  },
+  "display": "fuel",
+  "weight": {
+    "speed": 0.9,
+    "recoil": 1
+  }
+}

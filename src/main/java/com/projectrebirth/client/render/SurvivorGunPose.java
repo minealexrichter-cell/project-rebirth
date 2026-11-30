@@ -27,6 +27,11 @@ public final class SurvivorGunPose {
 
     /** The arm held out at the eyes, following the look up and down. */
     private static void aimPistol(HumanoidModel<?> model, LivingEntity entity, HumanoidArm arm) {
+        // owner's change: with the stance on, the pistol is held in both hands, low at rest and on the look aimed
+        if (SurvivorStance.enabled()) {
+            SurvivorStance.posePistol(model, entity, arm);
+            return;
+        }
         var part = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
         part.xRot = -Mth.HALF_PI + model.head.xRot;
         part.yRot = model.head.yRot + (arm == HumanoidArm.RIGHT ? -0.1f : 0.1f);
@@ -40,7 +45,8 @@ public final class SurvivorGunPose {
         }
         boolean aiming = entity.isUsingItem() && entity.getUsedItemHand() == hand;
         if (isPistol(stack)) {
-            return aiming ? PISTOL_AIM.getValue() : HumanoidModel.ArmPose.ITEM;
+            return aiming || SurvivorStance.enabled() && !entity.isSwimming() && !entity.isFallFlying() && !entity.isPassenger()
+                    ? PISTOL_AIM.getValue() : HumanoidModel.ArmPose.ITEM;
         }
         // owner's change after 1.9.0: the rifle stance (SurvivorStance); with it off, a long gun is held as a loaded crossbow,
         // sunk into the arm (models/item/*.json)

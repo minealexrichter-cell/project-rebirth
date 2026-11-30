@@ -50,7 +50,12 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
         // top of the fist and the barrel forward;
         // aimed (arm held out) it lies along the arm as models/item/pistol.json places it
         boolean thirdPerson = context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
-        if (thirdPerson && who != null && SurvivorGunPose.isPistol(stack)
+        if (thirdPerson && who != null && SurvivorGunPose.isPistol(stack) && SurvivorGunPose.pose(who, net.minecraft.world.InteractionHand.MAIN_HAND, stack)
+                == SurvivorGunPose.PISTOL_AIM.getValue() && SurvivorStance.enabled()) {
+            // owner's change: held in both hands the arms turn in; the pistol turns back in the fist to point along the look
+            float side = context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND ? -1.0f : 1.0f;
+            poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(side * SurvivorStance.pistolTurnBack));
+        } else if (thirdPerson && who != null && SurvivorGunPose.isPistol(stack)
                 && !(who.isUsingItem() && who.getUsedItemHand() == net.minecraft.world.InteractionHand.MAIN_HAND)) {
             // undo the lift of the hold (blocks, before its scale), turn about the hand, bring the middle of the grip to it
             poseStack.translate(0.0f, -PISTOL_LIFT / 16.0f / PISTOL_SCALE, 0.0f);

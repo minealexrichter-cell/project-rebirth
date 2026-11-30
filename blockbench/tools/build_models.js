@@ -4724,10 +4724,10 @@
         const barrel = (cx, cy, z, len, d, colour) => [
             M([cx - d / 2, cy - d / 2 + 1, z], [d, d - 2, len], colour || S_DARK, {f: [[1, 0, d - 2, d - 2, BORE]], sd: [[0, 0, len, 1, S_LIGHT]]}),
             M([cx - d / 2 + 1, cy - d / 2, z], [d - 2, d, len], colour || S_DARK, {f: [[0, 1, d - 2, d - 2, BORE]]})];
-        /** A pistol grip, tilted back; its texture of grooves. */
+        /** A pistol grip, its bottom tilted back (a positive turn about X takes the bottom forward); its texture of grooves. */
         const grip = (x, w, h, d, z, colour) => M([x, -h, z], [w, h, d], colour || RUB,
             {sd: Array.from({length: Math.floor(h / 2)}, (_, i) => [0, 1 + i * 2, d, 1, SEAM]), k: [[0, 1, w, h - 2, shade(colour || RUB, 1.3)]]},
-            {rot: [16, 0, 0], pivot: [0, 0, z + d / 2]});
+            {rot: [-16, 0, 0], pivot: [0, 0, z + d / 2]});
         /** A trigger guard under the receiver. */
         const guard = (x, w, z, len, y) => [D([x, y, z], [w, 1, len], S_DARK), D([x, y, z], [w, 2, 1], S_DARK, {}, {inflate: -0.05})];
         const old = id => SPECS[id].animations;
@@ -4750,7 +4750,7 @@
                 rail(0, 12, -12, 14, 3),
                 D([-1.5, 12, -12], [3, 2, 1], S_DARK), D([-1.5, 12, 1], [3, 2, 1], S_DARK),
                 M([-3.5, 0.5, -19], [7, 7, 6], S_DARK, {sd: holes(1, 2, 3, 2, 3), f: [[1, 1, 5, 5, SEAM]]}),
-                M([-1, -6, -18], [2, 6, 3], RUB, {sd: [[0, 1, 3, 1, SEAM], [0, 3, 3, 1, SEAM]]}, {rot: [-8, 0, 0], pivot: [0, 0, -16.5]}),
+                M([-1, -6, -18], [2, 6, 3], RUB, {sd: [[0, 1, 3, 1, SEAM], [0, 3, 3, 1, SEAM]]}, {rot: [8, 0, 0], pivot: [0, 0, -16.5]}),
                 D([-1.5, -1, -19], [3, 1, 5], S_DARK),
                 grip(-1.5, 3, 7, 4, 2),
                 ...guard(-1.5, 3, -2, 6, -3),
@@ -4838,7 +4838,7 @@
                 M([-4.5, -2.5, -18], [9, 2, 2], S_DARK, {}),
                 M([-4.5, 0, -8], [1, 7, 2], S_DARK), M([3.5, 0, -8], [1, 7, 2], S_DARK),
                 D([-0.5, -3, -18], [1, 3, 10], S_DARK),
-                M([-1.5, -7, -26], [3, 6, 3], RUB, {sd: [[0, 1, 3, 1, SEAM], [0, 3, 3, 1, SEAM]]}, {rot: [-8, 0, 0], pivot: [0, 0, -24.5]}),
+                M([-1.5, -7, -26], [3, 6, 3], RUB, {sd: [[0, 1, 3, 1, SEAM], [0, 3, 3, 1, SEAM]]}, {rot: [8, 0, 0], pivot: [0, 0, -24.5]}),
                 grip(-1.5, 3, 6, 4, 2, RUB),
                 ...guard(-1.5, 3, -2, 6, -3),
                 D([-0.5, -2, 1], [1, 2, 1], S_SHINE),
@@ -4997,13 +4997,13 @@
             body: [
                 M([-1.5, -1, -10], [3, 2, 10], S_DARK, {sd: [[1, 1, 3, 1, SEAM]], bt: notches(10, 3)}),
                 D([-1, -2, -9], [2, 1, 4], S_DARK, {bt: notches(4, 2)}),
-                grip(-1.5, 3, 7, 4, -1, PARK),
-                D([-1.6, -5, -0.5], [1, 3, 2], WOOD, {}, {rot: [16, 0, 0], pivot: [0, 0, 1]}),
-                D([0.6, -5, -0.5], [1, 3, 2], WOOD, {}, {rot: [16, 0, 0], pivot: [0, 0, 1]}),
-                ...guard(-1, 2, -5, 4, -2.5),
-                D([-0.5, -2, -2], [1, 1, 1], S_SHINE)
+                grip(-1.5, 3, 7, 4, -3, PARK),
+                D([-1.6, -5, -2.5], [1, 3, 2], WOOD, {}, {rot: [-16, 0, 0], pivot: [0, 0, -1]}),
+                D([0.6, -5, -2.5], [1, 3, 2], WOOD, {}, {rot: [-16, 0, 0], pivot: [0, 0, -1]}),
+                ...guard(-1, 2, -7, 4, -2.5),
+                D([-0.5, -2, -4], [1, 1, 1], S_SHINE)
             ],
-            magazine: {pivot: [0, -3, 0], cubes: [D([-1, -7.5, 0], [2, 1, 3], S_DARK, {}, {rot: [16, 0, 0], pivot: [0, 0, 1]})]},
+            magazine: {pivot: [0, -3, -2], cubes: [D([-1, -7.5, -2], [2, 1, 3], S_DARK, {}, {rot: [-16, 0, 0], pivot: [0, 0, -1]})]},
             bolt: {pivot: [0, 2, -4], cubes: [
                 M([-1.5, 1, -11], [3, 3, 12], S_MID, {sd: [[8, 0, 1, 3, SEAM], [9, 1, 1, 2, SEAM], [10, 0, 1, 3, SEAM], [3, 0, 3, 1, S_DARK]], f: [[1, 1, 1, 1, BORE]], tp: [[1, 1, 1, 10, S_LIGHT]]}),
                 D([-1, 1.5, 1], [2, 2, 1], S_DARK)]},
@@ -5027,8 +5027,8 @@
                 M([-1.5, -3, 15], [3, 6, 1], RUB)
             ],
             magazine: {pivot: [0, -1, -4], cubes: [
-                M([-1, -6, -6], [2, 6, 3], S_DARK, {sd: [[0, 1, 3, 1, S_LIGHT]]}, {rot: [-12, 0, 0], pivot: [0, 0, -4.5]}),
-                M([-1, -10, -5], [2, 5, 3], S_DARK, {sd: [[0, 3, 3, 1, S_LIGHT]]}, {rot: [-22, 0, 0], pivot: [0, -6, -3.5]})]},
+                M([-1, -6, -6], [2, 6, 3], S_DARK, {sd: [[0, 1, 3, 1, S_LIGHT]]}, {rot: [12, 0, 0], pivot: [0, 0, -4.5]}),
+                M([-1, -10.5, -7], [2, 5, 3], S_DARK, {sd: [[0, 3, 3, 1, S_LIGHT]]}, {rot: [24, 0, 0], pivot: [0, -5.9, -5.7]})]},
             bolt: {pivot: [-1.5, 2.5, -2], cubes: [D([-2.5, 2, -3], [1, 1, 2], S_SHINE)]},
             sight: {pivot: [0, 5, -3], cubes: [M([-1, 5, -4], [2, 2, 3], S_DARK, {f: [[0, 0, 1, 1, LENS]], k: [[0, 0, 1, 1, LENS_D]]}), D([-0.5, 5, -9], [1, 1, 1], S_DARK)]},
             muzzle: [0, 2, -20.5],
@@ -5051,7 +5051,7 @@
                 M([-1.5, -3, 12], [3, 6, 7], WOOD, {sd: [[0, 0, 7, 1, WOOD_L], [2, 3, 3, 1, shade(WOOD, 0.75)]], tp: [[1, 1, 1, 5, WOOD_L]]}),
                 M([-1.5, -3.5, 19], [3, 7, 1], RUB)
             ],
-            magazine: {pivot: [0, -1, -3], cubes: [M([-1, -6, -5], [2, 6, 3], S_DARK, {sd: [[0, 1, 3, 1, S_LIGHT], [0, 4, 3, 1, SEAM]]}, {rot: [-8, 0, 0], pivot: [0, 0, -3.5]})]},
+            magazine: {pivot: [0, -1, -3], cubes: [M([-1, -6, -5], [2, 6, 3], S_DARK, {sd: [[0, 1, 3, 1, S_LIGHT], [0, 4, 3, 1, SEAM]]}, {rot: [8, 0, 0], pivot: [0, 0, -3.5]})]},
             bolt: {pivot: [-1.5, 2.5, 1], cubes: [D([-2.5, 2, 0], [1, 1, 2], S_SHINE), D([-3, 1.5, 1.5], [1, 1, 1], S_DARK, {}, {inflate: 0.2})]},
             sight: {pivot: [0, 5, -2], cubes: [
                 M([-1, 5, -5], [2, 2, 6], S_DARK, {f: [[0, 0, 2, 2, LENS_D]], k: [[0, 0, 2, 2, LENS_D]], sd: [[0, 0, 6, 1, S_LIGHT]]}),

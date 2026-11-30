@@ -714,7 +714,7 @@ public final class WeaponClient {
             return;
         }
         boolean aiming = player.getVehicle() instanceof PowerArmorEntity armor ? armor.isAimingWeapon()
-                : player.isUsingItem() && player.getUseItem() == player.getMainHandItem();
+                : player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND;
         double spread = (stats.spreadDegrees().get() + extraSpread) * (aiming ? stats.aimSpreadMultiplier().get() : 1.0) * Weapons.shooterSpread(player);
         int gap = 2 + Math.round((float) spread * DEGREES_TO_PIXELS);
         int x = graphics.guiWidth() / 2;

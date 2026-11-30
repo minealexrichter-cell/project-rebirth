@@ -36,7 +36,7 @@ public final class SurvivorHands {
     }
 
     private static final Map<String, Hold> HOLDS = Map.of(
-            "pistol", new Hold(new Vector3f(0.0f, -3.0f, 0.5f), new Vector3f(0.0f, -4.0f, 0.0f), 5.4f, 0.72f, false),
+            "pistol", new Hold(new Vector3f(0.0f, -3.0f, -0.6f), new Vector3f(0.0f, -4.0f, -1.0f), 5.4f, 0.72f, false),
             "submachine_gun", new Hold(new Vector3f(0.0f, -3.0f, 1.5f), new Vector3f(0.0f, -3.0f, -8.5f), 7.3f, 0.55f, true),
             "carbine", new Hold(new Vector3f(0.0f, -3.0f, 1.5f), new Vector3f(0.0f, -0.5f, -14.0f), 7.4f, 0.5f, true));
     private static final Hold DEFAULT = HOLDS.get("carbine");
@@ -78,12 +78,13 @@ public final class SurvivorHands {
         place.x = (AT_HIP.x * (1.0f - aim)) * side;
         float sway = Mth.sin((player.tickCount + partialTick) * 0.1f) * Math.min(1.0f, player.walkAnimation.speed()) * (1.0f - aim * 0.7f);
         place.add(sway * 0.012f, Math.abs(sway) * 0.01f, 0.0f);
-        place.z += kick * 0.06f + event.getEquipProgress() * 0.2f;
+        // aimed, the kick is short and straight back, so that the sight stays on the target
+        place.z += kick * (0.06f - 0.03f * aim) + event.getEquipProgress() * 0.2f;
         place.y -= event.getEquipProgress() * 0.5f;
         float reload = reloadDip(player, stack);
         Matrix4f gun = new Matrix4f().translate(place)
                 .rotateY(side * HIP_YAW * (1.0f - aim) * Mth.DEG_TO_RAD)
-                .rotateX((HIP_PITCH * (1.0f - aim) + kick * 6.0f) * Mth.DEG_TO_RAD)
+                .rotateX((HIP_PITCH * (1.0f - aim) + kick * (6.0f - 4.0f * aim)) * Mth.DEG_TO_RAD)
                 // during a reload the gun tips over to show its magazine
                 .rotateZ(side * reload * 25.0f * Mth.DEG_TO_RAD)
                 .scale(hold.scale());

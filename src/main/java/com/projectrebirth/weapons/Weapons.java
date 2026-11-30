@@ -302,7 +302,7 @@ public final class Weapons {
 
     /** A survivor aims while holding the right button, as a bow is drawn. */
     private static boolean survivorAiming(Player player) {
-        return player.isUsingItem() && player.getUseItem() == player.getMainHandItem();
+        return player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND;
     }
 
     /** The weapon in the main hand if this player may use it now. */

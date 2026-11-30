@@ -112,7 +112,7 @@ public final class WeaponView implements GeoAnimatable {
             aiming = wanderer.isAggressive();
         } else if (!armored && com.projectrebirth.weapons.Weapons.holdsSurvivorWeapon(holder)) {
             // owner's change after block F: a survivor aims as a bow is drawn
-            aiming = holder.isUsingItem() && holder.getUseItem() == holder.getMainHandItem();
+            aiming = holder.isUsingItem() && holder.getUsedItemHand() == net.minecraft.world.InteractionHand.MAIN_HAND;
         }
         reloading = armored && ((PowerArmorEntity) holder.getVehicle()).weaponReloadEnd() > 0L;
         spin = armored ? ((PowerArmorEntity) holder.getVehicle()).weaponProgress() : 0.0f;

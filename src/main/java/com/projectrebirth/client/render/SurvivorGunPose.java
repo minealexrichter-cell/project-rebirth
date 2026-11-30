@@ -38,7 +38,7 @@ public final class SurvivorGunPose {
         if (hand != InteractionHand.MAIN_HAND || !(stack.getItem() instanceof WeaponItem weapon) || !weapon.isSurvivor()) {
             return null;
         }
-        boolean aiming = entity.isUsingItem() && entity.getUseItem() == stack;
+        boolean aiming = entity.isUsingItem() && entity.getUsedItemHand() == hand;
         if (isPistol(stack)) {
             return aiming ? PISTOL_AIM.getValue() : HumanoidModel.ArmPose.ITEM;
         }

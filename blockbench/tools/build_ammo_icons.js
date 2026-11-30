@@ -177,6 +177,47 @@ write('flamethrower_fuel', [
     '................'], Object.assign({}, BASE, {r: '#b8402e', R: '#e0604a'}));
 console.log('wrote flamethrower_fuel');
 
+// 1.10.0, block E: the rounds of survivors: a box of small pistol rounds, a clip of carbine rounds; armor-piercing with black tips
+const PISTOL_BOX = [
+    '................',
+    '................',
+    '................',
+    '................',
+    '...T.T.T.T.T....',
+    '..kTkTkTkTkTk...',
+    '..kbkbkbkbkbk...',
+    '..kkkkkkkkkkkk..',
+    '..knnnnnnnnnnk..',
+    '..knnnnnnnnnnk..',
+    '..knnnnnnnnnnk..',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+    '................',
+    '................'];
+const CARBINE_CLIP = [
+    '................',
+    '................',
+    '....T..T..T.....',
+    '...kTk.kTk.kTk..',
+    '...ktk.ktk.ktk..',
+    '...kbk.kbk.kbk..',
+    '...kbk.kbk.kbk..',
+    '...kbk.kbk.kbk..',
+    '...kbk.kbk.kbk..',
+    '...knk.knk.knk..',
+    '..kkkkkkkkkkkkk.',
+    '..kgsgsgsgsgsgk.',
+    '..kkkkkkkkkkkkk.',
+    '................',
+    '................',
+    '................'];
+for (const [name, rows] of [['pistol_ammo', PISTOL_BOX], ['carbine_ammo', CARBINE_CLIP]]) {
+    write(name, rows, Object.assign({}, BASE, {T: BASE.u, t: '#d8894f', n: '#6b5434'}));
+    write(name + '_armor_piercing', rows, Object.assign({}, BASE, {n: '#6b5434'}, KINDS.armor_piercing, {r: BASE.r, R: BASE.R}));
+    console.log('wrote ' + name);
+}
+
 for (const [caliber, rows] of Object.entries(PATTERNS)) {
     for (const [kind, colors] of Object.entries(KINDS)) {
         if (kind === 'standard' && !NEW_CALIBERS.has(caliber)) continue;

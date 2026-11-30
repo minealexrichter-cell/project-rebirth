@@ -150,6 +150,7 @@ public class ProjectRebirthClient {
         event.registerEntityRenderer(com.projectrebirth.wanderers.WandererRegistry.SURVIVOR.get(), com.projectrebirth.client.render.WandererRenderer.Survivor::new);
         // 1.10.0: grenades, rockets and energy balls of the weapons look like their rounds
         event.registerEntityRenderer(com.projectrebirth.weapons.WeaponRegistry.PROJECTILE.get(), com.projectrebirth.client.render.WeaponProjectileRenderer::new);
+        event.registerEntityRenderer(com.projectrebirth.weapons.WeaponRegistry.SHIELD_WALL.get(), com.projectrebirth.client.render.ShieldWallRenderer::new);
         // 1.9.0, block D: the new mutants; the hunter is drawn almost clear when hidden
         event.registerEntityRenderer(com.projectrebirth.hostile.HostileRegistry.CRAWLER.get(), c -> new com.projectrebirth.client.render.MutantRenderer<>(c, "crawler", 0.6f, false));
         event.registerEntityRenderer(com.projectrebirth.hostile.HostileRegistry.SCREAMER.get(), c -> new com.projectrebirth.client.render.MutantRenderer<>(c, "screamer", 0.45f, false));

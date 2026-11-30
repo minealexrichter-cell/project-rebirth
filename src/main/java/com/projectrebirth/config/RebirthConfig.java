@@ -77,6 +77,21 @@ public final class RebirthConfig {
     public static final ModConfigSpec.IntValue WEAPON_STUN_IMMUNITY_TICKS;
     public static final ModConfigSpec.BooleanValue WEAPON_EXPLOSIONS_BREAK_BLOCKS;
     public static final ModConfigSpec.BooleanValue WEAPON_FIRE_IGNITES_BLOCKS;
+    /** 1.10.0, block E: how much wider the shots of survivors' weapons spread, by who shoots (human first, then the body classes). */
+    public static final ModConfigSpec.DoubleValue SURVIVOR_SPREAD_HUMAN;
+    public static final Map<String, ModConfigSpec.DoubleValue> SURVIVOR_SPREAD_BODY = new HashMap<>();
+    public static final ModConfigSpec.BooleanValue SURVIVOR_WEAPONS_ENABLED;
+    public static final ModConfigSpec.BooleanValue SHIELD_ENABLED;
+    public static final ModConfigSpec.DoubleValue SHIELD_WIDTH;
+    public static final ModConfigSpec.DoubleValue SHIELD_HEIGHT;
+    public static final ModConfigSpec.DoubleValue SHIELD_ARMOR_WIDTH;
+    public static final ModConfigSpec.DoubleValue SHIELD_ARMOR_HEIGHT;
+    public static final ModConfigSpec.IntValue SHIELD_LIFE;
+    public static final ModConfigSpec.IntValue SHIELD_COOLDOWN;
+    public static final ModConfigSpec.DoubleValue SHIELD_DURABILITY;
+    public static final ModConfigSpec.IntValue SHIELD_ENERGY;
+    public static final ModConfigSpec.IntValue SHIELD_CELL_CAPACITY;
+    public static final ModConfigSpec.DoubleValue SHIELD_EMI_FAIL;
     private static final Map<String, ModConfigSpec.DoubleValue[]> AMMO_VERSUS = new HashMap<>();
     private static final Map<String, ModConfigSpec.DoubleValue[]> WEAPON_VERSUS = new HashMap<>();
     private static final Map<String, EnvironmentEventStats> ENVIRONMENT_EVENTS = new HashMap<>();
@@ -1793,6 +1808,13 @@ public final class RebirthConfig {
                 1.3, 0.8, 0.7, 0.5);
         defineWeapon(builder, "hydraulic_hammer", 1, 24.0, 4.0, 30, 1, 0.0, 0.0, 0.0, 0.25, 1.0, 4.0, 1.0, 1, 0.7, 0.0, 0.0, 0.0,
                 0.9, 1.4, 1.4, 1.2);
+        // 1.10.0, block E: the weapons of survivors (no armor). The pistol and the carbine one shot at a time, the submachine gun in bursts.
+        defineWeapon(builder, "pistol", 12, 5.0, 40.0, 5, 1, 1.5, 0.8, 4.0, 0.3, 0.5, 20.0, 0.6, 30, 1.0, 2.0, 0.0, 0.0,
+                1.0, 0.8, 0.7, 0.4);
+        defineWeapon(builder, "submachine_gun", 30, 3.0, 28.0, 2, 1, 3.5, 0.4, 5.0, 0.35, 0.6, 14.0, 0.5, 40, 1.0, 0.6, 0.05, 0.8,
+                1.1, 0.7, 0.6, 0.3);
+        defineWeapon(builder, "carbine", 20, 7.0, 64.0, 4, 1, 1.0, 0.6, 3.0, 0.3, 0.35, 40.0, 0.7, 45, 1.0, 1.2, 0.1, 0.8,
+                1.0, 0.9, 0.8, 0.5);
         defineWeapon(builder, "flamethrower", 60, 2.0, 9.0, 2, 1, 0.0, 0.0, 0.0, 0.25, 1.0, 4.0, 0.5, 60, 0.6, 0.1, 0.0, 0.0,
                 1.3, 1.0, 0.4, 0.3);
 
@@ -1830,6 +1852,32 @@ public final class RebirthConfig {
         builder.push("fire");
         WEAPON_FIRE_IGNITES_BLOCKS = builder.comment("The flamethrower and incendiary grenades set blocks on fire")
                 .define("igniteBlocks", true);
+        builder.pop();
+        builder.comment("1.10.0, block E: the weapons of survivors (pistol, submachine gun, carbine), used without power armor").push("survivor");
+        SURVIVOR_WEAPONS_ENABLED = builder.comment("Off: survivors' guns do not fire (they can still be carried and traded)")
+                .define("enabled", true);
+        SURVIVOR_SPREAD_HUMAN = builder.comment("Spread and recoil are multiplied by this for a human")
+                .defineInRange("spreadHuman", 1.0, 0.1, 10.0);
+        builder.comment("The same for each class of artificial bodies: the robots aim worse, the synthetics better than a human").push("spreadBody");
+        double[] bodySpread = {1.6, 1.3, 1.0, 0.85, 0.75};
+        String[] classes = {"basic_robot_body", "improved_robot_body", "advanced_synthetic_body", "hightech_synthetic_body", "premium_synthetic_body"};
+        for (int i = 0; i < classes.length; i++) {
+            SURVIVOR_SPREAD_BODY.put(classes[i], builder.defineInRange(classes[i], bodySpread[i], 0.1, 10.0));
+        }
+        builder.pop();
+        builder.pop();
+        builder.comment("1.10.0, block E: the field shield projector: a temporary translucent wall that stops shots and keeps out strangers").push("shield");
+        SHIELD_ENABLED = builder.define("enabled", true);
+        SHIELD_WIDTH = builder.comment("Width and height of the wall, in blocks").defineInRange("width", 3.0, 1.0, 9.0);
+        SHIELD_HEIGHT = builder.defineInRange("height", 2.0, 1.0, 6.0);
+        SHIELD_ARMOR_WIDTH = builder.comment("The same raised from power armor").defineInRange("armorWidth", 5.0, 1.0, 9.0);
+        SHIELD_ARMOR_HEIGHT = builder.defineInRange("armorHeight", 3.0, 1.0, 6.0);
+        SHIELD_LIFE = builder.comment("Ticks the wall stands").defineInRange("lifeTicks", 200, 20, 6000);
+        SHIELD_COOLDOWN = builder.comment("Ticks before the projector raises the next wall").defineInRange("cooldownTicks", 600, 0, 72000);
+        SHIELD_DURABILITY = builder.comment("Damage the wall takes before it goes out early").defineInRange("durability", 60.0, 1.0, 10000.0);
+        SHIELD_ENERGY = builder.comment("Energy a wall takes from the cells in the inventory").defineInRange("energyPerWall", 250, 0, 100000);
+        SHIELD_CELL_CAPACITY = builder.comment("Energy an energy cell of weapons holds").defineInRange("cellCapacity", 1000, 1, 1000000);
+        SHIELD_EMI_FAIL = builder.comment("Chance the projector fails in an electromagnetic storm (the energy is spent)").defineInRange("emiFailChance", 0.5, 0.0, 1.0);
         builder.pop();
         builder.pop();
 

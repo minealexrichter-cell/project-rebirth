@@ -205,7 +205,8 @@ public class WandererEntity extends PathfinderMob implements GeoEntity, RangedAt
     }
 
     public boolean hasGun() {
-        return kind() == Kind.ARMORED || kind() == Kind.ROBOT;
+        // 1.10.0, block E: a survivor or an android with a survivor's gun
+        return kind() == Kind.ARMORED || kind() == Kind.ROBOT || com.projectrebirth.weapons.Weapons.holdsSurvivorWeapon(this);
     }
 
     public boolean hasBow() {
@@ -498,6 +499,13 @@ public class WandererEntity extends PathfinderMob implements GeoEntity, RangedAt
 
     /** A shot of the gun of an armor or a robot. Public for tests. */
     public boolean shootGun(LivingEntity target) {
+        if (com.projectrebirth.weapons.Weapons.holdsSurvivorWeapon(this)) {
+            // 1.10.0, block E: a survivor's gun by its own numbers; its rounds never run out, the magazine is still reloaded
+            float spread = kind() == Kind.ANDROID ? com.projectrebirth.weapons.NpcGuns.spreadOf(
+                    com.projectrebirth.bodies.BodyClass.byId(variant())) : 1.2f;
+            gunCooldown = Math.max(com.projectrebirth.weapons.NpcGuns.fire(this, target, getMainHandItem(), null, damageScale(), spread), 4);
+            return true;
+        }
         gunCooldown = WastelandConfig.WANDERERS_GUN_INTERVAL.get();
         if (kind() == Kind.ROBOT) {
             // the recoil of its carbine; an armor's weapon kicks by itself (its "attack" is a punch)

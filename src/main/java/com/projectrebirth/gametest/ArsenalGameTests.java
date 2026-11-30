@@ -923,4 +923,206 @@ public class ArsenalGameTests {
         });
     }
 
+
+    // ---------------------------------------------------------------- block E: survivor weapons and the shield projector
+
+    private static ServerPlayer survivor(GameTestHelper helper, BlockPos at, Item weapon, int rounds) {
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(Vec3.atBottomCenterOf(at)));
+        hold(player, weapon, rounds);
+        return player;
+    }
+
+    @GameTest(template = WIDE)
+    public static void aSurvivorFiresOnFootButAPilotCannot(GameTestHelper helper) {
+        ServerPlayer walker = survivor(helper, SEAT, WeaponRegistry.CARBINE.get(), 20);
+        Mob target = villager(helper, new BlockPos(5, 2, 4));
+        aimAt(walker, target);
+        Weapons.Shot shot = Weapons.pressTrigger(walker);
+        helper.assertTrue(shot != null && shot.hits() == 1, "A human fires the carbine, got " + shot);
+        helper.assertTrue(Weapons.ammoIn(walker.getMainHandItem()) == 19, "One round");
+        Weapons.releaseTrigger(walker);
+        ServerPlayer pilot = pilot(helper, new BlockPos(1, 2, 7), 0, null);
+        hold(pilot, WeaponRegistry.PISTOL.get(), 12);
+        helper.assertTrue(Weapons.pressTrigger(pilot) == null, "A pilot cannot use a survivor's gun");
+        helper.assertTrue(Weapons.ammoIn(pilot.getMainHandItem()) == 12, "and spends nothing");
+        helper.assertFalse(Weapons.swapMount(pilot), "nor hang it on a mount");
+        ServerPlayer walker2 = survivor(helper, new BlockPos(7, 2, 7), WeaponRegistry.ASSAULT_RIFLE.get(), 5);
+        helper.assertTrue(Weapons.pressTrigger(walker2) == null, "and a survivor cannot fire an armor's gun");
+        done(helper);
+    }
+
+    @GameTest(template = SMALL)
+    public static void survivorsAimWithTheRightButtonAndReload(GameTestHelper helper) {
+        ServerPlayer walker = survivor(helper, new BlockPos(1, 2, 1), WeaponRegistry.PISTOL.get(), 3);
+        var use = walker.getMainHandItem().use(helper.getLevel(), walker, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(use.getResult().consumesAction() && walker.isUsingItem(), "The right button aims (the item is used)");
+        walker.stopUsingItem();
+        walker.getInventory().add(new ItemStack(WeaponRegistry.PISTOL_AMMO.get(), 30));
+        Weapons.setAmmo(walker.getMainHandItem(), 0);
+        helper.assertTrue(Weapons.startReload(walker), "A survivor reloads");
+        int reload = RebirthConfig.weapon("pistol").reloadTicks().get();
+        helper.runAfterDelay(reload + 1, () -> {
+            Weapons.tick(walker);
+            helper.assertTrue(Weapons.ammoIn(walker.getMainHandItem()) == RebirthConfig.weapon("pistol").magazine().get(), "Full magazine");
+            done(helper);
+        });
+    }
+
+    @GameTest(template = SMALL)
+    public static void robotsSpreadWiderAndSynthsNarrowerThanAHuman(GameTestHelper helper) {
+        com.projectrebirth.bodies.BodyClass[] order = com.projectrebirth.bodies.BodyClass.values();
+        float human = RebirthConfig.SURVIVOR_SPREAD_HUMAN.get().floatValue();
+        helper.assertTrue(com.projectrebirth.weapons.NpcGuns.spreadOf(order[0]) > human && com.projectrebirth.weapons.NpcGuns.spreadOf(order[1]) > human,
+                "T1 and T2 spread wider than a human");
+        helper.assertTrue(com.projectrebirth.weapons.NpcGuns.spreadOf(order[3]) < human && com.projectrebirth.weapons.NpcGuns.spreadOf(order[4]) < human,
+                "T4 and T5 narrower");
+        ServerPlayer walker = survivor(helper, new BlockPos(1, 2, 1), WeaponRegistry.PISTOL.get(), 3);
+        helper.assertTrue(Math.abs(Weapons.shooterSpread(walker) - human) < EPSILON, "A human's own number");
+        hold(walker, WeaponRegistry.ASSAULT_RIFLE.get(), 3);
+        helper.assertTrue(Weapons.shooterSpread(walker) == 1.0f, "Armor weapons are not changed by it");
+        done(helper);
+    }
+
+    @GameTest(template = SMALL)
+    public static void theSurvivorsMacheteIsAQuickSwordButNotForArmorFists(GameTestHelper helper) {
+        ItemStack machete = new ItemStack(WeaponRegistry.SURVIVOR_MACHETE.get());
+        ItemStack sword = new ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+        double[] m = attack(machete);
+        double[] w = attack(sword);
+        helper.assertTrue(m[0] < w[0] && m[1] > w[1], "Weaker (" + m[0] + " < " + w[0] + ") and quicker (" + m[1] + " > " + w[1] + ") than an iron sword");
+        ServerPlayer pilot = pilot(helper, new BlockPos(1, 2, 1), 0, null);
+        pilot.getInventory().setItem(0, machete);
+        Mob target = villager(helper, new BlockPos(3, 2, 1));
+        pilot.attack(target);
+        helper.assertTrue(target.getHealth() == target.getMaxHealth(), "The fists of armor do not use it");
+        done(helper);
+    }
+
+    /** Damage and speed of a weapon's attack (the sum of its modifiers on the player's base). */
+    private static double[] attack(ItemStack stack) {
+        double[] out = {1.0, 4.0};
+        stack.getAttributeModifiers().forEach(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (attribute.is(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) {
+                out[0] += modifier.amount();
+            } else if (attribute.is(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED)) {
+                out[1] += modifier.amount();
+            }
+        });
+        return out;
+    }
+
+    private static ItemStack cell(int charge) {
+        ItemStack cell = new ItemStack(WeaponRegistry.WEAPON_ENERGY_CELL.get());
+        com.projectrebirth.weapons.EnergyCellItem.setCharge(cell, charge);
+        return cell;
+    }
+
+    @GameTest(template = WIDE, timeoutTicks = 100)
+    public static void theShieldStopsStrangersShotsAndLetsTheOwnersThrough(GameTestHelper helper) {
+        ServerPlayer owner = survivor(helper, new BlockPos(4, 2, 1), WeaponRegistry.CARBINE.get(), 20);
+        owner.setYRot(0.0f);
+        owner.setYHeadRot(0.0f);
+        ItemStack projector = new ItemStack(WeaponRegistry.SHIELD_PROJECTOR.get());
+        helper.assertFalse(com.projectrebirth.weapons.ShieldProjectorItem.raise(owner, projector), "No energy, no wall");
+        owner.getInventory().add(cell(com.projectrebirth.weapons.EnergyCellItem.capacity()));
+        helper.assertTrue(com.projectrebirth.weapons.ShieldProjectorItem.raise(owner, projector), "With a charged cell the wall rises");
+        helper.assertFalse(com.projectrebirth.weapons.ShieldProjectorItem.raise(owner, projector), "then the projector rests");
+        com.projectrebirth.weapons.ShieldWallEntity wall = helper.getLevel().getEntitiesOfClass(com.projectrebirth.weapons.ShieldWallEntity.class,
+                new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(12.0)).stream().findFirst().orElseThrow();
+        helper.assertTrue(Math.abs(wall.wallWidth() - RebirthConfig.SHIELD_WIDTH.get()) < EPSILON, "A wall of the configured width");
+        // a villager behind the wall, a stranger in front of it on the other side
+        Mob behind = villager(helper, new BlockPos(3, 2, 6));
+        ServerPlayer stranger = survivor(helper, new BlockPos(5, 2, 8), WeaponRegistry.CARBINE.get(), 20);
+        aimAt(stranger, owner);
+        float before = wall.durability();
+        Weapons.Shot blocked = Weapons.pressTrigger(stranger);
+        helper.assertTrue(blocked != null && owner.getHealth() == owner.getMaxHealth(), "The stranger's shot does not get through");
+        helper.assertTrue(wall.durability() < before, "and wears the wall down");
+        Weapons.releaseTrigger(stranger);
+        aimAt(owner, behind);
+        Weapons.Shot own = Weapons.pressTrigger(owner);
+        helper.assertTrue(own != null && own.hits() == 1 && behind.getHealth() < behind.getMaxHealth(), "The owner's shot passes, got " + own);
+        done(helper);
+    }
+
+    @GameTest(template = WIDE, timeoutTicks = 100)
+    public static void theShieldKeepsStrangersOutAndGoesOut(GameTestHelper helper) {
+        ServerPlayer owner = survivor(helper, new BlockPos(4, 2, 1), WeaponRegistry.PISTOL.get(), 0);
+        owner.setYRot(0.0f);
+        owner.getInventory().add(cell(com.projectrebirth.weapons.EnergyCellItem.capacity()));
+        RebirthConfig.SHIELD_LIFE.set(30);
+        boolean raised = com.projectrebirth.weapons.ShieldProjectorItem.raise(owner, new ItemStack(WeaponRegistry.SHIELD_PROJECTOR.get()));
+        RebirthConfig.SHIELD_LIFE.set(200);
+        helper.assertTrue(raised, "The wall rises");
+        com.projectrebirth.weapons.ShieldWallEntity wall = helper.getLevel().getEntitiesOfClass(com.projectrebirth.weapons.ShieldWallEntity.class,
+                new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(12.0)).stream().findFirst().orElseThrow();
+        Mob intruder = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 3));
+        intruder.moveTo(wall.getX(), wall.getY(), wall.getZ() + 0.1);
+        helper.runAfterDelay(2, () -> {
+            helper.assertFalse(intruder.getBoundingBox().intersects(wall.getBoundingBox()), "A zombie is put out of the wall");
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(wall.isRemoved(), "The wall goes out when its time is up");
+                done(helper);
+            });
+        });
+    }
+
+    @GameTest(template = SMALL)
+    public static void aWallFromArmorIsWiderAndBreaksUnderFire(GameTestHelper helper) {
+        ServerPlayer pilot = pilot(helper, new BlockPos(1, 2, 1), 0, null);
+        pilot.getInventory().setItem(0, new ItemStack(WeaponRegistry.SHIELD_PROJECTOR.get()));
+        pilot.getInventory().add(cell(com.projectrebirth.weapons.EnergyCellItem.capacity()));
+        helper.assertTrue(com.projectrebirth.weapons.ShieldProjectorItem.raise(pilot, pilot.getMainHandItem()), "A pilot raises a wall too");
+        com.projectrebirth.weapons.ShieldWallEntity wall = helper.getLevel().getEntitiesOfClass(com.projectrebirth.weapons.ShieldWallEntity.class,
+                new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(12.0)).stream().findFirst().orElseThrow();
+        helper.assertTrue(Math.abs(wall.wallWidth() - RebirthConfig.SHIELD_ARMOR_WIDTH.get()) < EPSILON, "wider from armor");
+        wall.absorb(RebirthConfig.SHIELD_DURABILITY.get().floatValue() + 1.0f);
+        helper.assertTrue(wall.isRemoved(), "Its strength spent, the wall goes out early");
+        done(helper);
+    }
+
+    @GameTest(template = SMALL)
+    public static void aCellIsChargedFromABatteryAndSpentByTheWall(GameTestHelper helper) {
+        BlockPos battery = new BlockPos(2, 2, 2);
+        helper.setBlock(battery, com.projectrebirth.technology.TechBlocks.BATTERY.get());
+        var entity = (com.projectrebirth.technology.energy.BatteryBlockEntity) helper.getBlockEntity(battery);
+        entity.energy().receiveEnergy(100000, false);
+        ServerPlayer player = survivor(helper, new BlockPos(1, 2, 1), WeaponRegistry.PISTOL.get(), 0);
+        ItemStack cell = cell(0);
+        player.getInventory().setItem(0, cell);
+        var context = new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(helper.absolutePos(battery)), net.minecraft.core.Direction.UP,
+                        helper.absolutePos(battery), false));
+        cell.useOn(context);
+        int full = com.projectrebirth.weapons.EnergyCellItem.capacity();
+        helper.assertTrue(com.projectrebirth.weapons.EnergyCellItem.charge(cell) == full, "Charged full from the battery, got "
+                + com.projectrebirth.weapons.EnergyCellItem.charge(cell));
+        helper.assertTrue(com.projectrebirth.weapons.EnergyCellItem.draw(player, RebirthConfig.SHIELD_ENERGY.get()), "A wall takes its energy");
+        helper.assertTrue(com.projectrebirth.weapons.EnergyCellItem.charge(cell) == full - RebirthConfig.SHIELD_ENERGY.get(), "from the cell");
+        done(helper);
+    }
+
+    @GameTest(template = WIDE)
+    public static void creaturesFireSurvivorsGunsFromTheirStock(GameTestHelper helper) {
+        Mob shooter = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 2, 4));
+        ItemStack carbine = new ItemStack(WeaponRegistry.CARBINE.get());
+        shooter.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, carbine);
+        Mob target = villager(helper, new BlockPos(5, 2, 4));
+        var stock = new net.minecraft.world.SimpleContainer(4);
+        helper.assertFalse(com.projectrebirth.weapons.NpcGuns.canFire(shooter, stock), "Nothing to fire without rounds");
+        stock.setItem(0, new ItemStack(WeaponRegistry.CARBINE_AMMO.get(), 30));
+        helper.assertTrue(com.projectrebirth.weapons.NpcGuns.canFire(shooter, stock), "Rounds in the stock");
+        int pause = com.projectrebirth.weapons.NpcGuns.fire(shooter, target, shooter.getMainHandItem(), stock, 1.0f, 0.0f);
+        int magazine = RebirthConfig.weapon("carbine").magazine().get();
+        helper.assertTrue(pause == RebirthConfig.weapon("carbine").reloadTicks().get() && Weapons.ammoIn(shooter.getMainHandItem()) == magazine,
+                "An empty gun is reloaded first");
+        helper.assertTrue(stock.getItem(0).getCount() == 30 - magazine, "from the stock");
+        shooter.lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+        com.projectrebirth.weapons.NpcGuns.fire(shooter, target, shooter.getMainHandItem(), stock, 1.0f, 0.0f);
+        helper.assertTrue(target.getHealth() < target.getMaxHealth(), "then it hits");
+        helper.assertTrue(com.projectrebirth.garrison.AndroidEntity.usable(new ItemStack(WeaponRegistry.PISTOL.get()))
+                && !com.projectrebirth.garrison.AndroidEntity.usable(new ItemStack(WeaponRegistry.ASSAULT_RIFLE.get())), "Androids hold survivors' guns, not armor's");
+        done(helper);
+    }
 }

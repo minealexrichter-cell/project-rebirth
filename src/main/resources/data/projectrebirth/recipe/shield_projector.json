@@ -1,0 +1,28 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 9,
+  "time": 300,
+  "ingredients": [
+    {
+      "tag": "c:ingots/iron",
+      "count": 4
+    },
+    {
+      "item": "projectrebirth:circuit_board",
+      "count": 2
+    },
+    {
+      "item": "projectrebirth:power_cell",
+      "count": 1
+    },
+    {
+      "item": "minecraft:glass_pane",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:shield_projector",
+    "count": 1
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "icon": "projectrebirth:shield_projector",
+  "x": -1,
+  "y": 5,
+  "parents": [
+    "survivor_weapons"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.shield_projector.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.shield_projector.p2"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:shield_projector",
+      "text": "codex.projectrebirth.shield_projector.p3"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:shield_projector"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:weapon_energy_cell",
+      "text": "codex.projectrebirth.shield_projector.p5"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:weapon_energy_cell"
+    }
+  ]
+}

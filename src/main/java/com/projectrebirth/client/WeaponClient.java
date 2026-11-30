@@ -184,6 +184,7 @@ public final class WeaponClient {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, RenderPlayerEvent.Pre.class, WeaponClient::leanCarrier);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, RenderPlayerEvent.Post.class, WeaponClient::endLean);
         WeaponShotPayload.clientHandler = payload -> Minecraft.getInstance().execute(() -> onShot(payload));
+        com.projectrebirth.weapons.WeaponStatusPayload.clientHandler = payload -> Minecraft.getInstance().execute(() -> survivorReloadEnd = payload.reloadEnd());
     }
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {
@@ -198,13 +199,21 @@ public final class WeaponClient {
         // 1.8.0: rounds, reserve and reload are the weapon block of the helmet's HUD (client/hud/ArmorHelmet)
     }
 
+    /** A pilot with an armor's weapon, or (1.10.0, block E) a survivor with theirs. */
     private static boolean readyToShoot(Player player) {
-        return player != null && Weapons.holdsWeapon(player) && Weapons.isPilotOfWorkingArmor(player);
+        return player != null && Weapons.mayUseHeld(player);
+    }
+
+    /** Last reload end the server told this survivor (WeaponStatusPayload); 0 without one. */
+    private static long survivorReloadEnd;
+
+    public static long survivorReloadEnd() {
+        return survivorReloadEnd;
     }
 
     /** Without a power armor a weapon is only carried: see HeavyWeaponPose. */
     private static boolean carries(LivingEntity entity) {
-        return entity.getMainHandItem().getItem() instanceof WeaponItem && !(entity.getVehicle() instanceof PowerArmorEntity);
+        return entity.getMainHandItem().getItem() instanceof WeaponItem weapon && !weapon.isSurvivor() && !(entity.getVehicle() instanceof PowerArmorEntity);
     }
 
     private static void registerItemExtensions(RegisterClientExtensionsEvent event) {
@@ -227,6 +236,23 @@ public final class WeaponClient {
                 WeaponRegistry.HEAVY_MACHINE_GUN.get(), WeaponRegistry.HEAVY_RIFLE.get(), WeaponRegistry.GRENADE_LAUNCHER.get(),
                 WeaponRegistry.ROCKET_LAUNCHER.get(), WeaponRegistry.FLAMETHROWER.get(), WeaponRegistry.VIBRO_MACHETE.get(),
                 WeaponRegistry.HYDRAULIC_HAMMER.get());
+        // 1.10.0, block E: the weapons of survivors, held as a pistol or as a carbine
+        event.registerItem(new IClientItemExtensions() {
+            private WeaponItemRenderer renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) {
+                    renderer = new WeaponItemRenderer();
+                }
+                return renderer;
+            }
+
+            @Override
+            public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
+                return com.projectrebirth.client.render.SurvivorGunPose.pose(entity, hand, stack);
+            }
+        }, WeaponRegistry.PISTOL.get(), WeaponRegistry.SUBMACHINE_GUN.get(), WeaponRegistry.CARBINE.get());
     }
 
     private static void leanCarrier(RenderPlayerEvent.Pre event) {
@@ -341,7 +367,8 @@ public final class WeaponClient {
         if (player == null || !Weapons.holdsWeapon(player)) {
             return;
         }
-        boolean takenByWeapon = readyToShoot(player) && (event.isAttack() || event.isUseItem());
+        // a survivor aims with the game's own use of the item (as a bow), so only the attack is taken
+        boolean takenByWeapon = readyToShoot(player) && (event.isAttack() || event.isUseItem() && !Weapons.holdsSurvivorWeapon(player));
         boolean secondHand = event.isUseItem() && event.getHand() == InteractionHand.OFF_HAND;
         if (takenByWeapon || secondHand) {
             event.setCanceled(true);
@@ -357,7 +384,7 @@ public final class WeaponClient {
         boolean carrying = player != null && minecraft.screen == null && carries(player)
                 && (minecraft.hitResult == null || minecraft.hitResult.getType() != HitResult.Type.BLOCK);
         boolean trigger = (ready || carrying) && minecraft.options.keyAttack.isDown();
-        boolean aim = (ready || carrying) && minecraft.options.keyUse.isDown();
+        boolean aim = (ready || carrying) && !Weapons.holdsSurvivorWeapon(player) && minecraft.options.keyUse.isDown();
         if (player != null && trigger != triggerDown) {
             send(trigger ? WeaponInputPayload.Input.TRIGGER_DOWN : WeaponInputPayload.Input.TRIGGER_UP);
             if (trigger && ready) {
@@ -574,7 +601,7 @@ public final class WeaponClient {
             return;
         }
         // 1.10.0: a heavy weapon in hand kicks harder
-        float kick = (stats.recoilDegrees().get().floatValue() + burstRecoil) * Weapons.weightRecoilMultiplier(player);
+        float kick = (stats.recoilDegrees().get().floatValue() + burstRecoil) * Weapons.weightRecoilMultiplier(player) * Weapons.shooterSpread(player);
         pendingRecoil += kick;
         burstRecoil = Math.min(burstRecoil + stats.recoilBuildup().get().floatValue(), stats.maxRecoilBuildup().get().floatValue());
         extraSpread = Math.min(extraSpread + stats.spreadPerShot().get().floatValue(), stats.maxExtraSpread().get().floatValue());
@@ -598,8 +625,9 @@ public final class WeaponClient {
         if (stats == null) {
             return;
         }
-        boolean aiming = player.getVehicle() instanceof PowerArmorEntity armor && armor.isAimingWeapon();
-        double spread = (stats.spreadDegrees().get() + extraSpread) * (aiming ? stats.aimSpreadMultiplier().get() : 1.0);
+        boolean aiming = player.getVehicle() instanceof PowerArmorEntity armor ? armor.isAimingWeapon()
+                : player.isUsingItem() && player.getUseItem() == player.getMainHandItem();
+        double spread = (stats.spreadDegrees().get() + extraSpread) * (aiming ? stats.aimSpreadMultiplier().get() : 1.0) * Weapons.shooterSpread(player);
         int gap = 2 + Math.round((float) spread * DEGREES_TO_PIXELS);
         int x = graphics.guiWidth() / 2;
         int y = graphics.guiHeight() / 2;

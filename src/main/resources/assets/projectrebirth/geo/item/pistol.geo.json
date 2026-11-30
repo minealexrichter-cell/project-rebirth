@@ -1,0 +1,76 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.pistol",
+				"texture_width": 64,
+				"texture_height": 64,
+				"visible_bounds_width": 2,
+				"visible_bounds_height": 3,
+				"visible_bounds_offset": [0, 1.5, 0]
+			},
+			"bones": [
+				{
+					"name": "gun",
+					"pivot": [0, 0, 0],
+					"cubes": [
+						{"origin": [-1, -0.5, -6.5], "size": [2, 2, 7], "inflate": 0.1, "uv": [20, 0]},
+						{"origin": [-1, -4, -0.5], "size": [2, 4, 2], "inflate": 0.2, "pivot": [0, 0, 0.5], "rotation": [-15, 0, 0], "uv": [38, 0]}
+					]
+				},
+				{
+					"name": "magazine",
+					"parent": "gun",
+					"pivot": [0, -2, 0],
+					"cubes": [
+						{"origin": [-0.5, -4.5, 0], "size": [1, 4, 1], "pivot": [0, 0, 0.5], "rotation": [-15, 0, 0], "uv": [46, 0]}
+					]
+				},
+				{
+					"name": "bolt",
+					"parent": "gun",
+					"pivot": [0, 2, -3],
+					"cubes": [
+						{"origin": [-1, 1, -7], "size": [2, 2, 8], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "trigger",
+					"parent": "gun",
+					"pivot": [0, -1, 1],
+					"cubes": [
+						{"origin": [-0.5, -1.5, 0.5], "size": [1, 1.5, 1], "inflate": 0.1, "uv": [56, 2]}
+					]
+				},
+				{
+					"name": "sight",
+					"parent": "gun",
+					"pivot": [0, 3, -6],
+					"cubes": [
+						{"origin": [-0.5, 2.5, -6.5], "size": [1, 1, 1], "uv": [60, 2]}
+					]
+				},
+				{
+					"name": "muzzle",
+					"parent": "gun",
+					"pivot": [0, 2, -7.5]
+				},
+				{
+					"name": "muzzle_flash",
+					"parent": "muzzle",
+					"pivot": [0, 2, -7.5],
+					"cubes": [
+						{"origin": [-0.5, 1.5, -9.5], "size": [1, 1, 2], "uv": [50, 0]},
+						{"origin": [-1.5, 1.5, -8.5], "size": [3, 1, 1], "inflate": -0.05, "uv": [56, 0]}
+					]
+				},
+				{
+					"name": "ejection_port",
+					"parent": "gun",
+					"pivot": [-1, 2.5, -2]
+				}
+			]
+		}
+	]
+}

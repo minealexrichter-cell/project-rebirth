@@ -1,0 +1,8 @@
+{
+  "ammo": "projectrebirth:carbine_ammo",
+  "fire_mode": "automatic",
+  "reload": "magazine",
+  "variants": {
+    "armor_piercing": "projectrebirth:carbine_ammo_armor_piercing"
+  }
+}

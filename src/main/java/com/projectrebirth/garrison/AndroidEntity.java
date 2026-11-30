@@ -546,9 +546,12 @@ public class AndroidEntity extends ArtificialBodyEntity implements GarrisonMachi
         }
     }
 
-    /** The guns of power armor stay in the gear but never in an android's hand (rule 1.2). */
+    /**
+     * The guns of power armor stay in the gear but never in an android's hand (rule 1.2); the guns of survivors (1.10.0,
+     * block E: pistol, submachine gun, carbine) it fires.
+     */
     public static boolean usable(ItemStack stack) {
-        return !(stack.getItem() instanceof com.projectrebirth.weapons.WeaponItem);
+        return !(stack.getItem() instanceof com.projectrebirth.weapons.WeaponItem weapon) || weapon.isSurvivor();
     }
 
     @Override
@@ -584,7 +587,21 @@ public class AndroidEntity extends ArtificialBodyEntity implements GarrisonMachi
 
     private boolean hasRangedWeapon() {
         ItemStack main = getMainHandItem();
+        if (com.projectrebirth.weapons.NpcGuns.canFire(this, gear)) {
+            return true;
+        }
         return (main.getItem() instanceof BowItem || main.getItem() instanceof CrossbowItem) && !arrows().isEmpty();
+    }
+
+    /** Ticks before the next shot of a gun, set by its last shot or reload (1.10.0, block E). */
+    private int gunCooldown = 25;
+
+    /** The pause after a ranged attack: a gun's own, else the bow's or the crossbow's. */
+    private int rangedCooldown() {
+        if (com.projectrebirth.weapons.Weapons.holdsSurvivorWeapon(this)) {
+            return gunCooldown;
+        }
+        return getMainHandItem().getItem() instanceof CrossbowItem ? 35 : 25;
     }
 
     private ItemStack arrows() {
@@ -804,7 +821,7 @@ public class AndroidEntity extends ArtificialBodyEntity implements GarrisonMachi
                 }
                 if (seen && distance <= 400.0 && ready) {
                     performRangedAttack(target, 1.0f);
-                    attackCooldown = getMainHandItem().getItem() instanceof CrossbowItem ? 35 : 25;
+                    attackCooldown = rangedCooldown();
                 }
                 return;
             }
@@ -938,7 +955,7 @@ public class AndroidEntity extends ArtificialBodyEntity implements GarrisonMachi
                     return;
                 }
                 performRangedAttack(target, 1.0f);
-                attackCooldown = getMainHandItem().getItem() instanceof CrossbowItem ? 35 : 25;
+                attackCooldown = rangedCooldown();
             }
             return;
         }
@@ -1106,6 +1123,16 @@ public class AndroidEntity extends ArtificialBodyEntity implements GarrisonMachi
     @Override
     public void performRangedAttack(LivingEntity target, float power) {
         ItemStack weapon = getMainHandItem();
+        // 1.10.0, block E: a survivor's gun, its magazine kept in the gear (the hand holds a copy)
+        if (com.projectrebirth.weapons.Weapons.holdsSurvivorWeapon(this)) {
+            ItemStack gun = gear.getItem(0);
+            gunCooldown = com.projectrebirth.weapons.NpcGuns.fire(this, target, gun, gear, 1.0f,
+                    com.projectrebirth.weapons.NpcGuns.spreadOf(getBodyClass()));
+            setItemSlot(EquipmentSlot.MAINHAND, gun.copy());
+            gear.setChanged();
+            setCharge(charge() - (float) (RebirthConfig.BODY_ENERGY_ATTACK.get() * BodyPower.useMultiplier(getBodyClass())));
+            return;
+        }
         ItemStack ammo = arrows();
         if (ammo.isEmpty() || !(ammo.getItem() instanceof ArrowItem arrowItem)) {
             return;

@@ -218,6 +218,16 @@ public final class ModCreativeTabs {
         out.accept(WeaponRegistry.FLAMETHROWER.get());
         out.accept(WeaponRegistry.VIBRO_MACHETE.get());
         out.accept(WeaponRegistry.HYDRAULIC_HAMMER.get());
+        out.accept(WeaponRegistry.PISTOL.get());
+        out.accept(WeaponRegistry.SUBMACHINE_GUN.get());
+        out.accept(WeaponRegistry.CARBINE.get());
+        out.accept(WeaponRegistry.SURVIVOR_MACHETE.get());
+        out.accept(WeaponRegistry.SHIELD_PROJECTOR.get());
+        out.accept(WeaponRegistry.WEAPON_ENERGY_CELL.get());
+        out.accept(WeaponRegistry.PISTOL_AMMO.get());
+        out.accept(WeaponRegistry.PISTOL_AMMO_ARMOR_PIERCING.get());
+        out.accept(WeaponRegistry.CARBINE_AMMO.get());
+        out.accept(WeaponRegistry.CARBINE_AMMO_ARMOR_PIERCING.get());
         out.accept(WeaponRegistry.GRENADE.get());
         out.accept(WeaponRegistry.GRENADE_INCENDIARY.get());
         out.accept(WeaponRegistry.GRENADE_EMP.get());

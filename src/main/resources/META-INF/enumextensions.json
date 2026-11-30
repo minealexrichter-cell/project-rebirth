@@ -1,13 +1,22 @@
 {
-  "entries": [
-    {
-      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
-      "name": "PROJECTREBIRTH_HEAVY_WEAPON",
-      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
-      "parameters": {
-        "class": "com/projectrebirth/client/render/HeavyWeaponPose",
-        "field": "POSE"
-      }
-    }
-  ]
+    "entries": [
+        {
+            "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+            "name": "PROJECTREBIRTH_HEAVY_WEAPON",
+            "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+            "parameters": {
+                "class": "com/projectrebirth/client/render/HeavyWeaponPose",
+                "field": "POSE"
+            }
+        },
+        {
+            "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+            "name": "PROJECTREBIRTH_PISTOL_AIM",
+            "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+            "parameters": {
+                "class": "com/projectrebirth/client/render/SurvivorGunPose",
+                "field": "PISTOL_AIM"
+            }
+        }
+    ]
 }

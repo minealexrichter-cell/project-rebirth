@@ -65,6 +65,8 @@ public final class ArmorHelmet {
     private static void registerLayers(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, ProjectRebirth.id("armor_helmet_frame"), ArmorHelmet::renderFrame);
         event.registerAbove(VanillaGuiLayers.HOTBAR, ProjectRebirth.id("armor_helmet"), ArmorHelmet::renderElements);
+        // 1.10.0, block E: the same weapon panel for a survivor with a gun (no armor: no mounts, no spin-up)
+        event.registerAbove(VanillaGuiLayers.HOTBAR, ProjectRebirth.id("survivor_weapon"), ArmorHelmet::renderSurvivorWeapon);
     }
 
     private static PowerArmorEntity armor(Player player) {
@@ -328,7 +330,26 @@ public final class ArmorHelmet {
      * Weapon: its name, rounds as big digits, the magazine as cells, the reserve, the reload, the keys; since 1.10.0 also the
      * kind of rounds (and the one chosen for the next reload), the spin-up or charge, and the weapons on the two mounts.
      */
-    private static void weapon(GuiGraphics graphics, Player player, PowerArmorEntity armor) {
+    private static void renderSurvivorWeapon(GuiGraphics graphics, DeltaTracker delta) {
+        Minecraft minecraft = Minecraft.getInstance();
+        Player player = minecraft.player;
+        if (player == null || armor(player) != null || minecraft.options.hideGui || !com.projectrebirth.client.HudLayout.enabled()
+                || !Weapons.holdsSurvivorWeapon(player)) {
+            return;
+        }
+        if (!HudElement.ARMOR_WEAPON.visible()) {
+            return;
+        }
+        // beside the hotbar, smaller, so that the gun in the right hand stays in sight
+        graphics.pose().pushPose();
+        graphics.pose().translate(graphics.guiWidth() / 2.0f + 95.0f, graphics.guiHeight() - 36.0f, 0.0f);
+        graphics.pose().scale(0.72f, 0.72f, 1.0f);
+        weapon(graphics, player, null);
+        graphics.pose().popPose();
+    }
+
+    /** The weapon panel; without an armor (a survivor's gun) the reload comes from the server's status and there are no mounts. */
+    private static void weapon(GuiGraphics graphics, Player player, @org.jetbrains.annotations.Nullable PowerArmorEntity armor) {
         ItemStack stack = player.getMainHandItem();
         RebirthConfig.WeaponStats stats = Weapons.statsOf(stack.getItem());
         WeaponDefinition definition = Weapons.definition(player.registryAccess(), stack.getItem()).orElse(null);
@@ -336,7 +357,8 @@ public final class ArmorHelmet {
             return;
         }
         int width = HudElement.ARMOR_WEAPON.width;
-        int height = HudElement.ARMOR_WEAPON.height;
+        // a survivor's panel has no line of mounts
+        int height = armor != null ? HudElement.ARMOR_WEAPON.height : 48;
         HudDraw.panel(graphics, 0, 0, width, height);
         Font font = HudDraw.font();
         UiText.line(graphics, UiText.upper(stack.getHoverName()), 4, 3, width - 8, UiColors.AMBER);
@@ -368,9 +390,10 @@ public final class ArmorHelmet {
                 graphics.fill(cx, 32, cx + cellW, 36, i < filled ? full : 0xFF4A3A1E);
             }
         }
-        long left = armor.weaponReloadEnd() - player.level().getGameTime();
+        long reloadEnd = armor != null ? armor.weaponReloadEnd() : WeaponClient.survivorReloadEnd();
+        long left = reloadEnd - player.level().getGameTime();
         int x = 4;
-        if (armor.weaponReloadEnd() > 0 && left > 0) {
+        if (reloadEnd > 0 && left > 0) {
             float done = 1.0f - Math.min(1.0f, left / (float) stats.reloadTicks().get());
             UiBars.progress(graphics, 4, 40, width - 8, 5, done, UiColors.AMBER);
         } else if (definition.usesAmmo() && rounds == 0 && reserve > 0 && HudDraw.blinkOn(500)) {
@@ -388,12 +411,15 @@ public final class ArmorHelmet {
         // and the lock-on of a rocket launcher (1.10.0, block C): red once locked, with a beep from the server
         boolean locks = definition.ticks(WeaponDefinition.Param.LOCK_TICKS) > 0;
         // a melee weapon getting ready for its next blow (1.10.0, block D)
-        if (definition.method() == WeaponDefinition.FireMethod.SPIN_UP || definition.method() == WeaponDefinition.FireMethod.CHARGE || locks
-                || definition.method() == WeaponDefinition.FireMethod.MELEE && armor.weaponProgress() > 0.0f) {
+        if (armor != null && (definition.method() == WeaponDefinition.FireMethod.SPIN_UP || definition.method() == WeaponDefinition.FireMethod.CHARGE || locks
+                || definition.method() == WeaponDefinition.FireMethod.MELEE && armor.weaponProgress() > 0.0f)) {
             float progress = Mth.clamp(armor.weaponProgress(), 0.0f, 1.0f);
             UiBars.progress(graphics, 4, 49, width - 8, 3, progress, progress >= 1.0f ? (locks ? UiColors.ERROR : UiColors.AMBER_LIGHT) : UiColors.AMBER);
         }
         // the mounts: what the swap key takes
+        if (armor == null) {
+            return;
+        }
         int y = 54;
         x = 4 + HudDraw.key(graphics, WeaponClient.swapKey().getTranslatedKeyMessage(), 4, y + 3);
         for (WeaponMount mount : WeaponMount.values()) {

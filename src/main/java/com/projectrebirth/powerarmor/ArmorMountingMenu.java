@@ -198,7 +198,7 @@ public class ArmorMountingMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return stack.getItem() instanceof WeaponItem && com.projectrebirth.config.RebirthConfig.WEAPON_MOUNTS_ENABLED.get();
+            return stack.getItem() instanceof WeaponItem weapon && !weapon.isSurvivor() && com.projectrebirth.config.RebirthConfig.WEAPON_MOUNTS_ENABLED.get();
         }
 
         @Override

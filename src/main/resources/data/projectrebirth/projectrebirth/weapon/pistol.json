@@ -1,0 +1,8 @@
+{
+  "ammo": "projectrebirth:pistol_ammo",
+  "fire_mode": "semi_automatic",
+  "reload": "magazine",
+  "variants": {
+    "armor_piercing": "projectrebirth:pistol_ammo_armor_piercing"
+  }
+}

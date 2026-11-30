@@ -69,6 +69,18 @@ public final class DevUiShots {
                     net.minecraft.client.KeyMapping.set(mapping.getKey(), parts.length > 2 && parts[2].equals("down"));
                     return;
                 }
+                // 1.10.0: reload the resources (models, textures) after a change of the built resources
+                // 1.10.0: the camera: first, back (third person from behind) or front
+                if (text.startsWith("camera ")) {
+                    String which = text.substring(7).trim();
+                    minecraft.options.setCameraType(which.equals("back") ? net.minecraft.client.CameraType.THIRD_PERSON_BACK
+                            : which.equals("front") ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.FIRST_PERSON);
+                    return;
+                }
+                if (text.equals("reloadres")) {
+                    minecraft.reloadResourcePacks();
+                    return;
+                }
                 if (text.startsWith("hidegui ")) {
                     minecraft.options.hideGui = Boolean.parseBoolean(text.substring(8).trim());
                     return;

@@ -1,0 +1,20 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 16,
+  "time": 60,
+  "ingredients": [
+    {
+      "item": "projectrebirth:pistol_ammo",
+      "count": 12
+    },
+    {
+      "tag": "c:ingots/titanium",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:pistol_ammo_armor_piercing",
+    "count": 12
+  }
+}

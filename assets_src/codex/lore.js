@@ -379,6 +379,22 @@ module.exports = {
         note: ['L.: Fire does nothing to steel. Steel does little to a swarm. Learn which is which before you need it.',
             'Л.: Огонь ничего не сделает стали. Сталь мало что сделает рою. Разберись, что против чего, пока не понадобилось.']
     },
+    survivor_weapons: {
+        en: ['The Project armed its volunteers before the transfer as well. A body can be replaced; the time to get to the capsule cannot.',
+            'Light weapons were made from what every settlement has: iron, copper, a little gunpowder. Do not expect much of them. Expect that they will be at hand.'],
+        ru: ['Проект вооружал добровольцев и до переноса. Тело можно заменить; время, чтобы добраться до капсулы, — нельзя.',
+            'Лёгкое оружие делается из того, что есть в любом поселении: железа, меди, немного пороха. Многого от него не ждите. Ждите, что оно окажется под рукой.'],
+        note: ['L.: The carbine. Always the carbine. The pistol is for the last metre.',
+            'Л.: Карабин. Всегда карабин. Пистолет — для последнего метра.']
+    },
+    shield_projector: {
+        en: ['Field projectors were issued to evacuation teams: ten seconds of cover in open ground. The specification calls it enough to reach the next cover.',
+            'The specification did not foresee mutants. Count on less.'],
+        ru: ['Полевые проекторы выдавались эвакуационным группам: десять секунд укрытия на открытом месте. По спецификации этого хватает, чтобы добраться до следующего укрытия.',
+            'Спецификация не предусматривала мутантов. Рассчитывайте на меньшее.'],
+        note: ['L.: Raise it, then move. A wall that stands still is a wall they walk around.',
+            'Л.: Поставил — двигайся. Стенку, которая стоит на месте, обходят.']
+    },
     heavy_melee: {
         en: ['The Union kept melee weapons for armour long after rifles became the rule. In tunnels, in the ruins of buildings and inside a swarm, a blade does not run dry.',
             'The hydraulic hammer was built for breaching. It also proved itself against what came through the breach.'],

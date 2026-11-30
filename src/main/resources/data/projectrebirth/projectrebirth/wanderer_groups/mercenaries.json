@@ -22,7 +22,10 @@
       ],
       "weapons": [
         "minecraft:iron_sword",
-        "minecraft:iron_axe"
+        "minecraft:iron_axe",
+        "projectrebirth:carbine",
+        "projectrebirth:submachine_gun",
+        "projectrebirth:survivor_machete"
       ],
       "offhand": [
         "minecraft:shield"

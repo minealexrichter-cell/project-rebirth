@@ -217,15 +217,51 @@ public final class Weapons {
         return player.isAlive() && player.getVehicle() instanceof PowerArmorEntity armor && armor.isActive() && armor.getPilot() == player;
     }
 
+    /** A weapon of power armor in the main hand (not one of survivors, block E). */
     public static boolean holdsWeapon(Player player) {
-        return player.getMainHandItem().getItem() instanceof WeaponItem;
+        return player.getMainHandItem().getItem() instanceof WeaponItem weapon && !weapon.isSurvivor();
+    }
+
+    /** 1.10.0, block E: a weapon of survivors in the main hand. */
+    public static boolean holdsSurvivorWeapon(LivingEntity entity) {
+        return entity.getMainHandItem().getItem() instanceof WeaponItem weapon && weapon.isSurvivor();
+    }
+
+    /** Whether this player may use a weapon of survivors now: on foot or in a body, never from power armor. Both sides. */
+    public static boolean maySurvivorUse(Player player) {
+        return RebirthConfig.SURVIVOR_WEAPONS_ENABLED.get() && player.isAlive()
+                && !player.isSpectator() && !(player.getVehicle() instanceof PowerArmorEntity);
+    }
+
+    /** Whether the player may fire the weapon in hand now, whichever kind it is. Both sides; the client only reads its keys by it. */
+    public static boolean mayUseHeld(Player player) {
+        return holdsWeapon(player) ? isPilotOfWorkingArmor(player) : holdsSurvivorWeapon(player) && maySurvivorUse(player);
+    }
+
+    /**
+     * 1.10.0, block E: how much the shots of a survivor's weapon spread and kick for this shooter: a human as configured,
+     * an artificial body by its class (robots worse, synthetics better). 1 for the weapons of power armor.
+     */
+    public static float shooterSpread(Player player) {
+        if (!holdsSurvivorWeapon(player)) {
+            return 1.0f;
+        }
+        return com.projectrebirth.bodies.BodyRules.bodyClassOf(player)
+                .map(body -> RebirthConfig.SURVIVOR_SPREAD_BODY.get(body.id()))
+                .map(value -> value.get().floatValue())
+                .orElse(RebirthConfig.SURVIVOR_SPREAD_HUMAN.get().floatValue());
+    }
+
+    /** A survivor aims while holding the right button, as a bow is drawn. */
+    private static boolean survivorAiming(Player player) {
+        return player.isUsingItem() && player.getUseItem() == player.getMainHandItem();
     }
 
     /** The weapon in the main hand if this player may use it now. */
     @Nullable
     private static Held usable(ServerPlayer player) {
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof WeaponItem) || !isPilotOfWorkingArmor(player)) {
+        if (!(stack.getItem() instanceof WeaponItem weapon) || !(weapon.isSurvivor() ? maySurvivorUse(player) : isPilotOfWorkingArmor(player))) {
             return null;
         }
         RebirthConfig.WeaponStats stats = statsOf(stack.getItem());
@@ -254,6 +290,7 @@ public final class Weapons {
         Held held = usable(player);
         if (held == null) {
             hintTooHeavy(player);
+            hintTooSmall(player);
             return null;
         }
         WeaponState state = state(player);
@@ -326,9 +363,12 @@ public final class Weapons {
 
     /** Tells everyone what the pilot does with the weapon, for the HUD, the slower walk and the poses. */
     private static void showPose(ServerPlayer player) {
+        WeaponState state = state(player);
         if (player.getVehicle() instanceof PowerArmorEntity armor) {
-            WeaponState state = state(player);
             armor.setWeaponPose(state.aiming, state.isReloading() ? state.reloadEndTime : 0L);
+        } else if (player.connection.hasChannel(WeaponStatusPayload.TYPE)) {
+            // 1.10.0, block E: a survivor's reload is shown on their own screen only
+            PacketDistributor.sendToPlayer(player, new WeaponStatusPayload(state.isReloading() ? state.reloadEndTime : 0L));
         }
     }
 
@@ -380,6 +420,22 @@ public final class Weapons {
         }
         state.nextHeavyHint = now + RebirthConfig.WEAPON_HEAVY_HINT_INTERVAL.get();
         player.displayClientMessage(Component.translatable("message.projectrebirth.weapon.too_heavy"), true);
+        return true;
+    }
+
+    /** 1.10.0, block E: a pilot tried a survivor's gun: the fists of the armor are too big for it. Not repeated for a few seconds. */
+    public static boolean hintTooSmall(ServerPlayer player) {
+        boolean small = holdsSurvivorWeapon(player) || player.getMainHandItem().is(WeaponRegistry.SURVIVOR_MACHETE.get());
+        if (!small || !(player.getVehicle() instanceof PowerArmorEntity)) {
+            return false;
+        }
+        WeaponState state = state(player);
+        long now = player.level().getGameTime();
+        if (now < state.nextHeavyHint) {
+            return false;
+        }
+        state.nextHeavyHint = now + RebirthConfig.WEAPON_HEAVY_HINT_INTERVAL.get();
+        player.displayClientMessage(Component.translatable("message.projectrebirth.weapon.too_small"), true);
         return true;
     }
 
@@ -477,7 +533,7 @@ public final class Weapons {
         }
         Inventory inventory = player.getInventory();
         ItemStack hand = inventory.getItem(inventory.selected);
-        if (!hand.isEmpty() && !(hand.getItem() instanceof WeaponItem)) {
+        if (!hand.isEmpty() && !(hand.getItem() instanceof WeaponItem weapon && !weapon.isSurvivor())) {
             player.displayClientMessage(Component.translatable("message.projectrebirth.weapon.hands_busy"), true);
             return false;
         }
@@ -557,7 +613,8 @@ public final class Weapons {
     }
 
     private static double spreadOf(ServerPlayer player, RebirthConfig.WeaponStats stats, WeaponState state) {
-        double spread = (stats.spreadDegrees().get() + state.extraSpread) * (state.aiming ? stats.aimSpreadMultiplier().get() : 1.0);
+        boolean aiming = holdsSurvivorWeapon(player) ? survivorAiming(player) : state.aiming;
+        double spread = (stats.spreadDegrees().get() + state.extraSpread) * (aiming ? stats.aimSpreadMultiplier().get() : 1.0) * shooterSpread(player);
         if (com.projectrebirth.environment.Emi.disturbed(player)) {
             // interference shakes the aim of a pilot (block E of 1.5.0): at most twice the spread
             spread *= 1.0 + Math.min(1.0, com.projectrebirth.environment.Emi.level(player) * RebirthConfig.EMI_SPREAD.get());
@@ -976,7 +1033,20 @@ public final class Weapons {
 
     /** Not the shooter's own armor. A pilot is hit through their armor, whose box surrounds them. */
     private static boolean canBeHit(ServerPlayer shooter, Entity target) {
+        // 1.10.0, block E: one's own shield wall and those of friends let the shots through
+        if (target instanceof ShieldWallEntity wall && !wall.stops(shooter)) {
+            return false;
+        }
         return target.isPickable() && !target.isSpectator() && target != shooter.getVehicle() && !(target.getVehicle() instanceof PowerArmorEntity);
+    }
+
+    /** 1.10.0, block E: the projectiles of friends fly through a shield wall. */
+    @SubscribeEvent
+    static void onProjectileImpact(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
+        if (event.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() instanceof ShieldWallEntity wall
+                && !wall.stops(event.getProjectile().getOwner())) {
+            event.setCanceled(true);
+        }
     }
 
     /** A direction at most {@code degrees} away from the given one. */
@@ -1227,6 +1297,16 @@ public final class Weapons {
         if (event.getEntity() instanceof ServerPlayer player) {
             updateHeavyWalk(player, RebirthConfig.WEAPON_HEAVY_WALK_MULTIPLIER.get());
             tick(player);
+        }
+    }
+
+    /** 1.10.0, block E: the survivor's machete is too small for the fists of power armor. */
+    @SubscribeEvent
+    static void onAttack(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getVehicle() instanceof PowerArmorEntity
+                && player.getMainHandItem().is(WeaponRegistry.SURVIVOR_MACHETE.get())) {
+            hintTooSmall(player);
+            event.setCanceled(true);
         }
     }
 

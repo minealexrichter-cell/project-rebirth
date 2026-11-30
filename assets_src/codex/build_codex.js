@@ -367,6 +367,31 @@ category('armor', P + 'power_armor', 'Power Armor', 'Силовая броня',
         text('Bursts break blocks and fire spreads, as with TNT and lava. On the land of a faction in peace nothing is broken or burned: only its own members and, during an active war, its enemies may. A burst close by hurts your own armor too. The server can turn both off.',
             'Взрывы ломают блоки, огонь расходится — как от TNT и лавы. На земле фракции в мирное время ничего не ломается и не горит: это могут только её участники и, во время войны, её враги. Взрыв рядом ранит и вашу броню. Сервер может выключить и то и другое.')
     ]),
+    entry('survivor_weapons', P + 'carbine', -1, 3, ['weapons'], 'Survivor Weapons', 'Оружие выживших', [
+        text('Without power armor a human or an artificial body has weapons of its own, lighter and weaker than the armor\'s but made sooner, from iron and copper at the weapon workshop. Left click fires, hold the right button to aim (the walk slows, the spread narrows), R reloads. A pilot cannot use them: the fists of the armor are too big.\n\nHow well a shot goes depends on who fires: a human as usual; the robots T1 and T2 spread their shots wider and kick harder, the synthetics T4 and T5 shoot better than a human.',
+            'Без силовой брони у человека и искусственного тела есть своё оружие — легче и слабее оружия брони, но делается раньше, из железа и меди в оружейной мастерской. ЛКМ — огонь, ПКМ (удерживать) — прицел (шаг медленнее, разброс уже), R — перезарядка. Пилоту брони оно не годится: кулаки брони слишком велики.\n\nМеткость зависит от того, кто стреляет: человек — обычно; роботы Т1 и Т2 сильнее разбрасывают и сильнее отдают, синтетики Т4 и Т5 стреляют точнее человека.'),
+        item(P + 'pistol', 'Pistol: one shot at a time, 12 rounds, quick to take out. The first gun of a survivor.', 'Пистолет: по одному выстрелу, 12 патронов, быстро достаётся. Первое оружие выжившего.'),
+        recipe(P + 'pistol'),
+        item(P + 'submachine_gun', 'Submachine gun: pistol rounds in long bursts, 30 in the magazine, a short reach. Against swarms and hounds up close.', 'Пистолет-пулемёт: пистолетные патроны длинными очередями, 30 в магазине, бьёт недалеко. Против роёв и псов вблизи.'),
+        recipe(P + 'submachine_gun'),
+        item(P + 'carbine', 'Carbine: its own rounds, single shots or short bursts, a small sight. The main gun of a survivor at a middle distance.', 'Карабин: свои патроны, одиночными и короткими очередями, малый прицел. Основное оружие выжившего на средней дистанции.'),
+        recipe(P + 'carbine'),
+        recipe(P + 'pistol_ammo'),
+        recipe(P + 'carbine_ammo'),
+        recipe(P + 'pistol_ammo_armor_piercing'),
+        item(P + 'survivor_machete', 'Survivor\'s machete: strikes faster than a sword and a little weaker; cuts leaves and webs. Combat androids fight with it too.', 'Тесак выжившего: бьёт быстрее меча и чуть слабее; режет листву и паутину. Боевые андроиды тоже им сражаются.'),
+        recipe(P + 'survivor_machete'),
+        text('Combat androids of the garrison fire the pistol, the submachine gun and the carbine by their target rules, with rounds from their gear; wanderers in protective gear and android wanderers carry them too.',
+            'Боевые андроиды гарнизона стреляют из пистолета, пистолета-пулемёта и карабина по своим правилам цели, патронами из своего снаряжения; странники в защитном снаряжении и андроиды-странники тоже носят такое оружие.')
+    ]),
+    entry('shield_projector', P + 'shield_projector', -1, 5, ['survivor_weapons'], 'Shield Projector', 'Щит-проектор', [
+        item(P + 'shield_projector', 'Field shield projector: right click raises a translucent wall of force in front of you, 3 by 2 blocks (from power armor 5 by 3), for 10 seconds; then it rests for 30. Bullets, arrows, projectiles, spit and mutants stop at it; you, your faction and its allies pass. Under heavy fire it goes out sooner, its field cracking. Everyone may use it: a human, a body, a pilot.',
+            'Полевой щит-проектор: ПКМ ставит перед вами полупрозрачную силовую стенку 3 на 2 блока (из силовой брони — 5 на 3) на 10 секунд; затем 30 секунд перерыв. Пули, стрелы, снаряды, плевки и мутанты задерживаются; вы, ваша фракция и её союзники проходят. Под сильным огнём поле трескается и гаснет раньше. Пользоваться может любой: человек, тело, пилот.'),
+        recipe(P + 'shield_projector'),
+        item(P + 'weapon_energy_cell', 'Weapon energy cell: a wall takes its energy from the cells in your inventory. Right-click a battery with a cell to charge it. In an electromagnetic storm the projector may fail and the field weakens.',
+            'Энергоячейка оружия: стенка берёт энергию из ячеек в инвентаре. ПКМ ячейкой по аккумулятору — зарядить. В ЭМИ-бурю проектор может дать сбой, а поле слабеет.'),
+        recipe(P + 'weapon_energy_cell')
+    ]),
     entry('heavy_melee', P + 'hydraulic_hammer', 1, 5, ['arsenal'], 'Heavy Melee', 'Тяжёлый ближний бой', [
         item(P + 'vibro_machete', 'Vibro machete: quick blows, two and a half a second, in a wide arc in front. Blows in a series (each within a second of the one before) hit harder, up to four. Strong against the living and swarms, weak against machines. Light.',
             'Вибромачете: быстрые удары, два с половиной в секунду, широкой дугой впереди. Удары серией (каждый не позже секунды после предыдущего) сильнее, до четырёх. Сильно против живого и роёв, слабо против машин. Лёгкий.'),

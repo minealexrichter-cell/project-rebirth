@@ -435,7 +435,14 @@ public class WeaponGameTests {
             boolean uses = ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(processor));
             boolean usesTitanium = ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(titanium));
             boolean usesActuator = ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(actuator));
-            if (result.is(WeaponRegistry.COMBAT_SHOTGUN.get())) {
+            if (result.is(WeaponRegistry.SHIELD_PROJECTOR.get()) || result.is(WeaponRegistry.WEAPON_ENERGY_CELL.get())) {
+                // 1.10.0, block E: gear, not a weapon and not rounds
+                continue;
+            }
+            if (result.getItem() instanceof WeaponItem weapon && weapon.isSurvivor() || result.is(WeaponRegistry.SURVIVOR_MACHETE.get())) {
+                // 1.10.0, block E: the weapons of survivors come before those of armor: no titanium, no processor
+                helper.assertFalse(usesTitanium || uses, "A survivor's weapon is earlier than armor's: " + result);
+            } else if (result.is(WeaponRegistry.COMBAT_SHOTGUN.get())) {
                 helper.assertFalse(uses || usesTitanium, "The shotgun is the early weapon");
             } else if (result.getItem() instanceof WeaponItem || result.is(com.projectrebirth.garrison.GarrisonRegistry.MACHINE_GUN_NODE.get())
                     || result.is(com.projectrebirth.garrison.GarrisonRegistry.ROCKET_LAUNCHER_NODE.get())) {
@@ -446,6 +453,8 @@ public class WeaponGameTests {
                 java.util.List<Item> rounds = new java.util.ArrayList<>(WeaponRegistry.CALIBERS.stream()
                         .map(caliber -> WeaponRegistry.ammo(caliber, com.projectrebirth.weapons.AmmoKind.STANDARD)).toList());
                 rounds.add(WeaponRegistry.GRENADE.get());
+                rounds.add(WeaponRegistry.PISTOL_AMMO.get());
+                rounds.add(WeaponRegistry.CARBINE_AMMO.get());
                 boolean fromRounds = rounds.stream().anyMatch(round -> ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(new ItemStack(round))));
                 helper.assertTrue(fromRounds || ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(gunpowder)),
                         "Rounds need gunpowder or rounds: " + result);

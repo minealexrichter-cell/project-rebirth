@@ -64,6 +64,13 @@ public final class Gunnery {
 
     public static boolean fire(Mob shooter, Vec3 start, LivingEntity target, double spreadDegrees, float damage, double range, float pitch,
                                java.util.function.Predicate<Entity> mayHit, SoundSource sound, java.util.function.Consumer<LivingEntity> onHit) {
+        return fire(shooter, start, target, spreadDegrees, damage, range, pitch, mayHit, sound, onHit, null);
+    }
+
+    /** 1.10.0, block E: with the shot sound of the gun (the assault rifle's when null). */
+    public static boolean fire(Mob shooter, Vec3 start, LivingEntity target, double spreadDegrees, float damage, double range, float pitch,
+                               java.util.function.Predicate<Entity> mayHit, SoundSource sound, java.util.function.Consumer<LivingEntity> onHit,
+                               @org.jetbrains.annotations.Nullable net.minecraft.sounds.SoundEvent shotSound) {
         Level level = shooter.level();
         Vec3 aim = target.getEyePosition().subtract(0.0, 0.3, 0.0).subtract(start).normalize();
         Vec3 direction = scatter(aim, spreadDegrees, shooter.getRandom());
@@ -75,7 +82,8 @@ public final class Gunnery {
             ending = 1;
         }
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, shooter, start, end, shooter.getBoundingBox().expandTowards(end.subtract(start)).inflate(1.0),
-                e -> e != shooter && e.isPickable() && !e.isSpectator() && !RemainsEntity.isWreck(e)
+                e -> e instanceof com.projectrebirth.weapons.ShieldWallEntity wall ? wall.stops(shooter)
+                        : e != shooter && e.isPickable() && !e.isSpectator() && !RemainsEntity.isWreck(e)
                         && !(e.getVehicle() instanceof PowerArmorEntity) && mayHit.test(e), 0.1f);
         if (hit != null) {
             end = com.projectrebirth.weapons.Weapons.entryPoint(hit.getEntity(), start, end);
@@ -88,7 +96,7 @@ public final class Gunnery {
             }
             victim.invulnerableTime = 0;
         }
-        level.playSound(null, start.x, start.y, start.z, WeaponRegistry.sounds("assault_rifle").shot().get(), sound, 1.4f,
+        level.playSound(null, start.x, start.y, start.z, shotSound != null ? shotSound : WeaponRegistry.sounds("assault_rifle").shot().get(), sound, 1.4f,
                 pitch + shooter.getRandom().nextFloat() * 0.1f);
         if (level instanceof ServerLevel) {
             if (shooter instanceof com.projectrebirth.garrison.GarrisonMachine) {

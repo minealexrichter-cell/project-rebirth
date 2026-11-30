@@ -65,6 +65,15 @@ public final class WeaponRegistry {
             () -> EntityType.Builder.<WeaponProjectile>of(WeaponProjectile::new, MobCategory.MISC).sized(0.3f, 0.3f)
                     .clientTrackingRange(8).updateInterval(1).build("weapon_projectile"));
 
+    /** 1.10.0, block E: the charge of an energy cell. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CELL_CHARGE = COMPONENTS.registerComponentType(
+            "cell_charge", builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** 1.10.0, block E: the wall of a shield projector. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ShieldWallEntity>> SHIELD_WALL = ENTITY_TYPES.register("shield_wall",
+            () -> EntityType.Builder.<ShieldWallEntity>of(ShieldWallEntity::new, MobCategory.MISC).sized(0.5f, 2.0f).noSummon()
+                    .clientTrackingRange(8).updateInterval(20).build("shield_wall"));
+
     /** What the player is doing with a weapon right now. Not saved: after a restart nobody holds a trigger. */
     public static final Supplier<AttachmentType<WeaponState>> STATE = ATTACHMENTS.register("weapon_state",
             () -> AttachmentType.builder(WeaponState::new).build());
@@ -91,6 +100,23 @@ public final class WeaponRegistry {
     /** 1.10.0, block D: heavy melee weapons of power armor. They take no rounds. */
     public static final DeferredItem<WeaponItem> VIBRO_MACHETE = weapon("vibro_machete");
     public static final DeferredItem<WeaponItem> HYDRAULIC_HAMMER = weapon("hydraulic_hammer");
+    /** 1.10.0, block E: the weapons of survivors, used without power armor. */
+    public static final DeferredItem<WeaponItem> PISTOL = survivorWeapon("pistol");
+    public static final DeferredItem<WeaponItem> SUBMACHINE_GUN = survivorWeapon("submachine_gun");
+    public static final DeferredItem<WeaponItem> CARBINE = survivorWeapon("carbine");
+    public static final DeferredItem<Item> PISTOL_AMMO = ITEMS.registerSimpleItem("pistol_ammo");
+    public static final DeferredItem<Item> CARBINE_AMMO = ITEMS.registerSimpleItem("carbine_ammo");
+    public static final DeferredItem<Item> PISTOL_AMMO_ARMOR_PIERCING = ITEMS.registerSimpleItem("pistol_ammo_armor_piercing");
+    public static final DeferredItem<Item> CARBINE_AMMO_ARMOR_PIERCING = ITEMS.registerSimpleItem("carbine_ammo_armor_piercing");
+    /** The survivor's machete: a sword a little quicker and a little weaker than iron; cuts leaves and webs as a sword does. */
+    public static final DeferredItem<net.minecraft.world.item.SwordItem> SURVIVOR_MACHETE = ITEMS.register("survivor_machete",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.IRON, new Item.Properties()
+                    .attributes(net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.IRON, 2, -2.0f))));
+    /** 1.10.0, block E: the field shield projector and the energy cells of weapons. */
+    public static final DeferredItem<ShieldProjectorItem> SHIELD_PROJECTOR = ITEMS.register("shield_projector",
+            () -> new ShieldProjectorItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<EnergyCellItem> WEAPON_ENERGY_CELL = ITEMS.register("weapon_energy_cell",
+            () -> new EnergyCellItem(new Item.Properties().stacksTo(1)));
     /** Fuel of the flamethrower: one unit for one puff of the stream. */
     public static final DeferredItem<Item> FLAMETHROWER_FUEL = ITEMS.registerSimpleItem("flamethrower_fuel");
 
@@ -137,6 +163,9 @@ public final class WeaponRegistry {
         weaponSounds("flamethrower", 48.0f);
         weaponSounds("vibro_machete", 24.0f);
         weaponSounds("hydraulic_hammer", 32.0f);
+        weaponSounds("pistol", 64.0f);
+        weaponSounds("submachine_gun", 56.0f);
+        weaponSounds("carbine", 80.0f);
     }
 
     /** 1.10.0: the hum of spinning barrels and the whine of a charge. */
@@ -144,6 +173,11 @@ public final class WeaponRegistry {
     public static final Supplier<SoundEvent> CHARGE = SOUNDS.register("weapon.heavy_rifle.charge", SoundEvent::createVariableRangeEvent);
     /** 1.10.0, block C: the beep of a rocket that has locked on. */
     public static final Supplier<SoundEvent> LOCK = SOUNDS.register("weapon.rocket_launcher.lock", SoundEvent::createVariableRangeEvent);
+    /** 1.10.0, block E: the field of the shield projector rising, humming, taking a hit, going out. */
+    public static final Supplier<SoundEvent> SHIELD_UP = SOUNDS.register("shield.up", SoundEvent::createVariableRangeEvent);
+    public static final Supplier<SoundEvent> SHIELD_HUM = SOUNDS.register("shield.hum", SoundEvent::createVariableRangeEvent);
+    public static final Supplier<SoundEvent> SHIELD_HIT = SOUNDS.register("shield.hit", SoundEvent::createVariableRangeEvent);
+    public static final Supplier<SoundEvent> SHIELD_DOWN = SOUNDS.register("shield.down", SoundEvent::createVariableRangeEvent);
     /** 1.10.0, block D: the hammer striking the ground. */
     public static final Supplier<SoundEvent> SLAM = SOUNDS.register("weapon.hydraulic_hammer.slam", name -> SoundEvent.createFixedRangeEvent(name, 48.0f));
 
@@ -171,6 +205,10 @@ public final class WeaponRegistry {
         return ITEMS.register(id, () -> new WeaponItem(new Item.Properties().stacksTo(1)));
     }
 
+    private static DeferredItem<WeaponItem> survivorWeapon(String id) {
+        return ITEMS.register(id, () -> new WeaponItem(new Item.Properties().stacksTo(1), true));
+    }
+
     public static void register(IEventBus modEventBus) {
         ITEMS.register(modEventBus);
         COMPONENTS.register(modEventBus);
@@ -180,6 +218,7 @@ public final class WeaponRegistry {
         SOUNDS.register(modEventBus);
         WeaponInputPayload.register(modEventBus);
         WeaponShotPayload.register(modEventBus);
+        WeaponStatusPayload.register(modEventBus);
         modEventBus.addListener(WeaponRegistry::registerDataRegistry);
     }
 

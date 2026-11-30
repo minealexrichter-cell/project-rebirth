@@ -87,6 +87,8 @@
         "arsenal",
         "damage_classes",
         "explosives",
+        "survivor_weapons",
+        "shield_projector",
         "heavy_melee",
         "weapon_mounts"
       ]

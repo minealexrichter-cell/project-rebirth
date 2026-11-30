@@ -14,7 +14,10 @@
       "weapons": [
         "minecraft:iron_sword",
         "minecraft:iron_axe",
-        "minecraft:crossbow"
+        "minecraft:crossbow",
+        "projectrebirth:carbine",
+        "projectrebirth:submachine_gun",
+        "projectrebirth:survivor_machete"
       ],
       "offhand": [
         "minecraft:shield"
@@ -36,7 +39,10 @@
       "weapons": [
         "minecraft:iron_sword",
         "minecraft:bow",
-        "minecraft:crossbow"
+        "minecraft:crossbow",
+        "projectrebirth:carbine",
+        "projectrebirth:submachine_gun",
+        "projectrebirth:survivor_machete"
       ],
       "offhand": [
         "minecraft:shield"

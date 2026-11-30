@@ -32,6 +32,8 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         boolean loose = context == ItemDisplayContext.GROUND || context == ItemDisplayContext.FIXED;
+        // 1.10.0, block E: a survivor's gun in first person: its muzzle is not tracked (the shot effects find it themselves)
+        boolean firstPerson = context.firstPerson();
         LivingEntity who = loose ? null : holder;
         WeaponView view = WeaponView.of(who, stack.getItem());
         view.update(who, partialTick);
@@ -40,7 +42,7 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
         poseStack.translate(0.5f, 0.5f, 0.5f);
         // lying on the ground or in a frame it is just the model; only a held weapon tells where its muzzle is
         WeaponRenderer.INSTANCE.draw(poseStack, view, buffers, light, partialTick,
-                WindowPose.isDrawing() || loose ? WeaponRenderer.Space.NONE : WeaponRenderer.Space.WORLD);
+                WindowPose.isDrawing() || loose || firstPerson ? WeaponRenderer.Space.NONE : WeaponRenderer.Space.WORLD);
         poseStack.popPose();
     }
 }

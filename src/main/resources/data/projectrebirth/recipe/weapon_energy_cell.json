@@ -1,0 +1,24 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 10,
+  "time": 120,
+  "ingredients": [
+    {
+      "tag": "c:ingots/copper",
+      "count": 2
+    },
+    {
+      "item": "projectrebirth:power_cell",
+      "count": 1
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:weapon_energy_cell",
+    "count": 1
+  }
+}

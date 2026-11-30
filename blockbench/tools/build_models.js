@@ -4553,6 +4553,57 @@
             ],
             'piston', [0, 7, -37], [plain([-1, 9, -38], [2, 4, 2], GS, {edge: false}), plain([-1.5, 12.5, -38.5], [3, 1, 3], GD, {edge: false})],
             restAnims('piston', 0.0));
+        // 1.10.0, block E: the guns of survivors, made for the hands of a human (about a third of the size of the armor's guns).
+        // The same bones as the armor's guns; whole sizes, the parts sink into each other.
+        // a flash to the size of a small gun (the one of weaponSpec is for the armor's guns)
+        const smallFlash = (spec) => {
+            const flash = spec.bones.find(b => b.name === 'muzzle_flash');
+            const m = flash.pivot;
+            flash.cubes = [C([m[0] - 0.5, m[1] - 0.5, m[2] - 2], [1, 1, 2], FLASH), C([m[0] - 1.5, m[1] - 0.5, m[2] - 1], [3, 1, 1], FLASH, {inflate: -0.05})];
+            return spec;
+        };
+        const smallGrip = (z) => plain([-1, -4, z], [2, 4, 2], GD, {sd: [[0, 1, 2, 1, SEAM]]}, {rot: [15, 0, 0], pivot: [0, 0, z + 1]});
+        SPECS.pistol = smallFlash(Object.assign(weaponSpec(931, {
+            body: [
+                plain([-1, -0.5, -6.5], [2, 2, 7], GD, {edge: false}),
+                smallGrip(-0.5)
+            ],
+            magazine: {pivot: [0, -2, 0], cubes: [plain([-0.5, -4.5, 0], [1, 4, 1], GD, {edge: false}, {rot: [15, 0, 0], pivot: [0, 0, 0.5]})]},
+            bolt: {pivot: [0, 2, -3], cubes: [plain([-1, 1, -7], [2, 2, 8], GM, {sd: [[5, 0, 1, 2, GD], [6, 0, 1, 2, GD]], f: [[0, 0, 1, 1, BORE]]})]},
+            sight: {pivot: [0, 3, -6], cubes: [plain([-0.5, 2.5, -6.5], [1, 1, 1], GL, {edge: false})]},
+            muzzle: [0, 2, -7.5],
+            ejection: [-1, 2.5, -2]
+        }, magazineAnimations(2.5, 1.5, 0.4)), {res: 64, separateFaces: true}));
+        SPECS.submachine_gun = smallFlash(Object.assign(weaponSpec(932, {
+            body: [
+                part([-1.5, 0, -6], [3, 3, 10], GM),
+                plain([-0.5, 1, -11], [1, 1, 6], GD, {edge: false}),
+                smallGrip(1),
+                plain([-0.5, 0.5, 3.5], [1, 1, 6], GD, {edge: false}),
+                plain([-1, -1, 8.5], [2, 3, 1], GD, {edge: false})
+            ],
+            magazine: {pivot: [0, -1, -2], cubes: [plain([-0.5, -5, -3.5], [1, 6, 2], GD, {edge: false})]},
+            bolt: {pivot: [-1.5, 2, -1], cubes: [plain([-2, 1.5, -2], [1, 1, 2], GS, {edge: false})]},
+            sight: {pivot: [0, 3, -3], cubes: [plain([-0.5, 2.5, -3.5], [1, 1, 2], GL, {edge: false})]},
+            muzzle: [0, 1.5, -11.5],
+            ejection: [-1.5, 2, 0]
+        }, magazineAnimations(2.5, 1.5, 0.3)), {res: 64, separateFaces: true}));
+        SPECS.carbine = smallFlash(Object.assign(weaponSpec(933, {
+            body: [
+                part([-1.5, 0, -5], [3, 3, 11], GM),
+                plain([-1, 0.5, -13], [2, 2, 9], GD, {sd: [[2, 0, 1, 1, SEAM], [4, 0, 1, 1, SEAM], [6, 0, 1, 1, SEAM]]}),
+                plain([-0.5, 1, -18], [1, 1, 6], GD, {edge: false}),
+                smallGrip(1),
+                part([-1, -1, 5.5], [2, 3, 7], GM),
+                plain([-1.5, -2, 12], [3, 5, 1], GD, {edge: false})
+            ],
+            magazine: {pivot: [0, -1, -2], cubes: [plain([-0.5, -5, -3.5], [1, 6, 2], GD, {edge: false}, {rot: [-10, 0, 0], pivot: [0, 0, -2.5]})]},
+            bolt: {pivot: [-1.5, 2, 1], cubes: [plain([-2, 1.5, 0], [1, 1, 2], GS, {edge: false})]},
+            sight: {pivot: [0, 3, -2], cubes: [plain([-0.5, 2.5, -4], [1, 1, 4], GD, {f: [[0, 0, 1, 1, LENS]], k: [[0, 0, 1, 1, LENS]]})]},
+            muzzle: [0, 1.5, -18.5],
+            ejection: [-1.5, 2, 1]
+        }, magazineAnimations(2.5, 1.5, 0.5)), {res: 64, separateFaces: true}));
+
         // the piston of the hammer strikes down on the blow
         SPECS.hydraulic_hammer.animations['animation.weapon.shot'] = {length: 0.3, loop: 'once', bones: {piston: {p: {'0.000': still(0, 0, 0), '0.080': still(0, -3, 0), '0.300': still(0, 0, 0)}}}};
     })();

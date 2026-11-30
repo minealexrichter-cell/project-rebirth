@@ -14,7 +14,11 @@
         "minecraft:iron_axe",
         "minecraft:stone_sword",
         "minecraft:bow",
-        "minecraft:crossbow"
+        "minecraft:crossbow",
+        "projectrebirth:pistol",
+        "projectrebirth:carbine",
+        "projectrebirth:submachine_gun",
+        "projectrebirth:survivor_machete"
       ],
       "kits": [
         "heavy_suit",

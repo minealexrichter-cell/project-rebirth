@@ -951,5 +951,134 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "weapon.pistol.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.pistol.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/pistol_shot1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "projectrebirth:weapon/pistol_shot2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "weapon.pistol.reload": {
+    "subtitle": "subtitles.projectrebirth.weapon.pistol.reload",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/pistol_reload",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "weapon.pistol.empty": {
+    "subtitle": "subtitles.projectrebirth.weapon.pistol.empty",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/pistol_empty",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "weapon.submachine_gun.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.submachine_gun.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/submachine_gun_shot1",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "projectrebirth:weapon/submachine_gun_shot2",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "weapon.submachine_gun.reload": {
+    "subtitle": "subtitles.projectrebirth.weapon.submachine_gun.reload",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/submachine_gun_reload",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "weapon.submachine_gun.empty": {
+    "subtitle": "subtitles.projectrebirth.weapon.submachine_gun.empty",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/submachine_gun_empty",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "weapon.carbine.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.carbine.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/carbine_shot1",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "projectrebirth:weapon/carbine_shot2",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "weapon.carbine.reload": {
+    "subtitle": "subtitles.projectrebirth.weapon.carbine.reload",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/carbine_reload",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "weapon.carbine.empty": {
+    "subtitle": "subtitles.projectrebirth.weapon.carbine.empty",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/carbine_empty",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "shield.up": {
+    "subtitle": "subtitles.projectrebirth.shield.up",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/shield_up",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "shield.hum": {
+    "subtitle": "subtitles.projectrebirth.shield.hum",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/shield_hum",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "shield.hit": {
+    "subtitle": "subtitles.projectrebirth.shield.hit",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/shield_hit",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "shield.down": {
+    "subtitle": "subtitles.projectrebirth.shield.down",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/shield_down",
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

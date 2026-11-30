@@ -1,0 +1,74 @@
+{
+  "icon": "projectrebirth:carbine",
+  "x": -1,
+  "y": 3,
+  "parents": [
+    "weapons"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.survivor_weapons.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.survivor_weapons.p2"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:pistol",
+      "text": "codex.projectrebirth.survivor_weapons.p3"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:pistol"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:submachine_gun",
+      "text": "codex.projectrebirth.survivor_weapons.p5"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:submachine_gun"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:carbine",
+      "text": "codex.projectrebirth.survivor_weapons.p7"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:carbine"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:pistol_ammo"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:carbine_ammo"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:pistol_ammo_armor_piercing"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:survivor_machete",
+      "text": "codex.projectrebirth.survivor_weapons.p12"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:survivor_machete"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.survivor_weapons.p14"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.survivor_weapons.p15"
+    }
+  ]
+}

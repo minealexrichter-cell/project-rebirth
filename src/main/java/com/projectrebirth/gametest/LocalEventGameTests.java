@@ -92,12 +92,15 @@ public final class LocalEventGameTests {
         var player = GuardTurretGameTests.player(helper, GameType.SURVIVAL);
         player.teleportTo(site.getX() + 0.5, site.getY(), site.getZ() + 0.5);
         var events = LocalEvents.get(level);
+        events.clear(level, site);
         var state = new EnvironmentState();
         state.startActive(Environment.RADIATION_BURST, 1, 60);
         Catastrophes.onSecond(level, state, EnvironmentState.Change.AFTERMATH, Environment.RADIATION_BURST);
         helper.runAfterDelay(125, () -> {
             helper.assertTrue(LocalEvents.tide(level, site) > 1, "The aftermath begins the local tide");
             helper.assertTrue(LocalEvents.tide(level, site.offset(100, 0, 0)) == 1, "Distant areas retain their normal population");
+            // the aftermath also raises tides around the players other tests left behind; they must not fill the limit
+            events.clearElsewhere(level, site);
             helper.assertTrue(events.start(level, "pack_migration", site, 0, 1), "A pack begins to pass through the area");
             helper.succeedWhen(() -> {
                 var markers = LocalEvents.markers(level, site.getX() >> 4, site.getZ() >> 4, 3);

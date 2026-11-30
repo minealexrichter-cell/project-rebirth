@@ -280,6 +280,19 @@ public final class LocalEvents extends SavedData {
         }
     }
 
+    /** For tests: drops every incident away from this site, so leftovers of other tests do not fill the limit. */
+    public void clearElsewhere(ServerLevel level, BlockPos keep) {
+        var iterator = incidents.values().iterator();
+        while (iterator.hasNext()) {
+            Incident incident = iterator.next();
+            if (!nearby(incident.site, keep, HEARING)) {
+                discard(level, incident);
+                iterator.remove();
+                setDirty();
+            }
+        }
+    }
+
     public static void sound(ServerLevel level, BlockPos pos, int volume) {
         if (!enabled(level)) return;
         LocalEvents events = get(level);

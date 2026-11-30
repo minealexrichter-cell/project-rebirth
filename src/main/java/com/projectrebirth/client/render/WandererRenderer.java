@@ -79,7 +79,16 @@ public final class WandererRenderer {
         @Override
         public void render(WandererEntity wanderer, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
             robotMuzzle = null;
-            super.render(wanderer, entityYaw, partialTick, poseStack, buffers, light);
+            // owner's change after 1.9.0: an android with a long gun stands in the rifle stance
+            boolean android = wanderer.kind() == WandererEntity.Kind.ANDROID;
+            if (android) {
+                SurvivorStance.turnBody(wanderer);
+            }
+            try {
+                super.render(wanderer, entityYaw, partialTick, poseStack, buffers, light);
+            } finally {
+                SurvivorStance.restoreBody(wanderer);
+            }
             if (robotMuzzle != null) {
                 // the end of the carbine's barrel, from the shoulder the arm turns at
                 PoseStack at = new PoseStack();

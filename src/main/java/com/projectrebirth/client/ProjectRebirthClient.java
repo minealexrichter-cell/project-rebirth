@@ -274,8 +274,14 @@ public class ProjectRebirthClient {
                 event.setCanceled(true);
                 // a pilot in a power armor is placed in it like a normal player (PowerArmorClient.shrinkCabPilot)
                 boolean pushed = PowerArmorClient.pushPilotPose(player, event.getPoseStack());
-                renderer.render(player, player.getViewYRot(event.getPartialTick()), event.getPartialTick(),
-                        event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+                // owner's change after 1.9.0: the rifle stance turns the body (the vanilla drawing that would do it is cancelled)
+                com.projectrebirth.client.render.SurvivorStance.turnBody(player);
+                try {
+                    renderer.render(player, player.getViewYRot(event.getPartialTick()), event.getPartialTick(),
+                            event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+                } finally {
+                    com.projectrebirth.client.render.SurvivorStance.restoreBody(player);
+                }
                 if (pushed) {
                     event.getPoseStack().popPose();
                 }

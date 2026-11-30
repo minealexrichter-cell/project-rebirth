@@ -42,8 +42,9 @@ public final class SurvivorGunPose {
         if (isPistol(stack)) {
             return aiming ? PISTOL_AIM.getValue() : HumanoidModel.ArmPose.ITEM;
         }
-        // owner's decision: a long gun is held as a loaded crossbow, sunk into the arm (models/item/*.json)
-        return HumanoidModel.ArmPose.CROSSBOW_HOLD;
+        // owner's change after 1.9.0: the rifle stance (SurvivorStance); with it off, a long gun is held as a loaded crossbow,
+        // sunk into the arm (models/item/*.json)
+        return SurvivorStance.holds(entity) ? SurvivorStance.LONG_GUN.getValue() : HumanoidModel.ArmPose.CROSSBOW_HOLD;
     }
 
     /** The one-handed gun. */

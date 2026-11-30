@@ -277,10 +277,13 @@ public final class WeaponClient {
     private static void markSurvivorHolder(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
         if (Weapons.holdsSurvivorWeapon(event.getEntity())) {
             WeaponItemRenderer.setHolder(event.getEntity());
+            // owner's change after 1.9.0: the rifle stance turns the body
+            com.projectrebirth.client.render.SurvivorStance.turnBody(event.getEntity());
         }
     }
 
     private static void unmarkSurvivorHolder(net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> event) {
+        com.projectrebirth.client.render.SurvivorStance.restoreBody(event.getEntity());
         if (Weapons.holdsSurvivorWeapon(event.getEntity())) {
             WeaponItemRenderer.setHolder(null);
         }

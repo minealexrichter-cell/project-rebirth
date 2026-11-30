@@ -39,6 +39,8 @@ public final class RebirthClientConfig {
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> HUD_ELEMENTS;
     public static final ModConfigSpec.BooleanValue UI_CONSOLE_TUTORIAL;
     public static final ModConfigSpec.BooleanValue UI_HIGH_CONTRAST;
+    /** Owner's change after 1.9.0: the rifle stance of survivors' long guns (SurvivorStance). */
+    public static final ModConfigSpec.BooleanValue WEAPON_RIFLE_STANCE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -64,6 +66,9 @@ public final class RebirthClientConfig {
         builder.push("weapons");
         WEAPON_SCOPE_FOV = builder.comment("The field of view is multiplied by this while aiming through a scope; less is closer.")
                 .defineInRange("scopeFovMultiplier", 0.3, 0.1, 1.0);
+        WEAPON_RIFLE_STANCE = builder.comment("Seen from the side, a submachine gun or a carbine is held in a rifle stance: the body turned, the stock",
+                        "at the shoulder, the gun low at rest and on the look when aimed. Off: held as a loaded crossbow.")
+                .define("rifleStance", true);
         builder.pop();
         builder.push("transfer_animation");
         TRANSFER_ANIMATION_ENABLED = builder.comment("Play the camera animation when consciousness moves to another body.")

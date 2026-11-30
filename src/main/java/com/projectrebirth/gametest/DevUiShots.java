@@ -77,6 +77,13 @@ public final class DevUiShots {
                             : which.equals("front") ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.FIRST_PERSON);
                     return;
                 }
+                // owner's change after 1.9.0: tune a value of the rifle stance while the game runs (stance <name> <value>)
+                if (text.startsWith("stance ")) {
+                    String[] parts = text.split(" ");
+                    boolean set = parts.length == 3 && com.projectrebirth.client.render.SurvivorStance.tune(parts[1], Float.parseFloat(parts[2]));
+                    ProjectRebirth.LOGGER.info("UI stance {} = {}: {}", parts.length > 1 ? parts[1] : "?", parts.length > 2 ? parts[2] : "?", set ? "set" : "no such value");
+                    return;
+                }
                 if (text.equals("reloadres")) {
                     minecraft.reloadResourcePacks();
                     return;

@@ -230,6 +230,54 @@
       ]
     },
     {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 0,
+        "max": 1
+      },
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:collimator_sight",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:compensator",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:extended_magazine",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:weapon_flashlight",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:blueprint_suppressor",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:blueprint_underbarrel_grenade_launcher",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:blueprint_thermal_sight",
+          "weight": 1
+        }
+      ]
+    },
+    {
       "name": "projectrebirth_archive",
       "rolls": 1,
       "entries": [

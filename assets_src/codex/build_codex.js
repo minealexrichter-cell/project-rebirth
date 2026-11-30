@@ -420,6 +420,31 @@ category('armor', P + 'power_armor', 'Power Armor', 'Силовая броня',
     entry('weapon_mounts', P + 'combat_shotgun', 3, 5, ['arsenal'], 'Mounts and Weight', 'Крепления и вес', [
         text('A power armor carries one more weapon on its back. Hang it there in the mounting window (Shift + right-click your empty armor with the mounting tool: the slot Back) or with X in the armor: X takes the weapon from the back and hangs the one in hand in its place. After a swap the weapon fires in half a second.\n\nA weapon on the back weighs nothing. A heavy weapon in the hands slows the armor and kicks harder; all three armors carry weapons the same way. Packing the armor returns the weapon of its mount to your inventory; dismantling it drops it.',
             'Силовая броня несёт ещё одно оружие — на спине. Повесить его можно в окне монтажа (Shift + ПКМ устройством монтажа по своей пустой броне: слот «Спина») или клавишей X в броне: X снимает оружие со спины и вешает на его место то, что в руках. После смены оружие стреляет через полсекунды.\n\nОружие на спине ничего не весит. Тяжёлое оружие в руках замедляет броню и сильнее отдаёт; все три брони носят оружие одинаково. При упаковке брони оружие с крепления возвращается в инвентарь, при разборке — выпадает.')
+    ]),
+    entry('weapon_mods', P + 'optical_sight', 3, 1, ['arsenal'], 'Weapon Modifications', 'Модификации оружия', [
+        text('A weapon has up to four places for modifications: sight, barrel, magazine and underbarrel. Which ones depends on the weapon: rifles and the carbine have all four, the rocket launcher only a sight, melee weapons none. Open the weapon workshop and press "Modifications": put the weapon in its slot, and the slots of its places appear around its model. A modification put into a slot is fitted at once; taken out, it comes off. Modifications stay on the weapon: in a chest, on the ground, on a mount, after a restart, and they show on its model to everyone.',
+            'У оружия до четырёх мест для модификаций: прицел, ствол, магазин и подствол. Какие именно — зависит от оружия: у винтовок и карабина все четыре, у ракетной установки только прицел, у оружия ближнего боя нет. Откройте оружейную мастерскую и нажмите «Модификации»: положите оружие в его слот — вокруг модели появятся слоты его мест. Модификация, положенная в слот, встаёт сразу; вынутая — снимается. Модификации остаются на оружии: в сундуке, на земле, на креплении, после перезапуска, и видны на его модели всем.'),
+        item(P + 'collimator_sight', 'Sights. Collimator: aimed shots land tighter. Optical: aiming brings the target closer, any weapon that takes it gets a scope. Thermal: as the optical, and while you aim the living (people, animals, mutants, armor) are outlined through walls up to 48 blocks; machines are not.',
+            'Прицелы. Коллиматорный: в прицеле пули ложатся кучнее. Оптический: в прицеле приближает цель, любое оружие с ним получает прицел. Тепловизионный: как оптический, и пока вы целитесь, живые (люди, животные, мутанты, броня) видны сквозь стены на 48 блоков; машины — нет.'),
+        recipe(P + 'collimator_sight'),
+        recipe(P + 'optical_sight'),
+        recipe(P + 'thermal_sight'),
+        item(P + 'suppressor', 'Barrel parts. Compensator: less recoil, bursts stay together. Suppressor: shots are quieter, a little weaker and without a flash; mutants come to a shot from 32 blocks, to a suppressed one from about 11, and a place grows less noisy. Extended barrel: the full damage reaches further, the range grows, the spread narrows.',
+            'Детали ствола. Компенсатор: меньше отдача, очередь не расползается. Глушитель: выстрелы тише, чуть слабее и без вспышки; на выстрел мутанты идут с 32 блоков, на выстрел с глушителем — примерно с 11, и шум места растёт меньше. Удлинённый ствол: полный урон бьёт дальше, растёт дальность, сужается разброс.'),
+        recipe(P + 'compensator'),
+        recipe(P + 'suppressor'),
+        recipe(P + 'extended_barrel'),
+        item(P + 'extended_magazine', 'Magazines. Extended: half as many rounds again, the reload is a little longer; taking it off returns the rounds that no longer fit. Quick: the reload takes much less time. On energy weapons they hold more shots or load them faster.',
+            'Магазины. Увеличенный: в полтора раза больше патронов, перезарядка чуть дольше; если снять его, лишние патроны вернутся в инвентарь. Быстрый: перезарядка намного короче. На энергетическом оружии они вмещают больше выстрелов или быстрее их загружают.'),
+        recipe(P + 'extended_magazine'),
+        recipe(P + 'quick_magazine'),
+        item(P + 'underbarrel_grenade_launcher', 'Underbarrel. Flashlight: lights where the weapon points while it is in hand. Laser sight: a red beam to the point of aim that others see too; shots from the hip scatter less. Underbarrel grenade launcher (carbine and the rifles of power armor only): key C fires a fragmentation grenade from the inventory, one every two and a half seconds.',
+            'Подствол. Фонарь: светит туда, куда смотрит оружие, пока оно в руке. Лазерный целеуказатель: красный луч в точку прицеливания, его видят и другие; от бедра пули ложатся кучнее. Подствольный гранатомёт (только карабин и винтовки силовой брони): клавиша C стреляет осколочной гранатой из инвентаря, раз в две с половиной секунды.'),
+        recipe(P + 'weapon_flashlight'),
+        recipe(P + 'laser_sight'),
+        recipe(P + 'underbarrel_grenade_launcher'),
+        item(P + 'blueprint_suppressor', 'The suppressor, the thermal sight and the underbarrel grenade launcher are made only with a blueprint. Blueprints lie in military bases and outposts, wanderers sell them late in the Wasteland, and the computers of the machine mind keep them. The blueprint lies in an input slot of the workshop and is not used up.',
+            'Глушитель, тепловизионный прицел и подствольный гранатомёт делаются только по чертежу. Чертежи лежат на военных базах и аванпостах, странники продают их на поздних стадиях Пустоши, хранят их и компьютеры машинного разума. Чертёж кладётся во входной слот мастерской и не расходуется.')
     ])
 ]);
 

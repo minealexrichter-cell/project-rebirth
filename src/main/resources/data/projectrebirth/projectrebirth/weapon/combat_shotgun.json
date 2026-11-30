@@ -6,5 +6,11 @@
     "armor_piercing": "projectrebirth:shotgun_shell_armor_piercing",
     "incendiary": "projectrebirth:shotgun_shell_incendiary",
     "emp": "projectrebirth:shotgun_shell_emp"
-  }
+  },
+  "mod_slots": [
+    "scope",
+    "barrel",
+    "magazine",
+    "underbarrel"
+  ]
 }

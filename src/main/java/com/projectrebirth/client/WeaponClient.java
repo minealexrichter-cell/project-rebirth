@@ -81,6 +81,9 @@ public final class WeaponClient {
     /** 1.10.0: the next weapon from a mount of the armor. */
     private static final KeyMapping SWAP_KEY = new KeyMapping("key.projectrebirth.weapon_swap", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X,
             "key.categories.projectrebirth");
+    /** 1.10.0, block G: the underbarrel grenade launcher of the weapon in hand. */
+    private static final KeyMapping UNDERBARREL_KEY = new KeyMapping("key.projectrebirth.weapon_underbarrel", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.projectrebirth");
     private static final int ARC_COLOR = 0x9FD8FF;
     private static final float ARC_WIDTH = 0.05f;
     private static final int TRACER_COLOR = 0xFFE9A0;
@@ -170,6 +173,10 @@ public final class WeaponClient {
         return SWAP_KEY;
     }
 
+    public static KeyMapping underbarrelKey() {
+        return UNDERBARREL_KEY;
+    }
+
     public static boolean holdsWeapon(Player player) {
         return readyToShoot(player);
     }
@@ -202,6 +209,7 @@ public final class WeaponClient {
         event.register(RELOAD_KEY);
         event.register(AMMO_KEY);
         event.register(SWAP_KEY);
+        event.register(UNDERBARREL_KEY);
     }
 
     private static void registerGuiLayers(RegisterGuiLayersEvent event) {
@@ -315,7 +323,7 @@ public final class WeaponClient {
         pose.mulPose(Axis.YP.rotationDegrees(side * HEAVY_HAND_YAW));
         pose.mulPose(Axis.XP.rotationDegrees(HEAVY_HAND_PITCH + jolt * 12.0f));
         pose.scale(HEAVY_HAND_SCALE, HEAVY_HAND_SCALE, HEAVY_HAND_SCALE);
-        WeaponView view = WeaponView.of(player, player.getMainHandItem().getItem());
+        WeaponView view = WeaponView.of(player, player.getMainHandItem().getItem()).useMods(player.getMainHandItem());
         view.update(player, event.getPartialTick());
         WeaponRenderer.INSTANCE.draw(pose, view, event.getMultiBufferSource(), event.getPackedLight(), event.getPartialTick(), WeaponRenderer.Space.VIEW);
         pose.popPose();
@@ -344,7 +352,7 @@ public final class WeaponClient {
         if (ScopeOverlay.lookingThrough(partialTick)) {
             return;
         }
-        WeaponView view = WeaponView.of(player, stack.getItem());
+        WeaponView view = WeaponView.of(player, stack.getItem()).useMods(stack);
         view.update(player, partialTick);
         float aim = view.aimAmount();
         float kick = view.kick();
@@ -376,7 +384,7 @@ public final class WeaponClient {
         if (view.isReloading()) {
             long end = armor.weaponReloadEnd();
             RebirthConfig.WeaponStats stats = Weapons.statsOf(stack.getItem());
-            float done = stats == null ? 0.0f : Mth.clamp(1.0f - (end - player.level().getGameTime() - partialTick) / stats.reloadTicks().get(), 0.0f, 1.0f);
+            float done = stats == null ? 0.0f : Mth.clamp(1.0f - (end - player.level().getGameTime() - partialTick) / com.projectrebirth.weapons.WeaponModding.reloadTicks(stack, stats), 0.0f, 1.0f);
             Vector3f well = gun.transformPosition(new Vector3f(MAGAZINE_WELL).mul(WeaponRenderer.HELD_SCALE));
             otherFist.lerp(well, Mth.sin(done * Mth.PI));
         }
@@ -449,6 +457,12 @@ public final class WeaponClient {
                 send(WeaponInputPayload.Input.SWAP_MOUNT);
             }
         }
+        while (UNDERBARREL_KEY.consumeClick()) {
+            if (player != null && minecraft.screen == null && com.projectrebirth.weapons.WeaponModding.has(player.getMainHandItem(),
+                    com.projectrebirth.weapons.WeaponModType.UNDERBARREL_GRENADE_LAUNCHER)) {
+                send(WeaponInputPayload.Input.UNDERBARREL);
+            }
+        }
         zoomOld = zoom;
         zoom = Mth.approach(zoom, scoped(player) ? 1.0f : 0.0f, ZOOM_SPEED);
         if (player != null) {
@@ -473,11 +487,17 @@ public final class WeaponClient {
     }
 
     private static boolean scoped(Player player) {
-        if (player == null || !readyToShoot(player) || !Minecraft.getInstance().options.getCameraType().isFirstPerson()
-                || !(player.getVehicle() instanceof PowerArmorEntity armor) || !armor.isAimingWeapon()) {
+        if (player == null || !readyToShoot(player) || !Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
             return false;
         }
-        return Weapons.definition(player.registryAccess(), player.getMainHandItem().getItem()).map(WeaponDefinition::scope).orElse(false);
+        // 1.10.0, block G: a survivor aims with the right button held; a magnifying sight gives any weapon a scope
+        boolean aiming = player.getVehicle() instanceof PowerArmorEntity armor ? armor.isAimingWeapon()
+                : player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND;
+        if (!aiming) {
+            return false;
+        }
+        boolean own = Weapons.definition(player.registryAccess(), player.getMainHandItem().getItem()).map(WeaponDefinition::scope).orElse(false);
+        return com.projectrebirth.weapons.WeaponModding.scoped(player.getMainHandItem(), own);
     }
 
     /** How far the view is brought to the scope, 0..1 (for the scope overlay). */
@@ -490,7 +510,8 @@ public final class WeaponClient {
         // 1.10.0: a strong scope (scope_power in the weapon data) brings the view closer still
         Player player = Minecraft.getInstance().player;
         float power = player == null ? 1.0f : Weapons.definition(player, player.getMainHandItem().getItem())
-                .map(definition -> definition.param(WeaponDefinition.Param.SCOPE_POWER)).orElse(1.0f);
+                .map(definition -> com.projectrebirth.weapons.WeaponModding.scopePower(player.getMainHandItem(), definition.scope(),
+                        definition.param(WeaponDefinition.Param.SCOPE_POWER))).orElse(1.0f);
         return Mth.lerp(amount, 1.0f, RebirthClientConfig.WEAPON_SCOPE_FOV.get().floatValue() / Math.max(0.1f, power));
     }
 
@@ -692,10 +713,13 @@ public final class WeaponClient {
             return;
         }
         // 1.10.0: a heavy weapon in hand kicks harder
-        float kick = (stats.recoilDegrees().get().floatValue() + burstRecoil) * Weapons.weightRecoilMultiplier(player) * Weapons.shooterSpread(player);
+        // 1.10.0, block G: a compensator takes some of the kick and of the growth of the spread
+        ItemStack held = player.getMainHandItem();
+        float kick = (stats.recoilDegrees().get().floatValue() + burstRecoil) * Weapons.weightRecoilMultiplier(player) * Weapons.shooterSpread(player)
+                * com.projectrebirth.weapons.WeaponModding.recoil(held);
         pendingRecoil += kick;
         burstRecoil = Math.min(burstRecoil + stats.recoilBuildup().get().floatValue(), stats.maxRecoilBuildup().get().floatValue());
-        extraSpread = Math.min(extraSpread + stats.spreadPerShot().get().floatValue(), stats.maxExtraSpread().get().floatValue());
+        extraSpread = Math.min(extraSpread + com.projectrebirth.weapons.WeaponModding.spreadPerShot(held, stats), stats.maxExtraSpread().get().floatValue());
     }
 
     private static void hideVanillaCrosshair(RenderGuiLayerEvent.Pre event) {
@@ -718,7 +742,7 @@ public final class WeaponClient {
         }
         boolean aiming = player.getVehicle() instanceof PowerArmorEntity armor ? armor.isAimingWeapon()
                 : player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND;
-        double spread = (stats.spreadDegrees().get() + extraSpread) * (aiming ? stats.aimSpreadMultiplier().get() : 1.0) * Weapons.shooterSpread(player);
+        double spread = com.projectrebirth.weapons.WeaponModding.spread(player.getMainHandItem(), stats, extraSpread, aiming) * Weapons.shooterSpread(player);
         int gap = 2 + Math.round((float) spread * DEGREES_TO_PIXELS);
         int x = graphics.guiWidth() / 2;
         int y = graphics.guiHeight() / 2;
@@ -747,7 +771,7 @@ public final class WeaponClient {
         int reserve = player.getInventory().countItem(definition.ammoItem());
         int x = graphics.guiWidth() / 2 + 91 + MARGIN;
         int y = graphics.guiHeight() - 2 * font.lineHeight - 2;
-        graphics.drawString(font, Component.translatable("hud.projectrebirth.weapon.magazine", rounds, stats.magazine().get()), x, y, rounds > 0 ? 0xFFFFFF : 0xFF5555);
+        graphics.drawString(font, Component.translatable("hud.projectrebirth.weapon.magazine", rounds, com.projectrebirth.weapons.WeaponModding.magazine(stack, stats)), x, y, rounds > 0 ? 0xFFFFFF : 0xFF5555);
         y += font.lineHeight + 1;
         if (rounds == 0 && reserve > 0) {
             graphics.drawString(font, Component.translatable("hud.projectrebirth.weapon.reload_hint", RELOAD_KEY.getTranslatedKeyMessage()), x, y, 0xFFD070);
@@ -756,7 +780,7 @@ public final class WeaponClient {
         }
         long left = armor.weaponReloadEnd() - player.level().getGameTime();
         if (armor.weaponReloadEnd() > 0 && left > 0) {
-            float done = 1.0f - Math.min(1.0f, left / (float) stats.reloadTicks().get());
+            float done = 1.0f - Math.min(1.0f, left / (float) com.projectrebirth.weapons.WeaponModding.reloadTicks(stack, stats));
             GuiAtlas.bar(graphics, x, y - font.lineHeight - 7, 60, 4, done, 0xFFFFD070);
         }
     }

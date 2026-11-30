@@ -75,20 +75,20 @@ public final class NpcGuns {
         String id = BuiltInRegistries.ITEM.getKey(gun.getItem()).getPath();
         if (Weapons.ammoIn(gun) <= 0) {
             reload(shooter, gun, stock, stats);
-            return stats.reloadTicks().get();
+            return WeaponModding.reloadTicks(gun, stats);
         }
         Weapons.setAmmo(gun, Weapons.ammoIn(gun) - 1);
         AmmoKind kind = Weapons.loadedKind(gun);
-        float damage = stats.damage().get().floatValue() * damageScale * Weapons.versus(id, kind, target);
+        float damage = stats.damage().get().floatValue() * WeaponModding.damage(gun) * damageScale * Weapons.versus(id, kind, target);
         WeaponRegistry.WeaponSounds sounds = WeaponRegistry.sounds(id);
-        Gunnery.fire(shooter, shooter.getEyePosition().subtract(0.0, 0.2, 0.0), target, stats.spreadDegrees().get() * spreadScale, damage,
-                stats.range().get(), 1.0f, e -> true, SoundSource.HOSTILE, victim -> Weapons.applyKind(victim, kind),
+        Gunnery.fire(shooter, shooter.getEyePosition().subtract(0.0, 0.2, 0.0), target, WeaponModding.spread(gun, stats, 0.0, false) * spreadScale, damage,
+                WeaponModding.range(gun, stats), 1.0f, e -> true, SoundSource.HOSTILE, victim -> Weapons.applyKind(victim, kind),
                 sounds == null ? null : sounds.shot().get());
         return stats.shotIntervalTicks().get();
     }
 
     private static void reload(Mob shooter, ItemStack gun, @Nullable Container stock, RebirthConfig.WeaponStats stats) {
-        int magazine = stats.magazine().get();
+        int magazine = WeaponModding.magazine(gun, stats);
         WeaponRegistry.WeaponSounds sounds = WeaponRegistry.sounds(BuiltInRegistries.ITEM.getKey(gun.getItem()).getPath());
         if (sounds != null) {
             shooter.playSound(sounds.reload().get(), 0.8f, 1.0f);

@@ -82,9 +82,23 @@ public final class WeaponView implements GeoAnimatable {
 
     private boolean mindFinish;
     private int mindEntityId;
+    /** 1.10.0, block G: the modifications of the weapon being drawn; set from its item before each drawing. */
+    private com.projectrebirth.weapons.WeaponMods mods = com.projectrebirth.weapons.WeaponMods.NONE;
+
+    /** Takes the modifications of the weapon about to be drawn (several items of one kind share a view). */
+    public WeaponView useMods(net.minecraft.world.item.ItemStack stack) {
+        mods = stack.getItem() == item && com.projectrebirth.weapons.WeaponModding.enabled() ? com.projectrebirth.weapons.WeaponModding.of(stack)
+                : com.projectrebirth.weapons.WeaponMods.NONE;
+        return this;
+    }
+
+    public com.projectrebirth.weapons.WeaponMods mods() {
+        return mods;
+    }
 
     public static WeaponView mindWeapon(LivingEntity holder, Item item, float partialTick) {
         WeaponView view = of(holder, item);
+        view.mods = com.projectrebirth.weapons.WeaponMods.NONE;
         view.mindFinish = true;
         view.mindEntityId = holder.getId();
         view.partialNow = partialTick;
@@ -128,7 +142,10 @@ public final class WeaponView implements GeoAnimatable {
                 swingTicks = definition.ticks(com.projectrebirth.weapons.WeaponDefinition.Param.SWING_TICKS);
             });
             blowInterval = stats.shotIntervalTicks().get();
-            reloadSpeed = (float) (seconds * 20.0 / stats.reloadTicks().get());
+            // 1.10.0, block G: a quick or a big magazine changes the time of the reload
+            int reloadTicks = holder.getMainHandItem().is(item) ? com.projectrebirth.weapons.WeaponModding.reloadTicks(holder.getMainHandItem(), stats)
+                    : stats.reloadTicks().get();
+            reloadSpeed = (float) (seconds * 20.0 / reloadTicks);
         }
         aimAmount = Mth.approach(aimAmount, aiming ? 1.0f : 0.0f, 0.12f);
     }

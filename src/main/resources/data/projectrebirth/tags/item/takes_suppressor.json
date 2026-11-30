@@ -1,0 +1,11 @@
+{
+  "values": [
+    "projectrebirth:pistol",
+    "projectrebirth:submachine_gun",
+    "projectrebirth:carbine",
+    "projectrebirth:assault_rifle",
+    "projectrebirth:battle_rifle",
+    "projectrebirth:combat_shotgun",
+    "projectrebirth:heavy_rifle"
+  ]
+}

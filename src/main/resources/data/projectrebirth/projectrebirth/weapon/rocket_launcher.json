@@ -15,5 +15,8 @@
   "weight": {
     "speed": 0.8,
     "recoil": 1
-  }
+  },
+  "mod_slots": [
+    "scope"
+  ]
 }

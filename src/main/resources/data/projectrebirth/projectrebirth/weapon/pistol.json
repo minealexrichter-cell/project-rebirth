@@ -4,5 +4,11 @@
   "reload": "magazine",
   "variants": {
     "armor_piercing": "projectrebirth:pistol_ammo_armor_piercing"
-  }
+  },
+  "mod_slots": [
+    "scope",
+    "barrel",
+    "magazine",
+    "underbarrel"
+  ]
 }

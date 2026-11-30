@@ -36,7 +36,12 @@ public record WeaponShotPayload(int shooter, Effect effect, List<Pellet> pellets
     public enum Effect {
         SHOT, EMPTY, STREAM, ARC, SWING, LAUNCH,
         /** 1.10.0, block F: the trail of a rail rifle; and the crackle of an energy weapon failing in a storm. */
-        RAIL, FAULT
+        RAIL, FAULT;
+
+        /** 1.10.0, block G: a real shot, heard by mutants (not a click, a swing or a failure). */
+        public boolean isShot() {
+            return this == SHOT || this == STREAM || this == ARC || this == LAUNCH || this == RAIL;
+        }
     }
 
     public enum Ending {

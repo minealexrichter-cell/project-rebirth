@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MinecraftGlowMixin {
     @Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
     private void projectrebirth$tabletOutline(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-        if (TabletClient.lit(entity)) {
+        // 1.10.0, block G: the thermal sight of the weapon in hand outlines the living while aiming
+        if (TabletClient.lit(entity) || com.projectrebirth.client.WeaponModClient.thermalLit(entity)) {
             cir.setReturnValue(true);
         }
     }

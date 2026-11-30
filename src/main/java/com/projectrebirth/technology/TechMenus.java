@@ -33,6 +33,10 @@ public final class TechMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<com.projectrebirth.technology.energy.EnergyPanelMenu>> ENERGY_PANEL =
             MENUS.register("energy_panel", () -> IMenuTypeExtension.create(com.projectrebirth.technology.energy.EnergyPanelMenu::new));
 
+    /** 1.10.0, block G: fitting modifications to a weapon, opened from the window of the weapon workshop. */
+    public static final DeferredHolder<MenuType<?>, MenuType<com.projectrebirth.weapons.WeaponModdingMenu>> WEAPON_MODDING =
+            MENUS.register("weapon_modding", () -> IMenuTypeExtension.create(com.projectrebirth.weapons.WeaponModdingMenu::new));
+
     private TechMenus() {
     }
 

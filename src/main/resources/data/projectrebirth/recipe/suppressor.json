@@ -1,0 +1,28 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 104,
+  "time": 400,
+  "ingredients": [
+    {
+      "item": "projectrebirth:blueprint_suppressor",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:titanium_ingot",
+      "count": 2
+    },
+    {
+      "tag": "c:ingots/iron",
+      "count": 3
+    },
+    {
+      "item": "minecraft:white_wool",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:suppressor",
+    "count": 1
+  }
+}

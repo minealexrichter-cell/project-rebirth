@@ -128,7 +128,7 @@ public final class SurvivorHands {
             return false;
         }
         ItemStack stack = player.getMainHandItem();
-        WeaponView view = WeaponView.of(player, stack.getItem());
+        WeaponView view = WeaponView.of(player, stack.getItem()).useMods(stack);
         float partialTick = event.getPartialTick();
         view.update(player, partialTick);
         Hold hold = hold(view.id(), view.aimAmount());
@@ -254,7 +254,7 @@ public final class SurvivorHands {
         if (end <= now || stats == null) {
             return 0.0f;
         }
-        float left = (end - now) / (float) stats.reloadTicks().get();
+        float left = (end - now) / (float) com.projectrebirth.weapons.WeaponModding.reloadTicks(stack, stats);
         return Mth.sin(Mth.clamp(1.0f - left, 0.0f, 1.0f) * Mth.PI);
     }
 

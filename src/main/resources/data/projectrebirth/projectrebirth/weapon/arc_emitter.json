@@ -12,5 +12,8 @@
   "weight": {
     "speed": 0.9,
     "recoil": 1
-  }
+  },
+  "mod_slots": [
+    "magazine"
+  ]
 }

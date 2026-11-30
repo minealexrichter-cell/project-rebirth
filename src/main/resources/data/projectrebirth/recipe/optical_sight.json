@@ -1,0 +1,28 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 101,
+  "time": 300,
+  "ingredients": [
+    {
+      "tag": "c:ingots/iron",
+      "count": 3
+    },
+    {
+      "item": "minecraft:glass_pane",
+      "count": 2
+    },
+    {
+      "tag": "c:ingots/copper",
+      "count": 2
+    },
+    {
+      "item": "minecraft:spyglass",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:optical_sight",
+    "count": 1
+  }
+}

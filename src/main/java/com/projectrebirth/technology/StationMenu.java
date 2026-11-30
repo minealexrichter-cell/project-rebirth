@@ -32,6 +32,8 @@ public class StationMenu extends AbstractContainerMenu {
     public static final int OUTPUT_Y = 41;
     public static final int INVENTORY_X = 8;
     public static final int INVENTORY_Y = 167;
+    /** 1.10.0, block G: the button id that opens the modification window of the weapon workshop. */
+    public static final int MODDING_BUTTON = 10_000;
 
     private final Station station;
     private final BlockPos pos;
@@ -138,6 +140,19 @@ public class StationMenu extends AbstractContainerMenu {
     /** Button id = index in the recipe list. */
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        // 1.10.0, block G: the weapon workshop opens its modification window
+        if (id == MODDING_BUTTON) {
+            if (station != Station.WEAPON_WORKSHOP || !stillValid(player)) {
+                return false;
+            }
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                BlockPos at = pos;
+                serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                        (containerId, inventory, who) -> new com.projectrebirth.weapons.WeaponModdingMenu(containerId, inventory, at),
+                        net.minecraft.network.chat.Component.translatable("screen.projectrebirth.weapon_modding.title")), buf -> buf.writeBlockPos(at));
+            }
+            return true;
+        }
         if (blockEntity == null || id < 0 || id >= recipes.size()) {
             return false;
         }

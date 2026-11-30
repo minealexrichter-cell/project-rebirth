@@ -212,7 +212,7 @@ public final class WandererRenderer {
                 poseStack.pushPose();
                 poseStack.mulPose(Axis.XP.rotation(-ArmorWeaponPose.weaponCorrection()));
                 poseStack.translate(0.0f, WEAPON_IN_FIST, 0.0f);
-                WeaponView view = WeaponView.of(wanderer, stack.getItem());
+                WeaponView view = WeaponView.of(wanderer, stack.getItem()).useMods(stack);
                 WeaponRenderer.INSTANCE.draw(poseStack, view, bufferSource, packedLight, partialTick, WindowPose.isDrawing() ? WeaponRenderer.Space.NONE : WeaponRenderer.Space.WORLD);
                 poseStack.popPose();
                 return;

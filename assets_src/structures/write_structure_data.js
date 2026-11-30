@@ -173,7 +173,12 @@ write('loot_table/chests/military_base.json', {type: 'minecraft:chest', pools: [
         item(P + 'armor_iron_plating', 3, 1, 1), item(P + 'armor_titanium_plating', 1, 1, 1), item(P + 'extra_battery', 2, 1, 1)]),
     pool(0, 1, [
         {type: 'minecraft:empty', weight: 8},
-        damagedArmor(P + 'power_armor', 1, 16.0, 9.0), wornBody(P + 'improved_robot_body', 2, 10.0, 65.0)])
+        damagedArmor(P + 'power_armor', 1, 16.0, 9.0), wornBody(P + 'improved_robot_body', 2, 10.0, 65.0)]),
+    // 1.10.0, block G: weapon modifications and the blueprints of the rare ones
+    pool(0, 1, [
+        {type: 'minecraft:empty', weight: 10},
+        weapon('collimator_sight', 3), weapon('compensator', 3), weapon('extended_magazine', 2), weapon('weapon_flashlight', 2),
+        weapon('blueprint_suppressor', 2), weapon('blueprint_underbarrel_grenade_launcher', 2), weapon('blueprint_thermal_sight', 1)])
 ]});
 write('loot_table/chests/science_complex.json', {type: 'minecraft:chest', pools: [
     pool(3, 5, [
@@ -212,7 +217,11 @@ write('loot_table/chests/defensive_outpost.json', {type: 'minecraft:chest', pool
         item(P + 'armor_plate', 5, 1, 2), item('minecraft:iron_ingot', 8, 2, 6), item(P + 'filter', 5, 1, 2), item('minecraft:bread', 5, 2, 5)]),
     pool(0, 1, [
         {type: 'minecraft:empty', weight: 6},
-        weapon('combat_shotgun', 3), weapon('assault_rifle', 2), item(P + 'repair_kit', 4, 1, 1), item(P + 'respirator', 3, 1, 1)])
+        weapon('combat_shotgun', 3), weapon('assault_rifle', 2), item(P + 'repair_kit', 4, 1, 1), item(P + 'respirator', 3, 1, 1)]),
+    // 1.10.0, block G
+    pool(0, 1, [
+        {type: 'minecraft:empty', weight: 12},
+        weapon('collimator_sight', 2), weapon('quick_magazine', 2), weapon('laser_sight', 2), weapon('blueprint_suppressor', 1)])
 ]});
 write('loot_table/chests/contamination_zone.json', {type: 'minecraft:chest', pools: [
     pool(3, 5, [

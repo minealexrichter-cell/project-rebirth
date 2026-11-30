@@ -149,6 +149,39 @@
       ]
     },
     {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 0,
+        "max": 1
+      },
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 12
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:collimator_sight",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:quick_magazine",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:laser_sight",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "projectrebirth:blueprint_suppressor",
+          "weight": 1
+        }
+      ]
+    },
+    {
       "name": "projectrebirth_archive",
       "rolls": 1,
       "entries": [

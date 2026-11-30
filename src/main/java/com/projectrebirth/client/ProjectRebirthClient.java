@@ -136,6 +136,7 @@ public class ProjectRebirthClient {
         event.register(com.projectrebirth.shelter.ShelterRegistry.SHELTER_PANEL_MENU.get(), com.projectrebirth.client.screen.ShelterPanelScreen::new);
         event.register(TechMenus.BODY_MODIFICATION.get(), BodyModificationScreen::new);
         event.register(TechMenus.ARMOR_MOUNTING.get(), ArmorMountingScreen::new);
+        event.register(TechMenus.WEAPON_MODDING.get(), com.projectrebirth.client.screen.WeaponModdingScreen::new);
     }
 
     private void clientSetup(FMLClientSetupEvent event) {

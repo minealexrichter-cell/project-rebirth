@@ -160,7 +160,10 @@ drone_table.type = 'minecraft:entity';
 write(path.join(DATA, 'loot_table/entities/mind_drone.json'), drone_table);
 for (let n = 1; n <= 5; n++) {
     chest('mind_computer_' + n, [item(P + 'mind_chip', n >= 4 ? 2 : 1, Math.max(1, n)), item(P + 'damaged_ai_core', 1, 1, 0.3 + 0.14 * n), item(P + 'processor', n, n + 2),
-        item(P + 'circuit_board', 2, 4 + n), item(P + 'titanium_ingot', 1, 2 + n), item(P + 'power_cell', 1, 1 + n)]);
+        item(P + 'circuit_board', 2, 4 + n), item(P + 'titanium_ingot', 1, 2 + n), item(P + 'power_cell', 1, 1 + n)]
+        // 1.10.0, block G: the blueprints of the rare weapon modifications, from the nodes of stage 3 on
+        .concat(n >= 3 ? [item(P + 'blueprint_thermal_sight', 1, 1, 0.1 * (n - 2)), item(P + 'blueprint_underbarrel_grenade_launcher', 1, 1, 0.08 * (n - 2)),
+            item(P + 'blueprint_suppressor', 1, 1, 0.08 * (n - 2))] : []));
 }
 
 // ------------------------------------------------------------------ block states and models

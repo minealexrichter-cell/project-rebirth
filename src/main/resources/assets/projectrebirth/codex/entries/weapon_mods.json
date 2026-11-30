@@ -1,0 +1,91 @@
+{
+  "icon": "projectrebirth:optical_sight",
+  "x": 3,
+  "y": 1,
+  "parents": [
+    "arsenal"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.weapon_mods.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.weapon_mods.p2"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:collimator_sight",
+      "text": "codex.projectrebirth.weapon_mods.p3"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:collimator_sight"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:optical_sight"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:thermal_sight"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:suppressor",
+      "text": "codex.projectrebirth.weapon_mods.p7"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:compensator"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:suppressor"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:extended_barrel"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:extended_magazine",
+      "text": "codex.projectrebirth.weapon_mods.p11"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:extended_magazine"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:quick_magazine"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:underbarrel_grenade_launcher",
+      "text": "codex.projectrebirth.weapon_mods.p14"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:weapon_flashlight"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:laser_sight"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:underbarrel_grenade_launcher"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:blueprint_suppressor",
+      "text": "codex.projectrebirth.weapon_mods.p18"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.weapon_mods.p19"
+    }
+  ]
+}

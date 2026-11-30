@@ -6,5 +6,11 @@
     "armor_piercing": "projectrebirth:assault_rifle_ammo_armor_piercing",
     "incendiary": "projectrebirth:assault_rifle_ammo_incendiary",
     "emp": "projectrebirth:assault_rifle_ammo_emp"
-  }
+  },
+  "mod_slots": [
+    "scope",
+    "barrel",
+    "magazine",
+    "underbarrel"
+  ]
 }

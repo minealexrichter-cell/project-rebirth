@@ -96,9 +96,13 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
         imageHeight = HEIGHT;
     }
 
+    /** 1.10.0, block G: where the stripes of the title end; before the modification button of the weapon workshop. */
+    private int titleEnd;
+
     @Override
     protected void init() {
         super.init();
+        titleEnd = 0;
         search = new UiSearchField(leftPos + ROWS_X, topPos + LIST_Y + 4, ROW_W + 4, 12,
                 Component.translatable("screen.projectrebirth.ui.search_recipe"));
         search.setValue(lastQuery);
@@ -115,6 +119,14 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
                 () -> setFilter(false)).selected(() -> !canMakeOnly));
 
         int buttonY = topPos + 4;
+        // 1.10.0, block G: the weapon workshop also fits modifications to weapons, in a window of its own
+        if (menu.station() == com.projectrebirth.technology.Station.WEAPON_WORKSHOP) {
+            Component mods = Component.translatable("screen.projectrebirth.weapon_modding.open");
+            int modsWidth = font.width(mods) + 12;
+            titleEnd = leftPos + WIDTH - 45 - modsWidth;
+            addRenderableWidget(new UiButton(leftPos + WIDTH - 41 - modsWidth, buttonY, modsWidth, 13, mods, null, 0, UiButton.Look.METAL,
+                    () -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, com.projectrebirth.technology.StationMenu.MODDING_BUTTON)));
+        }
         addRenderableWidget(UiButton.help(leftPos + WIDTH - 37, buttonY, this, menu.station().id()));
         addRenderableWidget(UiButton.icon(leftPos + WIDTH - 21, buttonY, 13, UiSprites.ICON_CLOSE, 7,
                 Component.translatable("screen.projectrebirth.ui.close"), this::onClose));
@@ -340,7 +352,7 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
         int x = leftPos;
         int y = topPos;
         UiPanels.window(graphics, x, y, WIDTH, HEIGHT);
-        if (UiPanels.title(graphics, x, y, WIDTH, title, UiSprites.ICON_STATION, x + WIDTH - 42)) {
+        if (UiPanels.title(graphics, x, y, WIDTH, title, UiSprites.ICON_STATION, titleEnd > 0 ? titleEnd : x + WIDTH - 42)) {
             hints.add(x + 23, y + 5, 200, 11, title);
         }
         State state = state();

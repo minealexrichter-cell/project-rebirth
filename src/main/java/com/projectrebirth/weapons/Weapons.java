@@ -443,6 +443,16 @@ public final class Weapons {
         }
     }
 
+    /** 1.10.0, block G: the shot of the weapon in hand; a suppressor makes it quieter. */
+    private static void playShot(ServerPlayer player, Held held) {
+        WeaponRegistry.WeaponSounds sounds = WeaponRegistry.sounds(held.id());
+        if (sounds != null) {
+            boolean quiet = WeaponModding.suppressed(held.stack());
+            player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), sounds.shot().get(), SoundSource.PLAYERS,
+                    WeaponModding.volume(held.stack()), (quiet ? 1.25f : 0.97f) + player.getRandom().nextFloat() * 0.06f);
+        }
+    }
+
     private static void playAt(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
         player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
     }
@@ -529,7 +539,7 @@ public final class Weapons {
         AmmoKind kind = reloadKind(held);
         // a full magazine of another kind is changed for the chosen one
         boolean sameKind = ammoIn(held.stack()) == 0 || loadedKind(held.stack()) == kind;
-        if (state.isReloading() || sameKind && ammoIn(held.stack()) >= held.stats().magazine().get()) {
+        if (state.isReloading() || sameKind && ammoIn(held.stack()) >= WeaponModding.magazine(held.stack(), held.stats())) {
             return false;
         }
         Item ammo = held.definition().ammoItem(kind);
@@ -546,7 +556,7 @@ public final class Weapons {
         state.chargeStart = WeaponState.NONE;
         state.reloadKind = kind;
         state.reloadSlot = player.getInventory().selected;
-        state.reloadEndTime = player.level().getGameTime() + held.stats().reloadTicks().get();
+        state.reloadEndTime = player.level().getGameTime() + WeaponModding.reloadTicks(held.stack(), held.stats());
         showPose(player);
         play(player, held.id(), WeaponRegistry.WeaponSounds::reload);
         return true;
@@ -658,7 +668,7 @@ public final class Weapons {
         }
         // a stream roars on, it does not bang at every puff
         if (held.definition().method() != WeaponDefinition.FireMethod.STREAM || now >= state.nextRoar) {
-            play(player, held.id(), WeaponRegistry.WeaponSounds::shot);
+            playShot(player, held);
             state.nextRoar = now + 6;
         }
         AmmoKind kind = loadedKind(held.stack());
@@ -668,13 +678,14 @@ public final class Weapons {
             case PROJECTILE -> launch(player, held, state, kind);
             default -> shoot(player, held, state, kind);
         };
-        state.extraSpread = Math.min(state.extraSpread + held.stats().spreadPerShot().get().floatValue(), held.stats().maxExtraSpread().get().floatValue());
+        state.extraSpread = Math.min(state.extraSpread + WeaponModding.spreadPerShot(held.stack(), held.stats()), held.stats().maxExtraSpread().get().floatValue());
         return shot;
     }
 
-    private static double spreadOf(ServerPlayer player, RebirthConfig.WeaponStats stats, WeaponState state) {
+    private static double spreadOf(ServerPlayer player, Held held, WeaponState state) {
         boolean aiming = holdsSurvivorWeapon(player) ? survivorAiming(player) : state.aiming;
-        double spread = (stats.spreadDegrees().get() + state.extraSpread) * (aiming ? stats.aimSpreadMultiplier().get() : 1.0) * shooterSpread(player);
+        // 1.10.0, block G: sights narrow the aimed spread, a laser the spread from the hip, a long barrel both
+        double spread = WeaponModding.spread(held.stack(), held.stats(), state.extraSpread, aiming) * shooterSpread(player);
         if (com.projectrebirth.environment.Emi.disturbed(player)) {
             // interference shakes the aim of a pilot (block E of 1.5.0): at most twice the spread
             spread *= 1.0 + Math.min(1.0, com.projectrebirth.environment.Emi.level(player) * RebirthConfig.EMI_SPREAD.get());
@@ -696,7 +707,7 @@ public final class Weapons {
     /** All pellets of a shot that hit the same target land as one hit; otherwise its moment of invulnerability would swallow the rest. */
     private static Shot shoot(ServerPlayer player, Held held, WeaponState state, AmmoKind kind) {
         RebirthConfig.WeaponStats stats = held.stats();
-        double spread = spreadOf(player, stats, state);
+        double spread = spreadOf(player, held, state);
         int pellets = stats.pellets().get();
         Map<Entity, Float> damageByTarget = new LinkedHashMap<>();
         List<WeaponShotPayload.Pellet> effects = new ArrayList<>(pellets);
@@ -704,7 +715,7 @@ public final class Weapons {
         float onBlocks = versus(held.id(), kind, ProtectionClass.MACHINE);
         for (int i = 0; i < pellets; i++) {
             Vec3 direction = scatter(player.getLookAngle(), spread, player.getRandom());
-            effects.add(trace(player, start, direction, stats.range().get(), damageByTarget, stats, onBlocks));
+            effects.add(trace(player, start, direction, WeaponModding.range(held.stack(), stats), damageByTarget, held.stack(), stats, onBlocks));
         }
         DamageSource source = player.damageSources().source(WeaponRegistry.BULLET, player);
         float total = 0.0f;
@@ -731,13 +742,13 @@ public final class Weapons {
         if (emiFault(player, held)) {
             return new Shot(0, 0, 0.0f);
         }
-        play(player, held.id(), WeaponRegistry.WeaponSounds::shot);
+        playShot(player, held);
         AmmoKind kind = loadedKind(held.stack());
         RebirthConfig.WeaponStats stats = held.stats();
         Level level = player.level();
         Vec3 start = player.getEyePosition();
-        Vec3 direction = scatter(player.getLookAngle(), spreadOf(player, stats, state), player.getRandom());
-        Vec3 end = start.add(direction.scale(stats.range().get()));
+        Vec3 direction = scatter(player.getLookAngle(), spreadOf(player, held, state), player.getRandom());
+        Vec3 end = start.add(direction.scale(WeaponModding.range(held.stack(), stats)));
         BlockHitResult block = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (block.getType() != HitResult.Type.MISS) {
             end = block.getLocation();
@@ -756,7 +767,7 @@ public final class Weapons {
         float total = 0.0f;
         int hits = 0;
         for (Hit hit : along.subList(0, Math.min(pierce, along.size()))) {
-            float dealt = damageAt(stats, hit.distance()) * charge * versus(held.id(), kind, hit.target()) * pvp(held, hit.target());
+            float dealt = damageAt(held.stack(), stats, hit.distance()) * charge * versus(held.id(), kind, hit.target()) * pvp(held, hit.target());
             if (strike(hit.target(), source, dealt)) {
                 applyKind(hit.target(), kind);
             }
@@ -769,10 +780,10 @@ public final class Weapons {
             effects.add(pellet(rayEnd, block.getType() != HitResult.Type.MISS ? WeaponShotPayload.Ending.BLOCK : WeaponShotPayload.Ending.NOTHING));
             if (block.getType() != HitResult.Type.MISS) {
                 com.projectrebirth.machinemind.MindDamage.hit(level, block.getBlockPos(),
-                        damageAt(stats, start.distanceTo(rayEnd)) * charge * versus(held.id(), kind, ProtectionClass.MACHINE));
+                        damageAt(held.stack(), stats, start.distanceTo(rayEnd)) * charge * versus(held.id(), kind, ProtectionClass.MACHINE));
             }
         }
-        state.extraSpread = Math.min(state.extraSpread + stats.spreadPerShot().get().floatValue(), stats.maxExtraSpread().get().floatValue());
+        state.extraSpread = Math.min(state.extraSpread + WeaponModding.spreadPerShot(held.stack(), stats), stats.maxExtraSpread().get().floatValue());
         // 1.10.0, block F: a rail leaves a trail in the air from the muzzle to where it ends
         showEffects(player, held.energy() ? WeaponShotPayload.Effect.RAIL : WeaponShotPayload.Effect.SHOT, effects, SHOT_NOISE);
         return new Shot(1, hits, total);
@@ -784,7 +795,7 @@ public final class Weapons {
         Level level = player.level();
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
-        double range = stats.range().get();
+        double range = WeaponModding.range(held.stack(), stats);
         double cone = held.definition().param(WeaponDefinition.Param.CONE_DEGREES);
         float burn = held.definition().param(WeaponDefinition.Param.BURN_SECONDS);
         DamageSource source = player.damageSources().source(WeaponRegistry.FIRE, player);
@@ -813,7 +824,7 @@ public final class Weapons {
             if (angle > cone + allowance || !inSight(level, player, eye, middle, distance - halfWidth)) {
                 continue;
             }
-            float dealt = damageAt(stats, distance) * versus(held.id(), kind, target);
+            float dealt = damageAt(held.stack(), stats, distance) * versus(held.id(), kind, target);
             if (strike(target, source, dealt)) {
                 target.igniteForSeconds(burn);
             }
@@ -830,9 +841,10 @@ public final class Weapons {
         RebirthConfig.WeaponStats stats = held.stats();
         Level level = player.level();
         Vec3 start = player.getEyePosition();
-        Vec3 direction = scatter(player.getLookAngle(), spreadOf(player, stats, state), player.getRandom());
+        Vec3 direction = scatter(player.getLookAngle(), spreadOf(player, held, state), player.getRandom());
         Map<Entity, Float> first = new LinkedHashMap<>();
-        WeaponShotPayload.Pellet ray = trace(player, start, direction, stats.range().get(), first, stats, versus(held.id(), kind, ProtectionClass.MACHINE));
+        WeaponShotPayload.Pellet ray = trace(player, start, direction, WeaponModding.range(held.stack(), stats), first, held.stack(), stats,
+                versus(held.id(), kind, ProtectionClass.MACHINE));
         List<WeaponShotPayload.Pellet> effects = new ArrayList<>();
         effects.add(ray);
         if (first.isEmpty()) {
@@ -888,9 +900,9 @@ public final class Weapons {
             looks = definition.ammoItem();
         }
         Vec3 look = player.getLookAngle();
-        Vec3 direction = scatter(look, spreadOf(player, held.stats(), state), player.getRandom());
+        Vec3 direction = scatter(look, spreadOf(player, held, state), player.getRandom());
         WeaponProjectile projectile = WeaponProjectile.fired(player, player.getEyePosition().add(look.scale(0.6)), held.id(), kind, looks,
-                held.stats().damage().get().floatValue(), definition.param(WeaponDefinition.Param.BLAST_RADIUS),
+                held.stats().damage().get().floatValue() * WeaponModding.damage(held.stack()), definition.param(WeaponDefinition.Param.BLAST_RADIUS),
                 definition.param(WeaponDefinition.Param.PROJECTILE_GRAVITY), definition.ticks(WeaponDefinition.Param.PROJECTILE_LIFE));
         projectile.shoot(direction.x, direction.y, direction.z, definition.param(WeaponDefinition.Param.PROJECTILE_SPEED), 0.0f);
         projectile.setBlockPower(definition.param(WeaponDefinition.Param.BLOCK_POWER));
@@ -901,6 +913,48 @@ public final class Weapons {
         player.level().addFreshEntity(projectile);
         showEffects(player, WeaponShotPayload.Effect.LAUNCH, List.of(pellet(projectile.position(), WeaponShotPayload.Ending.NOTHING)), SHOT_NOISE);
         return new Shot(1, 0, 0.0f);
+    }
+
+    /**
+     * 1.10.0, block G: the underbarrel grenade launcher of a rifle (its own key): one fragmentation grenade from the inventory,
+     * flying as a grenade launcher's does (its data), with the damage and pause of the modification (config weapons.mods).
+     *
+     * @return whether a grenade was fired
+     */
+    public static boolean fireUnderbarrel(ServerPlayer player) {
+        Held held = usable(player);
+        if (held == null || !WeaponModding.has(held.stack(), WeaponModType.UNDERBARREL_GRENADE_LAUNCHER)) {
+            return false;
+        }
+        WeaponState state = state(player);
+        long now = player.level().getGameTime();
+        if (now < state.nextUnderbarrelShot || state.isReloading()) {
+            return false;
+        }
+        Item grenade = WeaponRegistry.GRENADE.get();
+        if (takeFromInventory(player, grenade, 1) < 1) {
+            player.displayClientMessage(Component.translatable("message.projectrebirth.weapon_mod.no_grenades"), true);
+            return false;
+        }
+        WeaponModType type = WeaponModType.UNDERBARREL_GRENADE_LAUNCHER;
+        state.nextUnderbarrelShot = now + Math.round(WeaponModding.value(type, WeaponModType.Effect.COOLDOWN));
+        WeaponDefinition flight = definition(player.registryAccess(), WeaponRegistry.GRENADE_LAUNCHER.get()).orElse(null);
+        float radius = flight == null ? 3.0f : flight.param(WeaponDefinition.Param.BLAST_RADIUS);
+        float gravity = flight == null ? 0.05f : flight.param(WeaponDefinition.Param.PROJECTILE_GRAVITY);
+        int life = flight == null ? 60 : flight.ticks(WeaponDefinition.Param.PROJECTILE_LIFE);
+        float speed = flight == null ? 1.1f : flight.param(WeaponDefinition.Param.PROJECTILE_SPEED);
+        Vec3 look = player.getLookAngle();
+        WeaponProjectile projectile = WeaponProjectile.fired(player, player.getEyePosition().add(look.scale(0.6)), "grenade_launcher", AmmoKind.STANDARD,
+                grenade, (float) WeaponModding.value(type, WeaponModType.Effect.GRENADE_DAMAGE), radius, gravity, life);
+        projectile.shoot(look.x, look.y, look.z, speed, 0.0f);
+        projectile.setBlockPower(flight == null ? 0.0f : flight.param(WeaponDefinition.Param.BLOCK_POWER));
+        player.level().addFreshEntity(projectile);
+        WeaponRegistry.WeaponSounds sounds = WeaponRegistry.sounds("grenade_launcher");
+        if (sounds != null) {
+            playAt(player, sounds.shot().get(), 0.9f, 1.1f);
+        }
+        showEffects(player, WeaponShotPayload.Effect.LAUNCH, List.of(pellet(projectile.position(), WeaponShotPayload.Ending.NOTHING)), SHOT_NOISE);
+        return true;
     }
 
     /** MELEE: the swing starts; the blow lands after its ticks (in {@link #tick}), or at once without a swing. */
@@ -1056,7 +1110,12 @@ public final class Weapons {
     }
 
     private static void showEffects(ServerPlayer player, WeaponShotPayload.Effect effect, List<WeaponShotPayload.Pellet> pellets, int noise) {
-        com.projectrebirth.environment.LocalEvents.sound(player.serverLevel(), player.blockPosition(), noise);
+        // 1.10.0, block G: a suppressor makes a shot carry less far, for the noise of the place and for the mutants who hear it
+        float quieter = WeaponModding.noise(player.getMainHandItem());
+        com.projectrebirth.environment.LocalEvents.sound(player.serverLevel(), player.blockPosition(), Math.round(noise * quieter));
+        if (effect.isShot()) {
+            heardShot(player, quieter);
+        }
         // Test players have no real client behind them.
         if (player.connection.hasChannel(WeaponShotPayload.TYPE)) {
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new WeaponShotPayload(player.getId(), effect,
@@ -1064,9 +1123,64 @@ public final class Weapons {
         }
     }
 
+    /**
+     * 1.10.0, block G: a weapon flashlight in hand lights where its holder looks, by the invisible light block of the armor's
+     * floodlight (which removes itself if nobody uses it any more). Every 4 ticks; off when the weapon leaves the hand, the holder
+     * dies or goes to another dimension.
+     */
+    public static void updateFlashlight(ServerPlayer player) {
+        boolean lit = player.isAlive() && !player.isSpectator() && WeaponModding.has(player.getMainHandItem(), WeaponModType.FLASHLIGHT);
+        if (!lit && !player.hasData(WeaponRegistry.STATE)) {
+            return;
+        }
+        WeaponState state = state(player);
+        if (state.flashlight != null && !player.level().isLoaded(state.flashlight)) {
+            state.flashlight = null;
+        }
+        BlockPos wanted = lit ? com.projectrebirth.powerarmor.Floodlight.aim(player, WeaponModding.value(WeaponModType.FLASHLIGHT, WeaponModType.Effect.REACH)) : null;
+        state.flashlight = com.projectrebirth.powerarmor.Floodlight.move(player.level(), state.flashlight, wanted);
+    }
+
+    /** The light of a flashlight stays in the dimension it was in: it is let go there. */
+    @SubscribeEvent
+    static void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.hasData(WeaponRegistry.STATE) && state(player).flashlight != null) {
+            net.minecraft.server.level.ServerLevel from = player.server.getLevel(event.getFrom());
+            if (from != null) {
+                com.projectrebirth.powerarmor.Floodlight.clear(from, state(player).flashlight);
+            }
+            state(player).flashlight = null;
+        }
+    }
+
+    /** For tests: where this player's weapon flashlight shines, or null. */
+    @Nullable
+    public static BlockPos flashlightAt(ServerPlayer player) {
+        return player.hasData(WeaponRegistry.STATE) ? state(player).flashlight : null;
+    }
+
+    /**
+     * 1.10.0, block G: mutants within [hostile.hearing] gunshots blocks (shorter with a suppressor) that hunt nobody come to the
+     * shooter. Once a second per player at most: an automatic weapon fires ten times a second.
+     */
+    private static void heardShot(ServerPlayer player, float quieter) {
+        int hearing = RebirthConfig.MUTANT_GUNSHOT_HEARING.get();
+        WeaponState state = state(player);
+        long now = player.level().getGameTime();
+        // the game mode itself (the test player of the game says it is creative whatever its mode)
+        if (hearing <= 0 || now < state.nextHeardShot || !player.gameMode.getGameModeForPlayer().isSurvival()) {
+            return;
+        }
+        state.nextHeardShot = now + 20;
+        double radius = hearing * quieter;
+        if (radius >= 1.0) {
+            com.projectrebirth.hostile.MutantEntity.hearShot(player, radius);
+        }
+    }
+
     /** Follows one bullet to the first target or block on its way and notes the damage it does. */
     private static WeaponShotPayload.Pellet trace(ServerPlayer player, Vec3 start, Vec3 direction, double range, Map<Entity, Float> damageByTarget,
-                                                  RebirthConfig.WeaponStats stats, float blockMultiplier) {
+                                                  ItemStack weapon, RebirthConfig.WeaponStats stats, float blockMultiplier) {
         Level level = player.level();
         Vec3 end = start.add(direction.scale(range));
         WeaponShotPayload.Ending ending = WeaponShotPayload.Ending.NOTHING;
@@ -1080,10 +1194,10 @@ public final class Weapons {
         if (hit != null) {
             end = entryPoint(hit.getEntity(), start, end);
             ending = WeaponShotPayload.Ending.ENTITY;
-            damageByTarget.merge(hit.getEntity(), damageAt(stats, start.distanceTo(end)), Float::sum);
+            damageByTarget.merge(hit.getEntity(), damageAt(weapon, stats, start.distanceTo(end)), Float::sum);
         } else if (block.getType() != HitResult.Type.MISS) {
             // 1.9.0, block F: a module of the machine mind is hurt by bullets; it is a machine (1.10.0)
-            com.projectrebirth.machinemind.MindDamage.hit(level, block.getBlockPos(), damageAt(stats, start.distanceTo(end)) * blockMultiplier);
+            com.projectrebirth.machinemind.MindDamage.hit(level, block.getBlockPos(), damageAt(weapon, stats, start.distanceTo(end)) * blockMultiplier);
         }
         return new WeaponShotPayload.Pellet((float) end.x, (float) end.y, (float) end.z, ending);
     }
@@ -1130,10 +1244,16 @@ public final class Weapons {
 
     /** The damage of one bullet or pellet at a distance: full up to the start of the falloff, then less and less up to the range. */
     public static float damageAt(RebirthConfig.WeaponStats stats, double distance) {
-        double start = stats.falloffStart().get();
-        double range = stats.range().get();
+        return damageAt(ItemStack.EMPTY, stats, distance);
+    }
+
+    /** 1.10.0, block G: the same for a weapon with its modifications: a long barrel carries the full damage further, a suppressor takes a little. */
+    public static float damageAt(ItemStack weapon, RebirthConfig.WeaponStats stats, double distance) {
+        double reach = WeaponModding.multiplier(weapon, WeaponModType.Effect.RANGE);
+        double start = stats.falloffStart().get() * reach;
+        double range = stats.range().get() * reach;
         double progress = range <= start ? 0.0 : Mth.clamp((distance - start) / (range - start), 0.0, 1.0);
-        return (float) (stats.damage().get() * Mth.lerp(progress, 1.0, stats.damageAtRange().get()));
+        return (float) (stats.damage().get() * WeaponModding.damage(weapon) * Mth.lerp(progress, 1.0, stats.damageAtRange().get()));
     }
 
     /** Keeps a held trigger firing, runs the reload and lets go of everything that is no longer allowed. Public for tests (mock players do not tick). */
@@ -1219,7 +1339,7 @@ public final class Weapons {
      */
     private static float updateLock(ServerPlayer player, Held held, WeaponState state) {
         int need = held.definition().ticks(WeaponDefinition.Param.LOCK_TICKS);
-        Entity seen = state.aiming ? lookTarget(player, held.stats().range().get()) : null;
+        Entity seen = state.aiming ? lookTarget(player, WeaponModding.range(held.stack(), held.stats())) : null;
         if (seen == null || seen != state.lockTarget) {
             state.lockTarget = seen;
             state.lockTicks = seen == null ? 0 : 1;
@@ -1302,7 +1422,7 @@ public final class Weapons {
             showPose(player);
             return;
         }
-        int magazine = held.stats().magazine().get();
+        int magazine = WeaponModding.magazine(held.stack(), held.stats());
         if (held.energy()) {
             // 1.10.0, block F: as many shots as the cells hold, up to a full magazine; the cells stay, emptier
             int perShot = energyPerShot(held.id());
@@ -1326,7 +1446,7 @@ public final class Weapons {
         rounds += takeFromInventory(player, ammo, Math.min(1, magazine - rounds));
         setAmmo(held.stack(), rounds);
         if (rounds < magazine && player.getInventory().countItem(ammo) > 0) {
-            state.reloadEndTime = now + held.stats().reloadTicks().get();
+            state.reloadEndTime = now + WeaponModding.reloadTicks(held.stack(), held.stats());
             play(player, held.id(), WeaponRegistry.WeaponSounds::reload);
         } else {
             state.stopReload();
@@ -1375,6 +1495,9 @@ public final class Weapons {
         if (event.getEntity() instanceof ServerPlayer player) {
             updateHeavyWalk(player, RebirthConfig.WEAPON_HEAVY_WALK_MULTIPLIER.get());
             tick(player);
+            if (player.tickCount % 4 == 0) {
+                updateFlashlight(player);
+            }
         }
     }
 
@@ -1391,6 +1514,11 @@ public final class Weapons {
     @SubscribeEvent
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         TEST_DEFINITIONS.remove(event.getEntity().getUUID());
+        if (event.getEntity() instanceof ServerPlayer player && player.hasData(WeaponRegistry.STATE)) {
+            WeaponState state = state(player);
+            com.projectrebirth.powerarmor.Floodlight.clear(player.level(), state.flashlight);
+            state.flashlight = null;
+        }
     }
 
     /** A weapon takes both hands. */

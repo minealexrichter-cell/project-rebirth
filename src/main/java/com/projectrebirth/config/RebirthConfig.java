@@ -77,6 +77,12 @@ public final class RebirthConfig {
     public static final ModConfigSpec.IntValue WEAPON_STUN_IMMUNITY_TICKS;
     public static final ModConfigSpec.BooleanValue WEAPON_EXPLOSIONS_BREAK_BLOCKS;
     public static final ModConfigSpec.BooleanValue WEAPON_FIRE_IGNITES_BLOCKS;
+    /** 1.10.0, block G: weapon modifications; the numbers of each one by its id and effect. */
+    public static final ModConfigSpec.BooleanValue WEAPON_MODS_ENABLED;
+    public static final Map<com.projectrebirth.weapons.WeaponModType, Map<com.projectrebirth.weapons.WeaponModType.Effect, ModConfigSpec.DoubleValue>> WEAPON_MOD_VALUES =
+            new java.util.EnumMap<>(com.projectrebirth.weapons.WeaponModType.class);
+    /** 1.10.0, block G: how far mutants hear a shot and come to the shooter; a suppressor shortens it. */
+    public static final ModConfigSpec.IntValue MUTANT_GUNSHOT_HEARING;
     /** 1.10.0, block E: how much wider the shots of survivors' weapons spread, by who shoots (human first, then the body classes). */
     public static final ModConfigSpec.DoubleValue SURVIVOR_SPREAD_HUMAN;
     public static final Map<String, ModConfigSpec.DoubleValue> SURVIVOR_SPREAD_BODY = new HashMap<>();
@@ -1631,6 +1637,8 @@ public final class RebirthConfig {
                 .push("hearing");
         MUTANT_HEARING = builder.comment("Mutants").defineInRange("mutants", 16, 0, 64);
         MACHINE_HEARING = builder.comment("Machines of the machine mind and of the ruins (patrol robots, mechs)").defineInRange("machines", 16, 0, 64);
+        MUTANT_GUNSHOT_HEARING = builder.comment("1.10.0, block G: mutants this many blocks from a shot of a player come to the shooter (a suppressor shortens it); 0 = never")
+                .defineInRange("gunshots", 32, 0, 128);
         builder.pop();
         builder.pop();
 
@@ -1906,6 +1914,30 @@ public final class RebirthConfig {
         CHARGER_RECEIVE = builder.comment("Energy the stand takes in per tick").defineInRange("receivePerTick", 400, 1, 1_000_000_000);
         CHARGER_RATE = builder.comment("Energy each cell on the stand gets per tick (also the rate of a charging pad for a cell)").defineInRange("cellRatePerTick", 25, 1, 1_000_000);
         builder.pop();
+        builder.pop();
+        builder.comment("1.10.0, block G: weapon modifications (sights, barrel parts, magazines, underbarrel parts), fitted in the weapon workshop.",
+                "Each number is a multiplier (1 = no change) unless its comment says otherwise").push("mods");
+        WEAPON_MODS_ENABLED = builder.comment("Off: modifications cannot be fitted and the fitted ones do nothing (they stay on the weapons)")
+                .define("enabled", true);
+        for (com.projectrebirth.weapons.WeaponModType type : com.projectrebirth.weapons.WeaponModType.values()) {
+            builder.push(type.id());
+            Map<com.projectrebirth.weapons.WeaponModType.Effect, ModConfigSpec.DoubleValue> values = new java.util.EnumMap<>(com.projectrebirth.weapons.WeaponModType.Effect.class);
+            for (var entry : type.defaults().entrySet()) {
+                var effect = entry.getKey();
+                String comment = switch (effect) {
+                    case ZOOM -> "How much closer the view comes while aiming (a value, 1 = as the usual scope)";
+                    case REACH -> "Blocks the beam or the light reaches (a value)";
+                    case HIGHLIGHT_RANGE -> "Blocks within which the living are seen through walls while aiming (a value)";
+                    case COOLDOWN -> "Ticks between two grenades (a value)";
+                    case GRENADE_DAMAGE -> "Damage of the grenade at the middle of its burst (a value)";
+                    case NOISE -> "How far the noise of a shot carries (mutants, the noise of a place)";
+                    default -> effect.key;
+                };
+                values.put(effect, builder.comment(comment).defineInRange(effect.key, entry.getValue(), 0.0, 1000.0));
+            }
+            WEAPON_MOD_VALUES.put(type, values);
+            builder.pop();
+        }
         builder.pop();
         builder.pop();
 

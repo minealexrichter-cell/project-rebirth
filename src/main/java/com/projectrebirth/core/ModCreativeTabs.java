@@ -237,6 +237,8 @@ public final class ModCreativeTabs {
         out.accept(WeaponRegistry.GRENADE_EMP.get());
         out.accept(WeaponRegistry.FLAMETHROWER_FUEL.get());
         out.accept(GarrisonRegistry.ROCKET.get());
+        WeaponRegistry.MOD_ITEMS.values().forEach(mod -> out.accept(mod.get()));
+        WeaponRegistry.BLUEPRINTS.values().forEach(blueprint -> out.accept(blueprint.get()));
     }
 
     private static void garrison(Consumer<ItemLike> out) {

@@ -88,8 +88,24 @@ public record FabricationRecipe(Station station, List<SizedIngredient> ingredien
     /** Removes the ingredients from the stacks, which must contain them. */
     public void consume(List<ItemStack> stacks) {
         for (SizedIngredient ingredient : ingredients) {
-            take(stacks, ingredient);
+            if (!isKept(ingredient)) {
+                take(stacks, ingredient);
+            }
         }
+    }
+
+    /** 1.10.0, block G: an ingredient that is only needed, not used up (a blueprint). */
+    public static boolean isKept(SizedIngredient ingredient) {
+        ItemStack[] items = ingredient.ingredient().getItems();
+        if (items.length == 0) {
+            return false;
+        }
+        for (ItemStack item : items) {
+            if (!(item.getItem() instanceof KeptInRecipe)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Takes up to the ingredient's count from the stacks; returns how many are still missing. */

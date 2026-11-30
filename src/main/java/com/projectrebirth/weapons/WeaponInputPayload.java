@@ -22,7 +22,9 @@ public record WeaponInputPayload(Input input) implements CustomPacketPayload {
         /** 1.10.0: the next kind of rounds for the next reload. */
         CYCLE_AMMO,
         /** 1.10.0: the next weapon from a mount of the armor. */
-        SWAP_MOUNT
+        SWAP_MOUNT,
+        /** 1.10.0, block G: the underbarrel grenade launcher of the weapon in hand. */
+        UNDERBARREL
     }
 
     @Override
@@ -35,7 +37,7 @@ public record WeaponInputPayload(Input input) implements CustomPacketPayload {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("2").playToServer(TYPE, STREAM_CODEC, WeaponInputPayload::handle);
+        event.registrar("3").playToServer(TYPE, STREAM_CODEC, WeaponInputPayload::handle);
     }
 
     private static void handle(WeaponInputPayload payload, IPayloadContext context) {
@@ -50,6 +52,7 @@ public record WeaponInputPayload(Input input) implements CustomPacketPayload {
             case RELOAD -> Weapons.startReload(player);
             case CYCLE_AMMO -> Weapons.cycleAmmo(player);
             case SWAP_MOUNT -> Weapons.swapMount(player);
+            case UNDERBARREL -> Weapons.fireUnderbarrel(player);
         }
     }
 }

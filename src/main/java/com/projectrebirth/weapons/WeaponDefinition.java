@@ -30,9 +30,11 @@ import net.minecraft.world.item.Items;
  * @param variants the other kinds of rounds it loads (1.10.0): armor-piercing, incendiary, EMP
  * @param weight   what it costs to carry in the hands of an armor (1.10.0); nothing while it hangs on a mount
  * @param display  how the helmet shows the magazine: rounds, fuel or energy
+ * @param modSlots where modifications are fitted (1.10.0, block G); none for a weapon that takes none
  */
 public record WeaponDefinition(Optional<Holder<Item>> ammo, FireMode fireMode, ReloadMode reload, boolean scope, FireMethod method,
-                               Map<String, Float> params, Map<AmmoKind, Holder<Item>> variants, Weight weight, Display display) {
+                               Map<String, Float> params, Map<AmmoKind, Holder<Item>> variants, Weight weight, Display display,
+                               java.util.List<WeaponModSlot> modSlots) {
     public static final Codec<WeaponDefinition> CODEC = RecordCodecBuilder.<WeaponDefinition>create(instance -> instance.group(
             BuiltInRegistries.ITEM.holderByNameCodec().optionalFieldOf("ammo").forGetter(WeaponDefinition::ammo),
             FireMode.CODEC.optionalFieldOf("fire_mode", FireMode.SEMI_AUTOMATIC).forGetter(WeaponDefinition::fireMode),
@@ -43,12 +45,13 @@ public record WeaponDefinition(Optional<Holder<Item>> ammo, FireMode fireMode, R
             Codec.unboundedMap(AmmoKind.CODEC, BuiltInRegistries.ITEM.holderByNameCodec()).optionalFieldOf("variants", Map.of())
                     .forGetter(WeaponDefinition::variants),
             Weight.CODEC.optionalFieldOf("weight", Weight.NONE).forGetter(WeaponDefinition::weight),
-            Display.CODEC.optionalFieldOf("display", Display.ROUNDS).forGetter(WeaponDefinition::display)
+            Display.CODEC.optionalFieldOf("display", Display.ROUNDS).forGetter(WeaponDefinition::display),
+            WeaponModSlot.CODEC.listOf().optionalFieldOf("mod_slots", java.util.List.of()).forGetter(WeaponDefinition::modSlots)
     ).apply(instance, WeaponDefinition::new)).validate(WeaponDefinition::validate);
 
     /** The guns of 1.2: an instant ray, no variants, no weight. */
     public static WeaponDefinition simple(Holder<Item> ammo, FireMode fireMode, ReloadMode reload, boolean scope) {
-        return new WeaponDefinition(Optional.of(ammo), fireMode, reload, scope, FireMethod.HITSCAN, Map.of(), Map.of(), Weight.NONE, Display.ROUNDS);
+        return new WeaponDefinition(Optional.of(ammo), fireMode, reload, scope, FireMethod.HITSCAN, Map.of(), Map.of(), Weight.NONE, Display.ROUNDS, java.util.List.of());
     }
 
     private static DataResult<WeaponDefinition> validate(WeaponDefinition definition) {
@@ -68,15 +71,19 @@ public record WeaponDefinition(Optional<Holder<Item>> ammo, FireMode fireMode, R
 
     /** The same weapon fired another way; for tests and data packs that build on a gun. */
     public WeaponDefinition withMethod(FireMethod method, Map<String, Float> params) {
-        return new WeaponDefinition(ammo, fireMode, reload, scope, method, params, variants, weight, display);
+        return new WeaponDefinition(ammo, fireMode, reload, scope, method, params, variants, weight, display, modSlots);
     }
 
     public WeaponDefinition withVariants(Map<AmmoKind, Holder<Item>> variants) {
-        return new WeaponDefinition(ammo, fireMode, reload, scope, method, params, variants, weight, display);
+        return new WeaponDefinition(ammo, fireMode, reload, scope, method, params, variants, weight, display, modSlots);
+    }
+
+    public WeaponDefinition withModSlots(java.util.List<WeaponModSlot> modSlots) {
+        return new WeaponDefinition(ammo, fireMode, reload, scope, method, params, variants, weight, display, modSlots);
     }
 
     public WeaponDefinition withWeight(Weight weight) {
-        return new WeaponDefinition(ammo, fireMode, reload, scope, method, params, variants, weight, display);
+        return new WeaponDefinition(ammo, fireMode, reload, scope, method, params, variants, weight, display, modSlots);
     }
 
     /** The standard rounds, or air for a melee weapon. */

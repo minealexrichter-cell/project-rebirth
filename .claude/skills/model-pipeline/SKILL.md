@@ -36,7 +36,8 @@ description: Как делать и переэкспортировать мод�
    (async () => { try { await RebirthDerived.wreck('<id>'); window.__wr = 'ok'; } catch (e) { window.__wr = String(e.message); } })();
    ```
    затем прочитать `window.__wr`.
-7. `git status` — изменились только ожидаемые файлы. Новые кости, которые показываются по этапам сборки, — в `assets/projectrebirth/assembly_stages/<id>.json`.
+7. **Оружие (1.10, блок G):** после экспорта модели оружия запустить `node blockbench/tools/weapon_mod_points.js` — он заново добавляет пустые кости точек крепления модификаций (`mod_scope`, `mod_barrel`, `mod_magazine`, `mod_underbarrel`) по геометрии модели и слотам из данных оружия.
+8. `git status` — изменились только ожидаемые файлы. Новые кости, которые показываются по этапам сборки, — в `assets/projectrebirth/assembly_stages/<id>.json`.
 
 ## Блоки и текстуры
 

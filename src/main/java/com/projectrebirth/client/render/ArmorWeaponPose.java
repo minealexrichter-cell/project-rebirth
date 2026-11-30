@@ -128,7 +128,7 @@ final class ArmorWeaponPose {
         if (end <= 0L || stats == null) {
             return 0.0f;
         }
-        float left = (end - armor.level().getGameTime()) / (float) stats.reloadTicks().get();
+        float left = (end - armor.level().getGameTime()) / (float) com.projectrebirth.weapons.WeaponModding.reloadTicks(pilot.getMainHandItem(), stats);
         return Mth.sin(Mth.clamp(1.0f - left, 0.0f, 1.0f) * Mth.PI);
     }
 }

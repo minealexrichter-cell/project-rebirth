@@ -364,7 +364,7 @@ public final class ArmorHelmet {
         Font font = HudDraw.font();
         UiText.line(graphics, UiText.upper(stack.getHoverName()), 4, 3, width - 8, UiColors.AMBER);
         int rounds = Weapons.ammoIn(stack);
-        int magazine = stats.magazine().get();
+        int magazine = com.projectrebirth.weapons.WeaponModding.magazine(stack, stats);
         AmmoKind loaded = Weapons.loadedKind(stack);
         AmmoKind next = Weapons.selectedKind(stack);
         Item nextItem = definition.ammoItem(next) != null ? definition.ammoItem(next) : definition.ammoItem();
@@ -399,7 +399,7 @@ public final class ArmorHelmet {
         long left = reloadEnd - player.level().getGameTime();
         int x = 4;
         if (reloadEnd > 0 && left > 0) {
-            float done = 1.0f - Math.min(1.0f, left / (float) stats.reloadTicks().get());
+            float done = 1.0f - Math.min(1.0f, left / (float) com.projectrebirth.weapons.WeaponModding.reloadTicks(stack, stats));
             UiBars.progress(graphics, 4, 40, width - 8, 5, done, UiColors.AMBER);
         } else if (definition.usesAmmo() && rounds == 0 && reserve > 0 && HudDraw.blinkOn(500)) {
             x += HudDraw.key(graphics, WeaponClient.reloadKey().getTranslatedKeyMessage(), x, 40);

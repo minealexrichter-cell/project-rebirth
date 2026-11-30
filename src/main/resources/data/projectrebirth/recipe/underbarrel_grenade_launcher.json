@@ -1,0 +1,28 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 110,
+  "time": 500,
+  "ingredients": [
+    {
+      "item": "projectrebirth:blueprint_underbarrel_grenade_launcher",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:titanium_ingot",
+      "count": 3
+    },
+    {
+      "tag": "c:ingots/iron",
+      "count": 6
+    },
+    {
+      "item": "projectrebirth:actuator",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:underbarrel_grenade_launcher",
+    "count": 1
+  }
+}

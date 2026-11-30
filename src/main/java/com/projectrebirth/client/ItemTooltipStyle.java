@@ -119,8 +119,8 @@ public final class ItemTooltipStyle {
                 stats.add(stat("⚔", "damage", 0xFF8A7A, number(weapon.damage().get() * Math.max(1, weapon.pellets().get()))));
                 stats.add(stat("⏱", "rate", 0xFFCF85, number(perSecond)));
                 // the magazine is told by the weapon itself (rounds in it of the magazine)
-                more.add(stat("➶", "range", 0xC9D0D6, number(weapon.range().get())));
-                more.add(stat("↻", "reload", 0xC9D0D6, number(weapon.reloadTicks().get() / 20.0)));
+                more.add(stat("➶", "range", 0xC9D0D6, number(com.projectrebirth.weapons.WeaponModding.range(stack, weapon))));
+                more.add(stat("↻", "reload", 0xC9D0D6, number(com.projectrebirth.weapons.WeaponModding.reloadTicks(stack, weapon) / 20.0)));
                 if (weapon.pellets().get() > 1) {
                     more.add(stat("✦", "pellets", 0xC9D0D6, weapon.pellets().get()));
                 }

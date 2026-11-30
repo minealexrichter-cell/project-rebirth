@@ -81,10 +81,16 @@ public final class Floodlight {
                 || !ArmorUpgradeEffects.hasFloodlight(armor)) {
             return null;
         }
-        Level level = armor.level();
-        Vec3 from = pilot.getEyePosition();
-        Vec3 to = from.add(pilot.getLookAngle().scale(RebirthConfig.FLOODLIGHT_RANGE.get()));
-        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, pilot));
+        return aim(pilot, RebirthConfig.FLOODLIGHT_RANGE.get());
+    }
+
+    /** 1.10.0, block G: where a light shone from these eyes along the look would stand (the block before what it hits), or null. */
+    @Nullable
+    public static BlockPos aim(Player holder, double range) {
+        Level level = holder.level();
+        Vec3 from = holder.getEyePosition();
+        Vec3 to = from.add(holder.getLookAngle().scale(range));
+        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, holder));
         BlockPos pos = hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos().relative(hit.getDirection()) : BlockPos.containing(to);
         BlockState state = level.getBlockState(pos);
         return state.isAir() || state.is(PowerArmorRegistry.FLOODLIGHT_LIGHT.get()) ? pos : null;
@@ -93,11 +99,15 @@ public final class Floodlight {
     /** Moves the armor's light; returns where it is now. */
     @Nullable
     public static BlockPos update(PowerArmorEntity armor, @Nullable BlockPos current) {
-        BlockPos wanted = target(armor);
+        return move(armor.level(), current, target(armor));
+    }
+
+    /** 1.10.0, block G: moves a light from where it is to where it is wanted (either may be none); returns where it is now. */
+    @Nullable
+    public static BlockPos move(Level level, @Nullable BlockPos current, @Nullable BlockPos wanted) {
         if (wanted == null ? current == null : wanted.equals(current)) {
             return current;
         }
-        Level level = armor.level();
         if (wanted != null) {
             acquire(level, wanted);
             if (!level.getBlockState(wanted).is(PowerArmorRegistry.FLOODLIGHT_LIGHT.get())) {

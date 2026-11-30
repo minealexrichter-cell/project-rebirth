@@ -58,6 +58,10 @@ public final class WeaponRegistry {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<AmmoKind>> SELECTED_AMMO = COMPONENTS.registerComponentType(
             "selected_ammo", builder -> builder.persistent(AmmoKind.CODEC).networkSynchronized(AmmoKind.STREAM_CODEC));
 
+    /** 1.10.0, block G: the modifications fitted to a weapon; absent means none. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<WeaponMods>> WEAPON_MODS = COMPONENTS.registerComponentType(
+            "weapon_mods", builder -> builder.persistent(WeaponMods.CODEC).networkSynchronized(WeaponMods.STREAM_CODEC));
+
     private static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ProjectRebirth.MOD_ID);
 
     /** 1.10.0: a grenade, rocket or energy ball of a weapon of the PROJECTILE method. */
@@ -134,6 +138,21 @@ public final class WeaponRegistry {
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<CellChargerBlockEntity>> CELL_CHARGER_ENTITY =
             BLOCK_ENTITIES.register("cell_charger", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(CellChargerBlockEntity::new, CELL_CHARGER.get()).build(null));
+
+    /** 1.10.0, block G: the weapon modifications, one item each, and the blueprints of the rare ones. */
+    public static final Map<WeaponModType, DeferredItem<WeaponModItem>> MOD_ITEMS = new java.util.EnumMap<>(WeaponModType.class);
+    public static final Map<WeaponModType, DeferredItem<BlueprintItem>> BLUEPRINTS = new java.util.EnumMap<>(WeaponModType.class);
+
+    static {
+        for (WeaponModType type : WeaponModType.values()) {
+            MOD_ITEMS.put(type, ITEMS.register(type.id(), () -> new WeaponModItem(type, new Item.Properties().stacksTo(1)
+                    .rarity(type.rare() ? net.minecraft.world.item.Rarity.UNCOMMON : net.minecraft.world.item.Rarity.COMMON))));
+            if (type.rare()) {
+                BLUEPRINTS.put(type, ITEMS.register("blueprint_" + type.id(), () -> new BlueprintItem(type, new Item.Properties().stacksTo(1)
+                        .rarity(net.minecraft.world.item.Rarity.RARE))));
+            }
+        }
+    }
 
     /** Fuel of the flamethrower: one unit for one puff of the stream. */
     public static final DeferredItem<Item> FLAMETHROWER_FUEL = ITEMS.registerSimpleItem("flamethrower_fuel");

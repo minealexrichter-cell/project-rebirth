@@ -435,6 +435,10 @@ public class WeaponGameTests {
             boolean uses = ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(processor));
             boolean usesTitanium = ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(titanium));
             boolean usesActuator = ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(actuator));
+            if (result.getItem() instanceof com.projectrebirth.weapons.WeaponModItem) {
+                // 1.10.0, block G: weapon modifications are parts, not a weapon and not rounds (ArsenalModsGameTests)
+                continue;
+            }
             if (result.is(WeaponRegistry.SHIELD_PROJECTOR.get()) || result.is(WeaponRegistry.WEAPON_ENERGY_CELL.get())) {
                 // 1.10.0, block E: gear, not a weapon and not rounds
                 continue;

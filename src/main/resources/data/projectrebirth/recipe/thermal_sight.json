@@ -1,0 +1,32 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 102,
+  "time": 500,
+  "ingredients": [
+    {
+      "item": "projectrebirth:blueprint_thermal_sight",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:titanium_ingot",
+      "count": 2
+    },
+    {
+      "item": "projectrebirth:processor",
+      "count": 2
+    },
+    {
+      "item": "minecraft:glass_pane",
+      "count": 2
+    },
+    {
+      "item": "projectrebirth:power_cell",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:thermal_sight",
+    "count": 1
+  }
+}

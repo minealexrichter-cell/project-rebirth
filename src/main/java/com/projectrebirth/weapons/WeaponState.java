@@ -37,6 +37,12 @@ public class WeaponState {
     int lockTicks;
     /** The game time from which a stream roars again. */
     long nextRoar;
+    /** 1.10.0, block G: the game time from which mutants hear this player's shots again (once a second is enough). */
+    long nextHeardShot;
+    /** 1.10.0, block G: the game time from which the underbarrel launcher fires again. */
+    long nextUnderbarrelShot;
+    /** 1.10.0, block G: where the light of a weapon flashlight stands, or null. */
+    net.minecraft.core.BlockPos flashlight;
     /** The progress last shown on the armor, so that it is sent only when it changes. */
     float shownProgress;
 

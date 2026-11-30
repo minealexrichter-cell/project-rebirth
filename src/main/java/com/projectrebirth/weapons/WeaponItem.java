@@ -78,7 +78,7 @@ public class WeaponItem extends Item {
         if (RebirthConfig.SERVER_SPEC.isLoaded()) {
             RebirthConfig.WeaponStats stats = RebirthConfig.weapon(BuiltInRegistries.ITEM.getKey(this).getPath());
             if (stats != null && !isMelee(context)) {
-                tooltip.add(Component.translatable("tooltip.projectrebirth.weapon.magazine", Weapons.ammoIn(stack), stats.magazine().get())
+                tooltip.add(Component.translatable("tooltip.projectrebirth.weapon.magazine", Weapons.ammoIn(stack), WeaponModding.magazine(stack, stats))
                         .withStyle(ChatFormatting.AQUA));
             }
         }
@@ -86,6 +86,11 @@ public class WeaponItem extends Item {
         AmmoKind kind = Weapons.loadedKind(stack);
         if (kind != AmmoKind.STANDARD && Weapons.ammoIn(stack) > 0) {
             tooltip.add(Component.translatable("tooltip.projectrebirth.weapon.kind", Component.translatable(kind.translationKey())).withStyle(ChatFormatting.AQUA));
+        }
+        // 1.10.0, block G: the fitted modifications
+        for (var entry : WeaponModding.of(stack).fitted().entrySet()) {
+            tooltip.add(Component.translatable("tooltip.projectrebirth.weapon.mod", Component.translatable(entry.getKey().translationKey()),
+                    Component.translatable(entry.getValue().translationKey())).withStyle(ChatFormatting.GREEN));
         }
         tooltip.add(Component.translatable(survivor ? "tooltip.projectrebirth.weapon.survivor" : "tooltip.projectrebirth.weapon.needs_armor")
                 .withStyle(ChatFormatting.GRAY));

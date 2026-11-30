@@ -135,6 +135,17 @@ public abstract class MutantEntity extends Monster implements GeoEntity {
     public static final net.minecraft.tags.TagKey<EntityType<?>> PREY = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
             com.projectrebirth.ProjectRebirth.id("mutant_prey"));
 
+    /**
+     * 1.10.0, block G: a shot was heard: mutants within the radius that hunt nobody now go for the shooter (the lore: they come
+     * to the noise). Server only.
+     */
+    public static void hearShot(Player shooter, double radius) {
+        for (MutantEntity mutant : shooter.level().getEntitiesOfClass(MutantEntity.class, shooter.getBoundingBox().inflate(radius),
+                mutant -> mutant.isAlive() && mutant.getTarget() == null && !mutant.isNoAi() && mutant.distanceToSqr(shooter) <= radius * radius)) {
+            mutant.setTarget(shooter);
+        }
+    }
+
     /** What mutants hunt besides players: villagers, animals, garrison machines and the tag projectrebirth:mutant_prey. */
     public static boolean isPrey(net.minecraft.world.entity.LivingEntity target) {
         if (target instanceof MutantEntity || !target.isAlive() || RebirthConfig.SERVER_SPEC.isLoaded() && !RebirthConfig.MUTANTS_HUNT.get()) {

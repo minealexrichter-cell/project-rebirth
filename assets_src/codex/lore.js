@@ -427,6 +427,14 @@ module.exports = {
         note: ['L.: Something loud in the hands, a rifle on the back. Switch, do not reload.',
             'Л.: В руках что-нибудь громкое, на спине винтовка. Меняй, а не перезаряжай.']
     },
+    weapon_mods: {
+        en: ['Union weapons were built around a common rail and a common thread: a sight, a muzzle device or a light from one rifle fits the next. Supply counted on it; so do we.',
+            'The drawings of the rarer parts were not printed for the field. What is left of them is in the vaults of the bases and in the memory of the machines that looted them first.'],
+        ru: ['Оружие Союза строилось под общую планку и общую резьбу: прицел, дульное устройство или фонарь с одной винтовки подходит к следующей. Снабжение рассчитывало на это; мы тоже.',
+            'Чертежи редких деталей в войска не выдавались. То, что от них осталось, лежит в хранилищах баз и в памяти машин, которые разграбили их первыми.'],
+        note: ['L.: The suppressor does not make you silent. It makes them come later. Use the difference.',
+            'Л.: Глушитель не делает тебя бесшумным. Он делает так, что они приходят позже. Пользуйся разницей.']
+    },
 
     // ================================================================ factions
     factions: {

@@ -1,0 +1,14 @@
+{
+  "cost": [
+    {
+      "id": "minecraft:emerald",
+      "count": 16
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:blueprint_suppressor",
+    "count": 1
+  },
+  "weight": 1,
+  "min_stage": 3
+}

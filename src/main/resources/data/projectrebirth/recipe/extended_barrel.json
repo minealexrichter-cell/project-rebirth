@@ -1,0 +1,20 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 105,
+  "time": 250,
+  "ingredients": [
+    {
+      "tag": "c:ingots/iron",
+      "count": 6
+    },
+    {
+      "item": "projectrebirth:titanium_ingot",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:extended_barrel",
+    "count": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "cost": [
+    {
+      "id": "minecraft:emerald",
+      "count": 20
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:blueprint_underbarrel_grenade_launcher",
+    "count": 1
+  },
+  "weight": 1,
+  "min_stage": 3
+}

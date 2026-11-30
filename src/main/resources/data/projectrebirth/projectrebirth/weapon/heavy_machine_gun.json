@@ -15,5 +15,10 @@
   "weight": {
     "speed": 0.75,
     "recoil": 1
-  }
+  },
+  "mod_slots": [
+    "scope",
+    "magazine",
+    "underbarrel"
+  ]
 }

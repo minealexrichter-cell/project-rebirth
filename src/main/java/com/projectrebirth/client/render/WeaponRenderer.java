@@ -26,6 +26,19 @@ public final class WeaponRenderer extends GeoObjectRenderer<WeaponView> {
     private static final String MUZZLE = "muzzle";
     private static final String FLASH = "muzzle_flash";
     private static final String EJECTION = "ejection_port";
+    /** 1.10.0, block G: a sight fitted takes the place of the weapon's own. */
+    private static final String SIGHT = "sight";
+    /**
+     * 1.10.0, block G: how big the parts of modifications are on each weapon (their models are made for the rifles of power
+     * armor); a weapon not listed takes 1.
+     */
+    private static final java.util.Map<String, Float> MOD_SCALE = java.util.Map.of(
+            "pistol", 0.5f, "submachine_gun", 0.6f, "carbine", 0.7f, "heavy_machine_gun", 1.2f, "heavy_rifle", 1.1f,
+            "rail_rifle", 1.1f, "rocket_launcher", 1.1f, "flamethrower", 1.1f, "grenade_launcher", 1.1f);
+    private static final java.util.Map<com.projectrebirth.weapons.WeaponModType, net.minecraft.world.item.ItemStack> MOD_STACKS =
+            new java.util.EnumMap<>(com.projectrebirth.weapons.WeaponModType.class);
+    /** The places of the fitted parts, taken while the model is drawn; they are drawn after it (another kind of drawing). */
+    private final java.util.List<java.util.Map.Entry<PoseStack.Pose, com.projectrebirth.weapons.WeaponModType>> modPoses = new java.util.ArrayList<>();
 
     /** How a drawing relates to the world, to learn where the muzzle is. */
     public enum Space {
@@ -76,8 +89,32 @@ public final class WeaponRenderer extends GeoObjectRenderer<WeaponView> {
         }
         // The renderer moves a model to the middle of a block; here the grip stays at the point given.
         poseStack.translate(-0.5f, -0.51f, -0.5f);
+        modPoses.clear();
         render(poseStack, view, buffers, null, null, light, partialTick);
+        drawMods(view, buffers, light);
         poseStack.popPose();
+    }
+
+    /** 1.10.0, block G: the parts of the fitted modifications, each an item model at its bone of the weapon. */
+    private void drawMods(WeaponView view, MultiBufferSource buffers, int light) {
+        if (modPoses.isEmpty()) {
+            return;
+        }
+        float scale = MOD_SCALE.getOrDefault(view.id(), 1.0f);
+        var itemRenderer = Minecraft.getInstance().getItemRenderer();
+        for (var entry : modPoses) {
+            net.minecraft.world.item.ItemStack stack = MOD_STACKS.computeIfAbsent(entry.getValue(), com.projectrebirth.weapons.WeaponModding::item);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            PoseStack at = new PoseStack();
+            at.last().pose().set(entry.getKey().pose());
+            at.last().normal().set(entry.getKey().normal());
+            at.scale(scale, scale, scale);
+            itemRenderer.renderStatic(stack, net.minecraft.world.item.ItemDisplayContext.NONE, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+                    at, buffers, Minecraft.getInstance().level, 0);
+        }
+        modPoses.clear();
     }
 
     @Override
@@ -85,6 +122,9 @@ public final class WeaponRenderer extends GeoObjectRenderer<WeaponView> {
                           boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
         // the flash bone only marks the place; the flash itself is drawn as glowing planes (see drawFlash)
         getGeoModel().getBone(FLASH).ifPresent(bone -> bone.setHidden(true));
+        // the bones are shared by every drawing of this model: set each time
+        boolean sight = view.mods().in(com.projectrebirth.weapons.WeaponModSlot.SCOPE) != null;
+        getGeoModel().getBone(SIGHT).ifPresent(bone -> bone.setHidden(sight));
         super.preRender(poseStack, view, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
     }
 
@@ -95,7 +135,16 @@ public final class WeaponRenderer extends GeoObjectRenderer<WeaponView> {
         if (space != Space.NONE && (name.equals(MUZZLE) || name.equals(EJECTION))) {
             track(poseStack, view, bone, name.equals(MUZZLE));
         }
-        if (name.equals(FLASH) && view.flashAge() < 1.0f) {
+        if (name.startsWith("mod_")) {
+            for (com.projectrebirth.weapons.WeaponModSlot slot : com.projectrebirth.weapons.WeaponModSlot.values()) {
+                com.projectrebirth.weapons.WeaponModType fitted = view.mods().in(slot);
+                if (fitted != null && name.equals(slot.bone())) {
+                    modPoses.add(java.util.Map.entry(MuzzleFlash.capture(poseStack, bone), fitted));
+                }
+            }
+        }
+        // 1.10.0, block G: a suppressor hides the flash
+        if (name.equals(FLASH) && view.flashAge() < 1.0f && view.mods().in(com.projectrebirth.weapons.WeaponModSlot.BARREL) != com.projectrebirth.weapons.WeaponModType.SUPPRESSOR) {
             drawFlash(poseStack, view, bone, bufferSource);
         }
         int light = packedLight;

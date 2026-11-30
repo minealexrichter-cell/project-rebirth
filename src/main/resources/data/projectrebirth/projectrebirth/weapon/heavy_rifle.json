@@ -18,5 +18,10 @@
   "weight": {
     "speed": 0.85,
     "recoil": 1
-  }
+  },
+  "mod_slots": [
+    "scope",
+    "barrel",
+    "magazine"
+  ]
 }

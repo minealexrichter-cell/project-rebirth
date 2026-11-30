@@ -214,7 +214,7 @@ public class PowerArmorRenderer extends GeoEntityRenderer<PowerArmorEntity> {
             poseStack.mulPose(Axis.ZP.rotationDegrees(90.0f));
             poseStack.scale(SCALE, SCALE, SCALE);
             poseStack.translate(0.0f, 0.0f, MIDDLE);
-            WeaponRenderer.INSTANCE.draw(poseStack, WeaponView.of(null, stack.getItem()), bufferSource, packedLight, partialTick, WeaponRenderer.Space.NONE);
+            WeaponRenderer.INSTANCE.draw(poseStack, WeaponView.of(null, stack.getItem()).useMods(stack), bufferSource, packedLight, partialTick, WeaponRenderer.Space.NONE);
             poseStack.popPose();
         }
     }
@@ -264,7 +264,7 @@ public class PowerArmorRenderer extends GeoEntityRenderer<PowerArmorEntity> {
                 poseStack.pushPose();
                 poseStack.mulPose(Axis.XP.rotation(-ArmorWeaponPose.weaponCorrection()));
                 poseStack.translate(0.0f, WEAPON_IN_FIST, 0.0f);
-                WeaponView view = WeaponView.of(pilot, stack.getItem());
+                WeaponView view = WeaponView.of(pilot, stack.getItem()).useMods(stack);
                 WeaponRenderer.INSTANCE.draw(poseStack, view, bufferSource, packedLight, partialTick,
                         WindowPose.isDrawing() ? WeaponRenderer.Space.NONE : WeaponRenderer.Space.WORLD);
                 poseStack.popPose();

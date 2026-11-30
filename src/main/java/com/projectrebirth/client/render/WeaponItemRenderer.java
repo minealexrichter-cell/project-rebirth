@@ -42,7 +42,7 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
         // 1.10.0, block E: a survivor's gun in first person: its muzzle is not tracked (the shot effects find it themselves)
         boolean firstPerson = context.firstPerson();
         LivingEntity who = loose ? null : holder;
-        WeaponView view = WeaponView.of(who, stack.getItem());
+        WeaponView view = WeaponView.of(who, stack.getItem()).useMods(stack);
         view.update(who, partialTick);
         poseStack.pushPose();
         // The game has moved the drawing to the corner of a block.

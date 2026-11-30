@@ -82,6 +82,26 @@
 					"name": "ejection_port",
 					"parent": "gun",
 					"pivot": [-1.5, 2.5, -2]
+				},
+				{
+					"name": "mod_scope",
+					"parent": "gun",
+					"pivot": [0, 5, -5]
+				},
+				{
+					"name": "mod_barrel",
+					"parent": "gun",
+					"pivot": [0, 2, -20.5]
+				},
+				{
+					"name": "mod_magazine",
+					"parent": "magazine",
+					"pivot": [0, -10.5, -5]
+				},
+				{
+					"name": "mod_underbarrel",
+					"parent": "gun",
+					"pivot": [0, 0.5, -13.75]
 				}
 			]
 		}

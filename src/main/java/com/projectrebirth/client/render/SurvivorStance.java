@@ -144,7 +144,8 @@ public final class SurvivorStance {
             SurvivorStance.class.getField(name).setFloat(null, value);
             return true;
         } catch (ReflectiveOperationException | IllegalArgumentException e) {
-            return false;
+            // the first-person hold of the pistol is tuned the same way
+            return SurvivorHands.tune(name, value);
         }
     }
 }

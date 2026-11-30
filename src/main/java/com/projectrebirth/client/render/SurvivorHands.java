@@ -37,11 +37,41 @@ public final class SurvivorHands {
 
     private static final Map<String, Hold> HOLDS = Map.of(
             "pistol", new Hold(new Vector3f(0.0f, -3.0f, -0.6f), new Vector3f(0.0f, -4.0f, -1.0f), 5.4f, 0.5f, false,
-                    // owner's change: the pistol held out at the right, its muzzle turned in, so that its side is seen
+                    // the pistol's hip place, turn and size come from the tunable fields below (hold())
                     new Vector3f(0.3f, -0.24f, -0.64f), 14.0f),
             "submachine_gun", new Hold(new Vector3f(0.0f, -3.0f, 1.5f), new Vector3f(0.0f, -3.0f, -8.5f), 7.3f, 0.55f, true, new Vector3f(0.22f, -0.2f, -0.56f), 5.0f),
             "carbine", new Hold(new Vector3f(0.0f, -3.0f, 1.5f), new Vector3f(0.0f, -0.5f, -14.0f), 7.4f, 0.5f, true, new Vector3f(0.22f, -0.2f, -0.56f), 5.0f));
     private static final Hold DEFAULT = HOLDS.get("carbine");
+
+    /**
+     * Owner's change: the pistol at rest as Scorched Guns holds its Defender pistol: bigger, higher and nearer the middle,
+     * the muzzle turned in to the crosshair and a little up. Not final, so that a development client can tune it.
+     */
+    public static float pistolX = 0.33f;
+    public static float pistolY = -0.27f;
+    public static float pistolZ = -0.64f;
+    public static float pistolYaw = 40.0f;
+    public static float pistolPitch = 7.0f;
+    public static float pistolRoll = 0.0f;
+    public static float pistolScale = 0.56f;
+
+    private static Hold hold(String id) {
+        if (id.equals("pistol")) {
+            Hold base = HOLDS.get("pistol");
+            return new Hold(base.grip(), base.support(), base.sightHeight(), pistolScale, false, new Vector3f(pistolX, pistolY, pistolZ), pistolYaw);
+        }
+        return HOLDS.getOrDefault(id, DEFAULT);
+    }
+
+    /** For the development client: sets a tuning value by name; false if there is no such value. */
+    public static boolean tune(String name, float value) {
+        try {
+            SurvivorHands.class.getField(name).setFloat(null, value);
+            return true;
+        } catch (ReflectiveOperationException | IllegalArgumentException e) {
+            return false;
+        }
+    }
 
     private static final float AT_EYE_Z = -0.45f;
     private static final float HIP_PITCH = 3.0f;
@@ -63,7 +93,8 @@ public final class SurvivorHands {
         WeaponView view = WeaponView.of(player, stack.getItem());
         float partialTick = event.getPartialTick();
         view.update(player, partialTick);
-        Hold hold = HOLDS.getOrDefault(view.id(), DEFAULT);
+        Hold hold = hold(view.id());
+        boolean pistol = view.id().equals("pistol");
         // a two-handed gun takes the other hand too: whatever it holds stays out of sight
         if (event.getHand() != InteractionHand.MAIN_HAND) {
             return true;
@@ -84,7 +115,8 @@ public final class SurvivorHands {
         float reload = reloadDip(player, stack);
         Matrix4f gun = new Matrix4f().translate(place)
                 .rotateY(side * hold.hipYaw() * (1.0f - aim) * Mth.DEG_TO_RAD)
-                .rotateX((HIP_PITCH * (1.0f - aim) + kick * (6.0f - 4.0f * aim)) * Mth.DEG_TO_RAD)
+                .rotateX(((HIP_PITCH + (pistol ? pistolPitch : 0.0f)) * (1.0f - aim) + kick * (6.0f - 4.0f * aim)) * Mth.DEG_TO_RAD)
+                .rotateZ(side * (pistol ? pistolRoll : 0.0f) * (1.0f - aim) * Mth.DEG_TO_RAD)
                 // during a reload the gun tips over to show its magazine
                 .rotateZ(side * reload * 25.0f * Mth.DEG_TO_RAD)
                 .scale(hold.scale());

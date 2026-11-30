@@ -392,6 +392,21 @@ category('armor', P + 'power_armor', 'Power Armor', 'Силовая броня',
             'Энергоячейка оружия: стенка берёт энергию из ячеек в инвентаре. ПКМ ячейкой по аккумулятору — зарядить. В ЭМИ-бурю проектор может дать сбой, а поле слабеет.'),
         recipe(P + 'weapon_energy_cell')
     ]),
+    entry('energy_weapons', P + 'rail_rifle', 5, 1, ['arsenal'], 'Energy Weapons', 'Энергетическое оружие', [
+        item(P + 'rail_rifle', 'Rail rifle: hold the trigger to charge it (2 seconds), let go to fire. A full charge does 70 damage to everything on its line, up to 16 targets, and leaves a red trail in the air; a weaker charge does its part. Strong against heavy machines and the Calamity, wasted on the living. 4 shots per load, a long reload.',
+            'Рельсовая винтовка: удерживайте спуск, чтобы зарядить (2 секунды), отпустите — выстрел. Полный заряд наносит 70 урона всему на линии, до 16 целей, и оставляет в воздухе красный след; неполный — свою долю. Сильна против тяжёлых машин и «Бедствия», против живого расточительна. 4 выстрела на загрузку, долгая перезарядка.'),
+        recipe(P + 'rail_rifle'),
+        item(P + 'arc_emitter', 'Arc emitter: an arc hits the first target in front and jumps to the next nearest, up to 5 targets within 6 blocks, each a fifth weaker. Made for groups of machines of the mind; the living hardly feel it. 30 discharges per load.',
+            'Дуговой излучатель: дуга бьёт первую цель впереди и перескакивает на ближайшую следующую, до 5 целей в пределах 6 блоков, каждая на пятую часть слабее. Против групп машин разума; живое её почти не чувствует. 30 разрядов на загрузку.'),
+        recipe(P + 'arc_emitter'),
+        item(P + 'calamity_coil', 'Both are made from the loot of the mind: chips of its computers and the field coils of the Calamity (a siege crab sometimes carries one too).',
+            'Оба делаются из добычи разума: чипов его компьютеров и полевых катушек «Бедствия» (иногда катушка есть и у осадного краба).'),
+        item(P + 'cell_charger', 'They take no rounds: a reload fills the weapon from the weapon energy cells in your inventory (rail 200 per shot, arc 30), the cells stay. Charge the cells on the charging stand (four at once, from a cable or a battery or generator standing next to it), in the place of the battery of a charging pad, or by right-clicking a battery or a generator.',
+            'Патронов у них нет: перезарядка наполняет оружие из энергоячеек оружия в инвентаре (рельса — 200 за выстрел, дуга — 30), ячейки остаются. Заряжайте ячейки на зарядной подставке (четыре сразу, от кабеля или от стоящего рядом аккумулятора или генератора), в гнезде аккумулятора зарядной платформы или ПКМ по аккумулятору или генератору.'),
+        recipe(P + 'cell_charger'),
+        text('In an electromagnetic storm an energy weapon may fail: the shot is spent and only crackles. The EMI screen of the armor keeps most of the storm off. Against players and the armors they pilot energy weapons do half damage.',
+            'В ЭМИ-бурю энергетическое оружие может дать сбой: выстрел тратится и только трещит. ЭМИ-экран брони держит бóльшую часть бури. По игрокам и броне, которой они управляют, энергетическое оружие наносит половину урона.')
+    ]),
     entry('heavy_melee', P + 'hydraulic_hammer', 1, 5, ['arsenal'], 'Heavy Melee', 'Тяжёлый ближний бой', [
         item(P + 'vibro_machete', 'Vibro machete: quick blows, two and a half a second, in a wide arc in front. Blows in a series (each within a second of the one before) hit harder, up to four. Strong against the living and swarms, weak against machines. Light.',
             'Вибромачете: быстрые удары, два с половиной в секунду, широкой дугой впереди. Удары серией (каждый не позже секунды после предыдущего) сильнее, до четырёх. Сильно против живого и роёв, слабо против машин. Лёгкий.'),

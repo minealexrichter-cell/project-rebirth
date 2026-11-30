@@ -1080,5 +1080,85 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "weapon.rail_rifle.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.rail_rifle.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/rail_rifle_shot1",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "projectrebirth:weapon/rail_rifle_shot2",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "weapon.rail_rifle.reload": {
+    "subtitle": "subtitles.projectrebirth.weapon.rail_rifle.reload",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/rail_rifle_reload",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "weapon.rail_rifle.empty": {
+    "subtitle": "subtitles.projectrebirth.weapon.rail_rifle.empty",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/rail_rifle_empty",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "weapon.rail_rifle.charge": {
+    "subtitle": "subtitles.projectrebirth.weapon.rail_rifle.charge",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/rail_rifle_charge",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "weapon.arc_emitter.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.arc_emitter.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/arc_emitter_shot1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "projectrebirth:weapon/arc_emitter_shot2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "weapon.arc_emitter.reload": {
+    "subtitle": "subtitles.projectrebirth.weapon.arc_emitter.reload",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/arc_emitter_reload",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "weapon.arc_emitter.empty": {
+    "subtitle": "subtitles.projectrebirth.weapon.arc_emitter.empty",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/arc_emitter_empty",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "weapon.energy_fault": {
+    "subtitle": "subtitles.projectrebirth.weapon.energy_fault",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/energy_fault",
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

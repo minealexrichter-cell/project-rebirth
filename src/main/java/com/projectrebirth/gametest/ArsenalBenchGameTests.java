@@ -54,7 +54,10 @@ public class ArsenalBenchGameTests {
         // the same with the pilots not firing: what is left is the cost of the mutants and the armors themselves
         // arsenal_kill: no firing, but the nearest mutant falls every 26 ticks, as many as the weapons kill
         boolean kill = "arsenal_kill".equals(bench);
-        boolean idle = "arsenal_idle".equals(bench) || kill;
+        // 1.10.0, block F: arsenal_arc: four arc emitters against a squad of machines of the mind (Rattlers and Reapers);
+        // arsenal_arc_idle: the same squad, nobody fires
+        boolean arc = bench.startsWith("arsenal_arc");
+        boolean idle = "arsenal_idle".equals(bench) || "arsenal_arc_idle".equals(bench) || kill;
         // arsenal_noblocks: firing, but the bursts break no blocks (the cost of the broken blocks and their drops)
         boolean noBlocks = "arsenal_noblocks".equals(bench);
         if (noBlocks) {
@@ -79,7 +82,7 @@ public class ArsenalBenchGameTests {
             ArmorAbility.sync(pilot);
             // arsenal_flame / arsenal_grenade: all four with the one weapon
             boolean flame = "arsenal_flame".equals(bench) || !"arsenal_grenade".equals(bench) && i % 2 == 0;
-            Item weapon = flame ? WeaponRegistry.FLAMETHROWER.get() : WeaponRegistry.GRENADE_LAUNCHER.get();
+            Item weapon = arc ? WeaponRegistry.ARC_EMITTER.get() : flame ? WeaponRegistry.FLAMETHROWER.get() : WeaponRegistry.GRENADE_LAUNCHER.get();
             ItemStack stack = new ItemStack(weapon);
             Weapons.setAmmo(stack, 60);
             pilot.getInventory().selected = 0;
@@ -109,7 +112,8 @@ public class ArsenalBenchGameTests {
                     case 2 -> new BlockPos(1, 2, along);
                     default -> new BlockPos(46, 2, along);
                 };
-                EntityType<? extends Mob> type = switch (helper.getLevel().random.nextInt(3)) {
+                EntityType<? extends Mob> type = arc ? (helper.getLevel().random.nextBoolean() ? com.projectrebirth.machinemind.MindRegistry.RATTLER.get()
+                        : com.projectrebirth.machinemind.MindRegistry.REAPER.get()) : switch (helper.getLevel().random.nextInt(3)) {
                     case 0 -> HostileRegistry.MUTATED_HOUND.get();
                     case 1 -> HostileRegistry.GLOWING_GHOUL.get();
                     default -> HostileRegistry.BRUTE.get();
@@ -142,7 +146,8 @@ public class ArsenalBenchGameTests {
                     Weapons.releaseTrigger(pilot);
                 } else {
                     pilot.lookAt(EntityAnchorArgument.Anchor.EYES, nearest.getBoundingBox().getCenter());
-                    boolean flamer = pilot.getMainHandItem().is(WeaponRegistry.FLAMETHROWER.get());
+                    // the automatic weapons hold the trigger
+                    boolean flamer = pilot.getMainHandItem().is(WeaponRegistry.FLAMETHROWER.get()) || pilot.getMainHandItem().is(WeaponRegistry.ARC_EMITTER.get());
                     if (flamer || tick % 16 == 0) {
                         Weapons.pressTrigger(pilot);
                     }

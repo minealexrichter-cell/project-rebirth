@@ -525,6 +525,23 @@
         };
     });
 
+    // Charging stand of energy cells (1.10.0, block F): a low base with a back panel and a lamp; up to four cells stand in a row
+    // in front of the panel (blockstate cells=0..4); the lamp and the tops of the cells glow while it charges.
+    for (let cells = 0; cells <= 4; cells++) {
+        [false, true].forEach(on => {
+            const elements = [
+                box([1, 0, 1], [15, 3, 15], "mid", {up: "gun"}),
+                without(box([1, 3, 12], [15, 9, 15], "dark", {north: "gun"}), "down"),
+                without(box([7, 9, 13], [9, 10, 14], "gun", {up: on ? "yellow" : "dark", north: on ? "yellow" : "dark"}, on ? GLOW : undefined), "down"),
+                without(box([2, 3, 11], [14, 4, 12], "red"), "down", "south")
+            ];
+            [2, 5, 9, 12].slice(0, cells).forEach(x => elements.push(
+                without(box([x, 3, 6], [x + 2, 8, 9], "gun", {up: "cyan", north: "cyan"}, on ? GLOW : undefined), "down")));
+            MODELS["cell_charger_" + cells + (on ? "_on" : "")] = {parent: "minecraft:block/block",
+                textures: {parts: "projectrebirth:block/machine_parts", particle: "projectrebirth:block/machine_parts"}, elements};
+        });
+    }
+
     // Heater (1.5.0): a box with a glowing grille on every side, corner posts, a plinth and a top plate.
     [false, true].forEach(on => {
         const side = tex('side', [2, 2, 14, 14]);
@@ -989,6 +1006,15 @@
         Object.entries(ROTATIONS).forEach(([facing, y]) => {
             STATES.solar_panel.variants['facing=' + facing + ',working=' + working] = variant(working ? 'solar_panel_on' : 'solar_panel', rotation(y));
         });
+    });
+
+    STATES.cell_charger = {variants: {}};
+    Object.entries(ROTATIONS).forEach(([facing, y]) => {
+        for (let cells = 0; cells <= 4; cells++) {
+            [false, true].forEach(on => {
+                STATES.cell_charger.variants["cells=" + cells + ",charging=" + on + ",facing=" + facing] = variant("cell_charger_" + cells + (on ? "_on" : ""), rotation(y));
+            });
+        }
     });
 
     // Shelter blocks of version 1.4.0.

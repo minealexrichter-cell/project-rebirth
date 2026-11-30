@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "cells=0,charging=false,facing=north": {
+      "model": "projectrebirth:block/cell_charger_0"
+    },
+    "cells=0,charging=true,facing=north": {
+      "model": "projectrebirth:block/cell_charger_0_on"
+    },
+    "cells=1,charging=false,facing=north": {
+      "model": "projectrebirth:block/cell_charger_1"
+    },
+    "cells=1,charging=true,facing=north": {
+      "model": "projectrebirth:block/cell_charger_1_on"
+    },
+    "cells=2,charging=false,facing=north": {
+      "model": "projectrebirth:block/cell_charger_2"
+    },
+    "cells=2,charging=true,facing=north": {
+      "model": "projectrebirth:block/cell_charger_2_on"
+    },
+    "cells=3,charging=false,facing=north": {
+      "model": "projectrebirth:block/cell_charger_3"
+    },
+    "cells=3,charging=true,facing=north": {
+      "model": "projectrebirth:block/cell_charger_3_on"
+    },
+    "cells=4,charging=false,facing=north": {
+      "model": "projectrebirth:block/cell_charger_4"
+    },
+    "cells=4,charging=true,facing=north": {
+      "model": "projectrebirth:block/cell_charger_4_on"
+    },
+    "cells=0,charging=false,facing=east": {
+      "model": "projectrebirth:block/cell_charger_0",
+      "y": 90
+    },
+    "cells=0,charging=true,facing=east": {
+      "model": "projectrebirth:block/cell_charger_0_on",
+      "y": 90
+    },
+    "cells=1,charging=false,facing=east": {
+      "model": "projectrebirth:block/cell_charger_1",
+      "y": 90
+    },
+    "cells=1,charging=true,facing=east": {
+      "model": "projectrebirth:block/cell_charger_1_on",
+      "y": 90
+    },
+    "cells=2,charging=false,facing=east": {
+      "model": "projectrebirth:block/cell_charger_2",
+      "y": 90
+    },
+    "cells=2,charging=true,facing=east": {
+      "model": "projectrebirth:block/cell_charger_2_on",
+      "y": 90
+    },
+    "cells=3,charging=false,facing=east": {
+      "model": "projectrebirth:block/cell_charger_3",
+      "y": 90
+    },
+    "cells=3,charging=true,facing=east": {
+      "model": "projectrebirth:block/cell_charger_3_on",
+      "y": 90
+    },
+    "cells=4,charging=false,facing=east": {
+      "model": "projectrebirth:block/cell_charger_4",
+      "y": 90
+    },
+    "cells=4,charging=true,facing=east": {
+      "model": "projectrebirth:block/cell_charger_4_on",
+      "y": 90
+    },
+    "cells=0,charging=false,facing=south": {
+      "model": "projectrebirth:block/cell_charger_0",
+      "y": 180
+    },
+    "cells=0,charging=true,facing=south": {
+      "model": "projectrebirth:block/cell_charger_0_on",
+      "y": 180
+    },
+    "cells=1,charging=false,facing=south": {
+      "model": "projectrebirth:block/cell_charger_1",
+      "y": 180
+    },
+    "cells=1,charging=true,facing=south": {
+      "model": "projectrebirth:block/cell_charger_1_on",
+      "y": 180
+    },
+    "cells=2,charging=false,facing=south": {
+      "model": "projectrebirth:block/cell_charger_2",
+      "y": 180
+    },
+    "cells=2,charging=true,facing=south": {
+      "model": "projectrebirth:block/cell_charger_2_on",
+      "y": 180
+    },
+    "cells=3,charging=false,facing=south": {
+      "model": "projectrebirth:block/cell_charger_3",
+      "y": 180
+    },
+    "cells=3,charging=true,facing=south": {
+      "model": "projectrebirth:block/cell_charger_3_on",
+      "y": 180
+    },
+    "cells=4,charging=false,facing=south": {
+      "model": "projectrebirth:block/cell_charger_4",
+      "y": 180
+    },
+    "cells=4,charging=true,facing=south": {
+      "model": "projectrebirth:block/cell_charger_4_on",
+      "y": 180
+    },
+    "cells=0,charging=false,facing=west": {
+      "model": "projectrebirth:block/cell_charger_0",
+      "y": 270
+    },
+    "cells=0,charging=true,facing=west": {
+      "model": "projectrebirth:block/cell_charger_0_on",
+      "y": 270
+    },
+    "cells=1,charging=false,facing=west": {
+      "model": "projectrebirth:block/cell_charger_1",
+      "y": 270
+    },
+    "cells=1,charging=true,facing=west": {
+      "model": "projectrebirth:block/cell_charger_1_on",
+      "y": 270
+    },
+    "cells=2,charging=false,facing=west": {
+      "model": "projectrebirth:block/cell_charger_2",
+      "y": 270
+    },
+    "cells=2,charging=true,facing=west": {
+      "model": "projectrebirth:block/cell_charger_2_on",
+      "y": 270
+    },
+    "cells=3,charging=false,facing=west": {
+      "model": "projectrebirth:block/cell_charger_3",
+      "y": 270
+    },
+    "cells=3,charging=true,facing=west": {
+      "model": "projectrebirth:block/cell_charger_3_on",
+      "y": 270
+    },
+    "cells=4,charging=false,facing=west": {
+      "model": "projectrebirth:block/cell_charger_4",
+      "y": 270
+    },
+    "cells=4,charging=true,facing=west": {
+      "model": "projectrebirth:block/cell_charger_4_on",
+      "y": 270
+    }
+  }
+}

@@ -89,6 +89,54 @@ public final class Weapons {
         String id() {
             return idOf(stack);
         }
+
+        /** 1.10.0, block F: fed by the energy cells, not by rounds. */
+        boolean energy() {
+            return isEnergy(definition);
+        }
+    }
+
+    /** 1.10.0, block F: a weapon whose "rounds" are the energy cells: a magazine of shots filled from their charge. */
+    public static boolean isEnergy(WeaponDefinition definition) {
+        return definition.ammoItem() instanceof EnergyCellItem;
+    }
+
+    /** Energy one shot of this weapon takes from the cells; 0 for a weapon the config does not know. */
+    public static int energyPerShot(String weapon) {
+        var value = RebirthConfig.ENERGY_PER_SHOT.get(weapon);
+        return value == null ? 0 : value.get();
+    }
+
+    /** 1.10.0, block F: all the energy in the cells this player carries. */
+    public static int carriedEnergy(Player player) {
+        Inventory inventory = player.getInventory();
+        int total = 0;
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i).getItem() instanceof EnergyCellItem) {
+                total += EnergyCellItem.charge(inventory.getItem(i));
+            }
+        }
+        return total;
+    }
+
+    /** Energy weapons are weaker against players and the power armors they pilot (owner decision 8 of 1.10). */
+    private static float pvp(Held held, Entity target) {
+        boolean player = target instanceof Player || target instanceof PowerArmorEntity armor && armor.getPilot() != null;
+        return held.energy() && player ? RebirthConfig.ENERGY_PVP.get().floatValue() : 1.0f;
+    }
+
+    /**
+     * 1.10.0, block F: in an electromagnetic storm an energy weapon may fail: the shot (already spent) crackles away. The storm
+     * felt is what the shooter feels, so the EMI screen of an armor, which keeps most of it off, protects the weapon too.
+     */
+    private static boolean emiFault(ServerPlayer player, Held held) {
+        if (!held.energy() || !com.projectrebirth.environment.Emi.disturbed(player) || player.getRandom().nextFloat() >= RebirthConfig.ENERGY_EMI_FAULT.get()) {
+            return false;
+        }
+        playAt(player, WeaponRegistry.ENERGY_FAULT.get(), 1.0f, 0.9f + player.getRandom().nextFloat() * 0.2f);
+        player.displayClientMessage(Component.translatable("message.projectrebirth.weapon.emi_fault"), true);
+        showEffects(player, WeaponShotPayload.Effect.FAULT, List.of(), SHOT_NOISE);
+        return true;
     }
 
     private Weapons() {
@@ -266,7 +314,10 @@ public final class Weapons {
         }
         RebirthConfig.WeaponStats stats = statsOf(stack.getItem());
         Optional<WeaponDefinition> definition = definition(player, stack.getItem());
-        return stats == null || definition.isEmpty() ? null : new Held(stack, definition.get(), stats);
+        if (stats == null || definition.isEmpty() || isEnergy(definition.get()) && !RebirthConfig.ENERGY_WEAPONS_ENABLED.get()) {
+            return null;
+        }
+        return new Held(stack, definition.get(), stats);
     }
 
     private static WeaponState state(ServerPlayer player) {
@@ -305,7 +356,7 @@ public final class Weapons {
                 if (!state.isReloading() && now >= state.nextShotTime && !state.isCharging()) {
                     if (ammoIn(held.stack()) > 0) {
                         state.chargeStart = now;
-                        playAt(player, WeaponRegistry.CHARGE.get(), 0.8f, 1.0f);
+                        playAt(player, (held.energy() ? WeaponRegistry.RAIL_CHARGE : WeaponRegistry.CHARGE).get(), 0.8f, 1.0f);
                     } else {
                         clickEmpty(player, held, state, now);
                     }
@@ -482,7 +533,13 @@ public final class Weapons {
             return false;
         }
         Item ammo = held.definition().ammoItem(kind);
-        if (ammo == null || player.getInventory().countItem(ammo) <= 0) {
+        if (held.energy()) {
+            // 1.10.0, block F: the cells must hold at least one shot
+            if (carriedEnergy(player) < Math.max(1, energyPerShot(held.id()))) {
+                player.displayClientMessage(Component.translatable("message.projectrebirth.weapon.no_energy"), true);
+                return false;
+            }
+        } else if (ammo == null || player.getInventory().countItem(ammo) <= 0) {
             player.displayClientMessage(Component.translatable("message.projectrebirth.weapon.no_ammo"), true);
             return false;
         }
@@ -596,6 +653,9 @@ public final class Weapons {
         }
         setAmmo(held.stack(), rounds - 1);
         state.nextShotTime = now + held.stats().shotIntervalTicks().get();
+        if (emiFault(player, held)) {
+            return new Shot(0, 0, 0.0f);
+        }
         // a stream roars on, it does not bang at every puff
         if (held.definition().method() != WeaponDefinition.FireMethod.STREAM || now >= state.nextRoar) {
             play(player, held.id(), WeaponRegistry.WeaponSounds::shot);
@@ -668,6 +728,9 @@ public final class Weapons {
         }
         setAmmo(held.stack(), rounds - 1);
         state.nextShotTime = now + held.stats().shotIntervalTicks().get();
+        if (emiFault(player, held)) {
+            return new Shot(0, 0, 0.0f);
+        }
         play(player, held.id(), WeaponRegistry.WeaponSounds::shot);
         AmmoKind kind = loadedKind(held.stack());
         RebirthConfig.WeaponStats stats = held.stats();
@@ -693,7 +756,7 @@ public final class Weapons {
         float total = 0.0f;
         int hits = 0;
         for (Hit hit : along.subList(0, Math.min(pierce, along.size()))) {
-            float dealt = damageAt(stats, hit.distance()) * charge * versus(held.id(), kind, hit.target());
+            float dealt = damageAt(stats, hit.distance()) * charge * versus(held.id(), kind, hit.target()) * pvp(held, hit.target());
             if (strike(hit.target(), source, dealt)) {
                 applyKind(hit.target(), kind);
             }
@@ -710,7 +773,8 @@ public final class Weapons {
             }
         }
         state.extraSpread = Math.min(state.extraSpread + stats.spreadPerShot().get().floatValue(), stats.maxExtraSpread().get().floatValue());
-        showEffects(player, WeaponShotPayload.Effect.SHOT, effects, SHOT_NOISE);
+        // 1.10.0, block F: a rail leaves a trail in the air from the muzzle to where it ends
+        showEffects(player, held.energy() ? WeaponShotPayload.Effect.RAIL : WeaponShotPayload.Effect.SHOT, effects, SHOT_NOISE);
         return new Shot(1, hits, total);
     }
 
@@ -785,7 +849,7 @@ public final class Weapons {
         float total = 0.0f;
         while (current != null) {
             hit.add(current);
-            float dealt = damage * versus(held.id(), kind, current);
+            float dealt = damage * versus(held.id(), kind, current) * pvp(held, current);
             if (strike(current, source, dealt)) {
                 applyKind(current, kind);
             }
@@ -799,7 +863,9 @@ public final class Weapons {
             Vec3 from = current.getBoundingBox().getCenter();
             Entity next = null;
             double best = Double.MAX_VALUE;
-            for (Entity candidate : level.getEntities(player, current.getBoundingBox().inflate(radius), c -> !hit.contains(c) && canBeHit(player, c))) {
+            for (Entity candidate : level.getEntities(player, current.getBoundingBox().inflate(radius),
+                    // 1.10.0, block F: the arc does not jump to one's own machines, faction mates or allies (only to the living and working)
+                    c -> !hit.contains(c) && canBeHit(player, c) && mayLockOn(player, c))) {
                 Vec3 to = candidate.getBoundingBox().getCenter();
                 double distance = from.distanceTo(to);
                 if (distance <= radius && distance < best && inSight(level, player, from, to, distance - candidate.getBbWidth() / 2.0)) {
@@ -1236,8 +1302,20 @@ public final class Weapons {
             showPose(player);
             return;
         }
-        unloadOtherKind(player, held, state.reloadKind);
         int magazine = held.stats().magazine().get();
+        if (held.energy()) {
+            // 1.10.0, block F: as many shots as the cells hold, up to a full magazine; the cells stay, emptier
+            int perShot = energyPerShot(held.id());
+            int missing = magazine - ammoIn(held.stack());
+            int shots = perShot <= 0 ? missing : Math.min(missing, carriedEnergy(player) / perShot);
+            if (shots > 0 && EnergyCellItem.draw(player, shots * perShot)) {
+                setAmmo(held.stack(), ammoIn(held.stack()) + shots);
+            }
+            state.stopReload();
+            showPose(player);
+            return;
+        }
+        unloadOtherKind(player, held, state.reloadKind);
         int rounds = ammoIn(held.stack());
         if (held.definition().reload() == WeaponDefinition.ReloadMode.MAGAZINE) {
             setAmmo(held.stack(), rounds + takeFromInventory(player, ammo, magazine - rounds));

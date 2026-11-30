@@ -1,0 +1,36 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 91,
+  "time": 700,
+  "ingredients": [
+    {
+      "tag": "c:ingots/titanium",
+      "count": 8
+    },
+    {
+      "tag": "c:ingots/copper",
+      "count": 8
+    },
+    {
+      "item": "projectrebirth:mind_chip",
+      "count": 3
+    },
+    {
+      "item": "projectrebirth:calamity_coil",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:processor",
+      "count": 2
+    },
+    {
+      "item": "projectrebirth:actuator",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:arc_emitter",
+    "count": 1
+  }
+}

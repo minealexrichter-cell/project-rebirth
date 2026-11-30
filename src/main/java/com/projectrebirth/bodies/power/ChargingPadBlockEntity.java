@@ -106,7 +106,17 @@ public class ChargingPadBlockEntity extends BlockEntity {
                 }
             }
         }
-        if (!battery.isEmpty()) {
+        if (battery.getItem() instanceof com.projectrebirth.weapons.EnergyCellItem) {
+            // 1.10.0, block F: a cell of weapons, at the rate of the charging stand
+            int amount = available(Math.min(RebirthConfig.CHARGER_RATE.get(),
+                    com.projectrebirth.weapons.EnergyCellItem.capacity() - com.projectrebirth.weapons.EnergyCellItem.charge(battery)));
+            if (amount > 0) {
+                com.projectrebirth.weapons.EnergyCellItem.setCharge(battery, com.projectrebirth.weapons.EnergyCellItem.charge(battery) + amount);
+                use(amount);
+                setChanged();
+                gave = true;
+            }
+        } else if (!battery.isEmpty()) {
             int amount = available(Math.min(rate, BodyBatteryItem.capacity() - BodyBatteryItem.stored(battery)));
             if (amount > 0) {
                 BodyBatteryItem.setStored(battery, BodyBatteryItem.stored(battery) + amount);

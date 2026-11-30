@@ -30,6 +30,7 @@ import com.projectrebirth.weapons.Weapons;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -368,6 +369,10 @@ public final class ArmorHelmet {
         AmmoKind next = Weapons.selectedKind(stack);
         Item nextItem = definition.ammoItem(next) != null ? definition.ammoItem(next) : definition.ammoItem();
         int reserve = definition.usesAmmo() ? player.getInventory().countItem(nextItem) : 0;
+        if (Weapons.isEnergy(definition)) {
+            // 1.10.0, block F: the reserve of an energy weapon is the shots left in the charge of the cells carried
+            reserve = Weapons.carriedEnergy(player) / Math.max(1, Weapons.energyPerShot(BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()));
+        }
         if (definition.usesAmmo()) {
             Component big = Component.literal(Interference.scramble(String.valueOf(rounds)));
             UiText.scaled(graphics, big, 4, 13, 2.0f, rounds > 0 ? 0xFFFFE2B0 : UiColors.ERROR);

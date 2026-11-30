@@ -1,0 +1,28 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "assembly_station",
+  "sort": 111,
+  "time": 240,
+  "ingredients": [
+    {
+      "tag": "c:ingots/iron",
+      "count": 4
+    },
+    {
+      "tag": "c:ingots/copper",
+      "count": 4
+    },
+    {
+      "item": "projectrebirth:circuit_board",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:cable",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:cell_charger",
+    "count": 1
+  }
+}

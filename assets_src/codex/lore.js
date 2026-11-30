@@ -395,6 +395,14 @@ module.exports = {
         note: ['L.: Raise it, then move. A wall that stands still is a wall they walk around.',
             'Л.: Поставил — двигайся. Стенку, которая стоит на месте, обходят.']
     },
+    energy_weapons: {
+        en: ['The Contour did not invent these weapons. It kept them: the rail and the arc were Union designs, shelved when the war ran out of energy before it ran out of enemies.',
+            'What the mind builds from them is precise and economical. What we build from its remains is neither. It works.'],
+        ru: ['«Контур» не изобретал это оружие. Он его сохранил: рельса и дуга — разработки Союза, отложенные, когда у войны закончилась энергия раньше, чем враги.',
+            'То, что разум строит из них, точно и экономно. То, что мы строим из его останков, — ни то ни другое. Но работает.'],
+        note: ['L.: Charge the cells before the storm, not during it. The arc spares your own machines when it jumps, but not the one you aim at.',
+            'Л.: Заряжай ячейки до бури, а не во время неё. Дуга щадит твои машины, когда перескакивает, но не ту, в которую целишься.']
+    },
     heavy_melee: {
         en: ['The Union kept melee weapons for armour long after rifles became the rule. In tunnels, in the ruins of buildings and inside a swarm, a blade does not run dry.',
             'The hydraulic hammer was built for breaching. It also proved itself against what came through the breach.'],

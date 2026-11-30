@@ -63,7 +63,8 @@ public class ChargingPadBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                               BlockHitResult hitResult) {
-        if (!(stack.getItem() instanceof BodyBatteryItem)) {
+        // 1.10.0, block F: an energy cell of weapons charges in the place of the battery too
+        if (!(stack.getItem() instanceof BodyBatteryItem) && !(stack.getItem() instanceof com.projectrebirth.weapons.EnergyCellItem)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ChargingPadBlockEntity pad) {

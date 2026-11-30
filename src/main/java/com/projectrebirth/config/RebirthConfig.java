@@ -92,6 +92,13 @@ public final class RebirthConfig {
     public static final ModConfigSpec.IntValue SHIELD_ENERGY;
     public static final ModConfigSpec.IntValue SHIELD_CELL_CAPACITY;
     public static final ModConfigSpec.DoubleValue SHIELD_EMI_FAIL;
+    public static final ModConfigSpec.BooleanValue ENERGY_WEAPONS_ENABLED;
+    public static final Map<String, ModConfigSpec.IntValue> ENERGY_PER_SHOT = new HashMap<>();
+    public static final ModConfigSpec.DoubleValue ENERGY_EMI_FAULT;
+    public static final ModConfigSpec.DoubleValue ENERGY_PVP;
+    public static final ModConfigSpec.IntValue CHARGER_CAPACITY;
+    public static final ModConfigSpec.IntValue CHARGER_RECEIVE;
+    public static final ModConfigSpec.IntValue CHARGER_RATE;
     private static final Map<String, ModConfigSpec.DoubleValue[]> AMMO_VERSUS = new HashMap<>();
     private static final Map<String, ModConfigSpec.DoubleValue[]> WEAPON_VERSUS = new HashMap<>();
     private static final Map<String, EnvironmentEventStats> ENVIRONMENT_EVENTS = new HashMap<>();
@@ -1815,6 +1822,12 @@ public final class RebirthConfig {
                 1.1, 0.7, 0.6, 0.3);
         defineWeapon(builder, "carbine", 20, 7.0, 64.0, 4, 1, 1.0, 0.6, 3.0, 0.3, 0.35, 40.0, 0.7, 45, 1.0, 1.2, 0.1, 0.8,
                 1.0, 0.9, 0.8, 0.5);
+        // 1.10.0, block F: energy weapons, fed by the energy cells (energy per shot in weapons.energy). The rail rifle: damage of a
+        // full charge, through everything on its line; the arc emitter: damage at the first target, weaker at each jump.
+        defineWeapon(builder, "rail_rifle", 4, 70.0, 192.0, 40, 1, 0.2, 0.0, 0.0, 0.25, 0.1, 192.0, 1.0, 80, 0.35, 5.0, 0.0, 0.0,
+                0.6, 1.0, 1.3, 1.8);
+        defineWeapon(builder, "arc_emitter", 30, 9.0, 18.0, 6, 1, 2.0, 0.0, 0.0, 0.25, 0.6, 12.0, 0.7, 50, 0.6, 0.5, 0.0, 0.0,
+                0.4, 0.5, 1.5, 1.1);
         defineWeapon(builder, "flamethrower", 60, 2.0, 9.0, 2, 1, 0.0, 0.0, 0.0, 0.25, 1.0, 4.0, 0.5, 60, 0.6, 0.1, 0.0, 0.0,
                 1.3, 1.0, 0.4, 0.3);
 
@@ -1878,6 +1891,21 @@ public final class RebirthConfig {
         SHIELD_ENERGY = builder.comment("Energy a wall takes from the cells in the inventory").defineInRange("energyPerWall", 250, 0, 100000);
         SHIELD_CELL_CAPACITY = builder.comment("Energy an energy cell of weapons holds").defineInRange("cellCapacity", 1000, 1, 1000000);
         SHIELD_EMI_FAIL = builder.comment("Chance the projector fails in an electromagnetic storm (the energy is spent)").defineInRange("emiFailChance", 0.5, 0.0, 1.0);
+        builder.pop();
+        builder.comment("1.10.0, block F: energy weapons (rail rifle, arc emitter): fed by the energy cells of weapons instead of rounds").push("energy");
+        ENERGY_WEAPONS_ENABLED = builder.comment("Off: energy weapons do not fire (they can still be carried)").define("enabled", true);
+        builder.comment("Energy one shot takes from the cells when the weapon is reloaded").push("energyPerShot");
+        ENERGY_PER_SHOT.put("rail_rifle", builder.defineInRange("rail_rifle", 200, 0, 100000));
+        ENERGY_PER_SHOT.put("arc_emitter", builder.defineInRange("arc_emitter", 30, 0, 100000));
+        builder.pop();
+        ENERGY_EMI_FAULT = builder.comment("Chance a shot fails while the shooter is disturbed by an electromagnetic storm (the EMI screen of an armor keeps",
+                "most of the storm off); the energy of the shot is spent").defineInRange("emiFaultChance", 0.35, 0.0, 1.0);
+        ENERGY_PVP = builder.comment("Damage of energy weapons to players and to power armor with a pilot is multiplied by this").defineInRange("pvpMultiplier", 0.5, 0.0, 10.0);
+        builder.comment("The charging stand of energy cells: takes energy from a cable, a battery or a generator next to it").push("charger");
+        CHARGER_CAPACITY = builder.comment("Energy the stand holds").defineInRange("capacity", 20000, 1, 1_000_000_000);
+        CHARGER_RECEIVE = builder.comment("Energy the stand takes in per tick").defineInRange("receivePerTick", 400, 1, 1_000_000_000);
+        CHARGER_RATE = builder.comment("Energy each cell on the stand gets per tick (also the rate of a charging pad for a cell)").defineInRange("cellRatePerTick", 25, 1, 1_000_000);
+        builder.pop();
         builder.pop();
         builder.pop();
 

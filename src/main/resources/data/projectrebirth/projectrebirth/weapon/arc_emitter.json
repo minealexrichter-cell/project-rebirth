@@ -1,0 +1,16 @@
+{
+  "ammo": "projectrebirth:weapon_energy_cell",
+  "fire_mode": "automatic",
+  "reload": "magazine",
+  "method": "chain",
+  "params": {
+    "chain_targets": 5,
+    "chain_radius": 6,
+    "chain_falloff": 0.8
+  },
+  "display": "energy",
+  "weight": {
+    "speed": 0.9,
+    "recoil": 1
+  }
+}

@@ -16,10 +16,73 @@ const PALETTE = {
     'A': '#c7843a', // dark amber
     't': '#4fd1c5', // turquoise lens
     'b': '#5a4a3a', // grip
+    // 1.10.0, block F: the Contour: dark metal, red lines, the turquoise of an energy cell, copper coils
+    'k': '#23252a',
+    'r': '#d6302a',
+    'R': '#ff8a70',
+    'c': '#7fd4ff',
+    'u': '#b8733a',
+    'U': '#e09a5a',
 };
 
 // 16×16, the muzzle at the top right, the stock at the bottom left
 const ICONS = {
+    // 1.10.0, block F: the rail rifle (two rails with coil rings, a long scope), the arc emitter (copper coils and prongs),
+    // the field coil of the Calamity
+    rail_rifle: [
+        '.............ooo',
+        '............orRo',
+        '...........okro.',
+        '..........okrko.',
+        '......oooookro..',
+        '.....orrrookko..',
+        '.....ooooomko...',
+        '.......okrko....',
+        '......okmrko....',
+        '.....okkkcko....',
+        '....okmoocco....',
+        '...okmo.oo......',
+        '..okro..........',
+        '.okko...........',
+        'okro............',
+        '.oo.............',
+    ],
+    arc_emitter: [
+        '..............o.',
+        '............ooco',
+        '...........okwo.',
+        '..........oUuo..',
+        '.........oUuo...',
+        '........oUuo....',
+        '.......okkro....',
+        '......okmrko....',
+        '.....okmmko.....',
+        '....okkccko.....',
+        '...okmoccoo.....',
+        '..okmo.oo.......',
+        '.okro...........',
+        'okko............',
+        '.oo.............',
+        '................',
+    ],
+    calamity_coil: [
+        '................',
+        '......oooo......',
+        '....ooUUUUoo....',
+        '...oUuuuuuuUo...',
+        '..oUuooooooUuo..',
+        '..oukorrrrokuo..',
+        '.oUuorRRRrouUo..',
+        '.oUuorRwRrouUo..',
+        '.ouuorRRRrouuo..',
+        '..oukorrrrokuo..',
+        '..oUuooooooUuo..',
+        '...oUuuuuuuUo...',
+        '....ooUUUUoo....',
+        '......oooo......',
+        '................',
+        '................',
+    ],
     // 1.10.0, block E: the weapons of survivors, smaller and simpler; the machete of a survivor
     pistol: [
         '................',

@@ -218,6 +218,10 @@ public final class ModCreativeTabs {
         out.accept(WeaponRegistry.FLAMETHROWER.get());
         out.accept(WeaponRegistry.VIBRO_MACHETE.get());
         out.accept(WeaponRegistry.HYDRAULIC_HAMMER.get());
+        out.accept(WeaponRegistry.RAIL_RIFLE.get());
+        out.accept(WeaponRegistry.ARC_EMITTER.get());
+        out.accept(WeaponRegistry.CELL_CHARGER_ITEM.get());
+        out.accept(WeaponRegistry.CALAMITY_COIL.get());
         out.accept(WeaponRegistry.PISTOL.get());
         out.accept(WeaponRegistry.SUBMACHINE_GUN.get());
         out.accept(WeaponRegistry.CARBINE.get());

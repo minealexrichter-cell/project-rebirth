@@ -117,6 +117,24 @@ public final class WeaponRegistry {
             () -> new ShieldProjectorItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<EnergyCellItem> WEAPON_ENERGY_CELL = ITEMS.register("weapon_energy_cell",
             () -> new EnergyCellItem(new Item.Properties().stacksTo(1)));
+    /** 1.10.0, block F: energy weapons of power armor, fed by the energy cells; and the field coil of the Calamity they are made with. */
+    public static final DeferredItem<WeaponItem> RAIL_RIFLE = weapon("rail_rifle");
+    public static final DeferredItem<WeaponItem> ARC_EMITTER = weapon("arc_emitter");
+    public static final DeferredItem<Item> CALAMITY_COIL = ITEMS.registerSimpleItem("calamity_coil", new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE));
+
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ProjectRebirth.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ProjectRebirth.MOD_ID);
+    /** 1.10.0, block F: the charging stand of energy cells. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<CellChargerBlock> CELL_CHARGER = BLOCKS.registerBlock("cell_charger", CellChargerBlock::new,
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.METAL).strength(3.0f, 6.0f)
+                    .requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()
+                    .lightLevel(state -> state.getValue(CellChargerBlock.CHARGING) ? 5 : 0));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CELL_CHARGER_ITEM = ITEMS.registerSimpleBlockItem(CELL_CHARGER);
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<CellChargerBlockEntity>> CELL_CHARGER_ENTITY =
+            BLOCK_ENTITIES.register("cell_charger", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(CellChargerBlockEntity::new, CELL_CHARGER.get()).build(null));
+
     /** Fuel of the flamethrower: one unit for one puff of the stream. */
     public static final DeferredItem<Item> FLAMETHROWER_FUEL = ITEMS.registerSimpleItem("flamethrower_fuel");
 
@@ -166,6 +184,8 @@ public final class WeaponRegistry {
         weaponSounds("pistol", 64.0f);
         weaponSounds("submachine_gun", 56.0f);
         weaponSounds("carbine", 80.0f);
+        weaponSounds("rail_rifle", 160.0f);
+        weaponSounds("arc_emitter", 48.0f);
     }
 
     /** 1.10.0: the hum of spinning barrels and the whine of a charge. */
@@ -178,6 +198,9 @@ public final class WeaponRegistry {
     public static final Supplier<SoundEvent> SHIELD_HUM = SOUNDS.register("shield.hum", SoundEvent::createVariableRangeEvent);
     public static final Supplier<SoundEvent> SHIELD_HIT = SOUNDS.register("shield.hit", SoundEvent::createVariableRangeEvent);
     public static final Supplier<SoundEvent> SHIELD_DOWN = SOUNDS.register("shield.down", SoundEvent::createVariableRangeEvent);
+    /** 1.10.0, block F: the rising whine of a rail rifle charging, the crackle of a failing energy weapon. */
+    public static final Supplier<SoundEvent> RAIL_CHARGE = SOUNDS.register("weapon.rail_rifle.charge", SoundEvent::createVariableRangeEvent);
+    public static final Supplier<SoundEvent> ENERGY_FAULT = SOUNDS.register("weapon.energy_fault", SoundEvent::createVariableRangeEvent);
     /** 1.10.0, block D: the hammer striking the ground. */
     public static final Supplier<SoundEvent> SLAM = SOUNDS.register("weapon.hydraulic_hammer.slam", name -> SoundEvent.createFixedRangeEvent(name, 48.0f));
 
@@ -211,6 +234,9 @@ public final class WeaponRegistry {
 
     public static void register(IEventBus modEventBus) {
         ITEMS.register(modEventBus);
+        BLOCKS.register(modEventBus);
+        BLOCK_ENTITIES.register(modEventBus);
+        modEventBus.addListener(WeaponRegistry::registerCapabilities);
         COMPONENTS.register(modEventBus);
         ATTACHMENTS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
@@ -220,6 +246,11 @@ public final class WeaponRegistry {
         WeaponShotPayload.register(modEventBus);
         WeaponStatusPayload.register(modEventBus);
         modEventBus.addListener(WeaponRegistry::registerDataRegistry);
+    }
+
+    private static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, CELL_CHARGER_ENTITY.get(),
+                (charger, side) -> charger.energy().inputOnly());
     }
 
     private static void registerDataRegistry(DataPackRegistryEvent.NewRegistry event) {

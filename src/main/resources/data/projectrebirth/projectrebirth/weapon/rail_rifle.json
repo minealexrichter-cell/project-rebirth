@@ -1,0 +1,18 @@
+{
+  "ammo": "projectrebirth:weapon_energy_cell",
+  "fire_mode": "semi_automatic",
+  "reload": "magazine",
+  "scope": true,
+  "method": "charge",
+  "params": {
+    "charge_ticks": 40,
+    "min_charge": 0.5,
+    "pierce": 16,
+    "scope_power": 2.5
+  },
+  "display": "energy",
+  "weight": {
+    "speed": 0.85,
+    "recoil": 1.2
+  }
+}

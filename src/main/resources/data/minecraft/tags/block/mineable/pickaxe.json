@@ -95,6 +95,7 @@
     "projectrebirth:mind_floodlight",
     "projectrebirth:mind_generator",
     "projectrebirth:mind_fence",
-    "projectrebirth:mind_gate"
+    "projectrebirth:mind_gate",
+    "projectrebirth:cell_charger"
   ]
 }

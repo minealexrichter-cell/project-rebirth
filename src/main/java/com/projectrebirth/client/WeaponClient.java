@@ -84,6 +84,10 @@ public final class WeaponClient {
     private static final int ARC_COLOR = 0x9FD8FF;
     private static final float ARC_WIDTH = 0.05f;
     private static final int TRACER_COLOR = 0xFFE9A0;
+    /** 1.10.0, block F: the trail of a rail: a hot red line of the Contour with a white core, slow to fade. */
+    private static final int RAIL_COLOR = 0xFF3B2E;
+    private static final int RAIL_CORE_COLOR = 0xFFE6E0;
+    private static final int RAIL_LIFE = 30;
     private static final int FLASH_COLOR = 0xFFD070;
     private static final float TRACER_WIDTH = 0.035f;
     private static final float ZOOM_SPEED = 0.34f;
@@ -120,20 +124,23 @@ public final class WeaponClient {
     /** Grip of the weapon hand, in the weapon's own blocks. */
     private static final Vector3f GRIP = new Vector3f(0.0f, -0.15f, 0.25f);
     private static final Vector3f MAGAZINE_WELL = new Vector3f(0.0f, -0.55f, -0.15f);
-    private static final Map<String, Vector3f> SUPPORT = Map.of(
-            "assault_rifle", new Vector3f(0.0f, -0.05f, -0.65f),
-            "battle_rifle", new Vector3f(0.0f, -0.05f, -0.75f),
-            "combat_shotgun", new Vector3f(0.0f, -0.05f, -0.68f),
+    private static final Map<String, Vector3f> SUPPORT = Map.ofEntries(
+            Map.entry("assault_rifle", new Vector3f(0.0f, -0.05f, -0.65f)),
+            Map.entry("battle_rifle", new Vector3f(0.0f, -0.05f, -0.75f)),
+            Map.entry("combat_shotgun", new Vector3f(0.0f, -0.05f, -0.68f)),
             // 1.10.0, block B: under the barrel shroud of the machine gun (the handle on top put the arm across the view), the foregrip of the heavy rifle
-            "heavy_machine_gun", new Vector3f(0.0f, -0.05f, -1.0f),
-            "heavy_rifle", new Vector3f(0.0f, 0.0f, -1.45f),
+            Map.entry("heavy_machine_gun", new Vector3f(0.0f, -0.05f, -1.0f)),
+            Map.entry("heavy_rifle", new Vector3f(0.0f, 0.0f, -1.45f)),
             // 1.10.0, block C: the foregrips under the barrels
-            "grenade_launcher", new Vector3f(0.0f, 0.0f, -1.53f),
-            "rocket_launcher", new Vector3f(0.0f, -0.35f, -0.9f),
-            "flamethrower", new Vector3f(0.0f, -0.05f, -1.3f),
+            Map.entry("grenade_launcher", new Vector3f(0.0f, 0.0f, -1.53f)),
+            Map.entry("rocket_launcher", new Vector3f(0.0f, -0.35f, -0.9f)),
+            Map.entry("flamethrower", new Vector3f(0.0f, -0.05f, -1.3f)),
             // 1.10.0, block D: both fists on the long grip of the melee weapons, one above the other
-            "vibro_machete", new Vector3f(0.0f, 0.0f, 0.55f),
-            "hydraulic_hammer", new Vector3f(0.0f, 0.0f, 0.75f));
+            Map.entry("vibro_machete", new Vector3f(0.0f, 0.0f, 0.55f)),
+            Map.entry("hydraulic_hammer", new Vector3f(0.0f, 0.0f, 0.75f)),
+            // 1.10.0, block F: the foregrips of the energy weapons
+            Map.entry("rail_rifle", new Vector3f(0.0f, -0.05f, -1.4f)),
+            Map.entry("arc_emitter", new Vector3f(0.0f, -0.05f, -0.95f)));
 
     private static boolean triggerDown;
     private static boolean aimDown;
@@ -235,7 +242,7 @@ public final class WeaponClient {
         }, WeaponRegistry.ASSAULT_RIFLE.get(), WeaponRegistry.BATTLE_RIFLE.get(), WeaponRegistry.COMBAT_SHOTGUN.get(),
                 WeaponRegistry.HEAVY_MACHINE_GUN.get(), WeaponRegistry.HEAVY_RIFLE.get(), WeaponRegistry.GRENADE_LAUNCHER.get(),
                 WeaponRegistry.ROCKET_LAUNCHER.get(), WeaponRegistry.FLAMETHROWER.get(), WeaponRegistry.VIBRO_MACHETE.get(),
-                WeaponRegistry.HYDRAULIC_HAMMER.get());
+                WeaponRegistry.HYDRAULIC_HAMMER.get(), WeaponRegistry.RAIL_RIFLE.get(), WeaponRegistry.ARC_EMITTER.get());
         // 1.10.0, block E: the weapons of survivors, held as a pistol or as a carbine
         event.registerItem(new IClientItemExtensions() {
             private WeaponItemRenderer renderer;
@@ -496,8 +503,25 @@ public final class WeaponClient {
             }
             return;
         }
+        if (payload.effect() == WeaponShotPayload.Effect.FAULT) {
+            // 1.10.0, block F: an energy weapon failing in a storm: sparks at the weapon and no shot
+            Vec3 at = view.muzzle() != null ? view.muzzle() : muzzle(shooter, firstPerson);
+            for (int i = 0; i < 8; i++) {
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, (level.random.nextDouble() - 0.5) * 0.3,
+                        level.random.nextDouble() * 0.2, (level.random.nextDouble() - 0.5) * 0.3);
+            }
+            level.addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, 0.0, 0.03, 0.0);
+            return;
+        }
         view.onShot(level.getGameTime());
         Vec3 muzzle = view.muzzle() != null ? view.muzzle() : muzzle(shooter, firstPerson);
+        if (payload.effect() == WeaponShotPayload.Effect.RAIL) {
+            rail(minecraft, level, muzzle, payload.pellets());
+            if (own) {
+                addRecoil(shooter);
+            }
+            return;
+        }
         if (payload.effect() == WeaponShotPayload.Effect.STREAM) {
             flame(level, muzzle, payload.pellets());
             if (own) {
@@ -550,6 +574,45 @@ public final class WeaponClient {
         }
         if (own) {
             addRecoil(shooter);
+        }
+    }
+
+    /**
+     * 1.10.0, block F: the rail from the muzzle to its farthest point, which stays in the air for a moment and curls with
+     * sparks; a flash on each target it went through and on the wall it ended in.
+     */
+    private static void rail(Minecraft minecraft, ClientLevel level, Vec3 muzzle, java.util.List<WeaponShotPayload.Pellet> pellets) {
+        Vec3 end = muzzle;
+        for (WeaponShotPayload.Pellet pellet : pellets) {
+            if (pellet.end().distanceToSqr(muzzle) > end.distanceToSqr(muzzle)) {
+                end = pellet.end();
+            }
+        }
+        minecraft.particleEngine.add(new TracerParticle(level, muzzle, end, 0.16f, RAIL_LIFE, RAIL_COLOR));
+        minecraft.particleEngine.add(new TracerParticle(level, muzzle, end, 0.05f, RAIL_LIFE / 2, RAIL_CORE_COLOR));
+        Vec3 way = end.subtract(muzzle);
+        double length = way.length();
+        if (length > 1.0E-3) {
+            Vec3 dir = way.scale(1.0 / length);
+            Vec3 side = Math.abs(dir.y) > 0.99 ? new Vec3(1.0, 0.0, 0.0) : dir.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
+            Vec3 up = side.cross(dir).normalize();
+            int steps = (int) Math.min(160, length * 3.0);
+            for (int i = 0; i < steps; i++) {
+                double t = i / 3.0;
+                double angle = t * 2.2;
+                Vec3 at = muzzle.add(dir.scale(t)).add(side.scale(Math.cos(angle) * 0.18)).add(up.scale(Math.sin(angle) * 0.18));
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 0.0, 0.0, 0.0);
+            }
+        }
+        for (WeaponShotPayload.Pellet pellet : pellets) {
+            Vec3 at = pellet.end();
+            if (pellet.ending() == WeaponShotPayload.Ending.BLOCK) {
+                sparks(level, at);
+                level.addParticle(ParticleTypes.FLASH, at.x, at.y, at.z, 0.0, 0.0, 0.0);
+            } else if (pellet.ending() == WeaponShotPayload.Ending.ENTITY) {
+                level.addParticle(ParticleTypes.CRIT, at.x, at.y, at.z, 0.0, 0.1, 0.0);
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 0.0, 0.1, 0.0);
+            }
         }
     }
 

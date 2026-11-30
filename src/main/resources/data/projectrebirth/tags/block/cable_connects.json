@@ -36,6 +36,7 @@
     "projectrebirth:water_purifier",
     "projectrebirth:weather_station",
     "projectrebirth:monitoring_station",
-    "projectrebirth:energy_port"
+    "projectrebirth:energy_port",
+    "projectrebirth:cell_charger"
   ]
 }

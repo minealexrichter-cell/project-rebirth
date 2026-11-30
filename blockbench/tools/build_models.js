@@ -4604,7 +4604,69 @@
             ejection: [-1.5, 2, 1]
         }, magazineAnimations(2.5, 1.5, 0.5)), {res: 64, separateFaces: true}));
 
-        // the piston of the hammer strikes down on the blow
+        // 1.10.0, block F: the energy weapons, rebuilt from the Contour: dark metal with thin red lines, an energy cell of
+        // weapons in place of a magazine (turquoise band, bone "magazine"). The flash is the colour of the discharge.
+        const CD = "#23252a", CM = "#383b41", CRED = "#d6302a", CELL = "#7fd4ff", COPPER = "#b8733a", COPPER_LIGHT = "#e09a5a";
+        const redLine = (len) => [[0, 1, len, 1, CRED]];
+        const flashColour = (spec, colour) => {
+            const flash = spec.bones.find(b => b.name === "muzzle_flash");
+            flash.cubes.forEach(cube => cube.p = Object.assign({}, cube.p, {c: colour}));
+            return spec;
+        };
+        const energyCell = (o) => plain(o, [5, 9, 6], CD, {sd: [[0, 2, 6, 1, CELL], [0, 6, 6, 1, CELL]], f: [[2, 2, 1, 5, CELL]], k: [[2, 2, 1, 5, CELL]]});
+        // the rail rifle: two long rails one above the other with a gap between (the bore), four coil rings around them, a long
+        // scope, the cell under the receiver, a solid stock
+        const coil = (z) => plain([-3.5, -0.5, z], [7, 7, 2], CM, {sd: [[0, 3, 2, 1, CRED]], f: [[1, 1, 5, 1, CRED]], k: [[1, 1, 5, 1, CRED]]});
+        SPECS.rail_rifle = Object.assign(weaponSpec(934, {
+            body: [
+                part([-3, 0, -14], [6, 7, 26], CD, {tp: [[2, 0, 2, 26, CRED]]}),
+                plain([-1.5, 4, -67], [3, 2, 53], CD, {sd: redLine(53), tp: [[1, 0, 1, 53, CRED]]}),
+                plain([-1.5, 0, -67], [3, 2, 53], CD, {sd: redLine(53)}),
+                plain([-1, 2, -64], [2, 2, 50], "#120808", {edge: false}, {inflate: -0.2}),
+                coil(-24), coil(-36), coil(-48), coil(-60),
+                plain([-3, -0.5, -69], [6, 7, 3], CM, {f: [[1, 2, 4, 3, "#120808"], [2, 3, 2, 1, CRED]]}),
+                grip(3, 5),
+                plain([-2, -3, -1], [4, 1, 6], CD, {edge: false}),
+                part([-2.5, -2, 11], [5, 7, 15], CD, {sd: redLine(15)}),
+                plain([-3, -6, 25.5], [6, 12, 3], CM, {k: [[1, 1, 4, 10, CRED]]})
+            ],
+            magazine: {pivot: [0, 0, -5], cubes: [energyCell([-2.5, -8, -8])]},
+            bolt: {pivot: [-4, 3.5, -1], cubes: [plain([-4.4, 3, -2], [1, 1, 2], CRED, {edge: false})]},
+            sight: {pivot: [0, 10, -5], cubes: [
+                plain([-2, 9.5, -14], [4, 4, 18], CD, {sd: [[0, 0, 18, 1, CRED]]}),
+                plain([-3, 8.5, -18], [6, 6, 4], CM, {f: [[1, 1, 4, 4, LENS], [2, 2, 2, 2, "#ffd6d0"]]}),
+                plain([-2.5, 9, 3.5], [5, 5, 2], CM, {k: [[1, 1, 3, 3, "#5a1a16"]]}),
+                plain([-1, 6.5, -10], [2, 3, 2], CM, {edge: false}),
+                plain([-1, 6.5, 0], [2, 3, 2], CM, {edge: false})]},
+            muzzle: [0, 3, -69.5],
+            ejection: [-3, 5, -2]
+        }, magazineAnimations(4.0, 1, 2.5)), {res: 256, separateFaces: true});
+        flashColour(SPECS.rail_rifle, "#ff6a50");
+        // the arc emitter: a short body, three copper coils, an emitter of three prongs around a glowing core, the cell underneath
+        const copperRing = (z) => plain([-3, 0.5, z], [6, 6, 2], COPPER, {sd: [[0, 0, 2, 1, COPPER_LIGHT]], tp: [[0, 0, 6, 1, COPPER_LIGHT]]});
+        SPECS.arc_emitter = Object.assign(weaponSpec(935, {
+            body: [
+                part([-3, 0, -10], [6, 7, 20], CD, {tp: [[2, 0, 2, 20, CRED]]}),
+                plain([-2, 1, -27], [4, 5, 17], CM, {sd: redLine(17)}),
+                copperRing(-26), copperRing(-22), copperRing(-18),
+                plain([-2.5, 0.5, -29], [5, 6, 2], CD, {edge: false}),
+                plain([-3, 5, -36], [1, 1, 8], CM, {edge: false}),
+                plain([2, 5, -36], [1, 1, 8], CM, {edge: false}),
+                plain([-0.5, -0.5, -36], [1, 1, 8], CM, {edge: false}),
+                plain([-1, 2, -33], [2, 2, 2], "#dff4ff", {n: 0.02, edge: false}),
+                grip(2, 4),
+                plain([-2, -3, -2], [4, 1, 6], CD, {edge: false}),
+                part([-2, 0.5, 9.5], [4, 5, 6], CD),
+                plain([-2.5, -2, 15], [5, 8, 2], CM, {k: [[1, 1, 3, 6, CRED]]})
+            ],
+            magazine: {pivot: [0, 0, -4], cubes: [energyCell([-2.5, -8, -7])]},
+            bolt: {pivot: [-4, 3.5, -1], cubes: [plain([-4.4, 3, -2], [1, 1, 2], CRED, {edge: false})]},
+            sight: {pivot: [0, 8, -3], cubes: [plain([-1, 6.5, -5], [2, 2, 6], CD, {f: [[0, 0, 2, 2, CRED]]})]},
+            muzzle: [0, 3, -36.5],
+            ejection: [0, 7, 2]
+        }, magazineAnimations(2.5, 1, 0.6)), {res: 256, separateFaces: true});
+        flashColour(SPECS.arc_emitter, "#9fd8ff");
+
         SPECS.hydraulic_hammer.animations['animation.weapon.shot'] = {length: 0.3, loop: 'once', bones: {piston: {p: {'0.000': still(0, 0, 0), '0.080': still(0, -3, 0), '0.300': still(0, 0, 0)}}}};
     })();
 

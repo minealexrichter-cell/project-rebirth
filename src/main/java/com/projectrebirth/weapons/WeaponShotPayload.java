@@ -34,7 +34,9 @@ public record WeaponShotPayload(int shooter, Effect effect, List<Pellet> pellets
     };
 
     public enum Effect {
-        SHOT, EMPTY, STREAM, ARC, SWING, LAUNCH
+        SHOT, EMPTY, STREAM, ARC, SWING, LAUNCH,
+        /** 1.10.0, block F: the trail of a rail rifle; and the crackle of an energy weapon failing in a storm. */
+        RAIL, FAULT
     }
 
     public enum Ending {

@@ -1,0 +1,54 @@
+{
+  "icon": "projectrebirth:rail_rifle",
+  "x": 5,
+  "y": 1,
+  "parents": [
+    "arsenal"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.energy_weapons.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.energy_weapons.p2"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:rail_rifle",
+      "text": "codex.projectrebirth.energy_weapons.p3"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:rail_rifle"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:arc_emitter",
+      "text": "codex.projectrebirth.energy_weapons.p5"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:arc_emitter"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:calamity_coil",
+      "text": "codex.projectrebirth.energy_weapons.p7"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:cell_charger",
+      "text": "codex.projectrebirth.energy_weapons.p8"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:cell_charger"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.energy_weapons.p10"
+    }
+  ]
+}

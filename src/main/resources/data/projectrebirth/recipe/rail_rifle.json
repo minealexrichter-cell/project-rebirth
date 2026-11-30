@@ -1,0 +1,32 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 90,
+  "time": 900,
+  "ingredients": [
+    {
+      "tag": "c:ingots/titanium",
+      "count": 12
+    },
+    {
+      "item": "projectrebirth:mind_chip",
+      "count": 4
+    },
+    {
+      "item": "projectrebirth:calamity_coil",
+      "count": 2
+    },
+    {
+      "item": "projectrebirth:processor",
+      "count": 2
+    },
+    {
+      "item": "projectrebirth:actuator",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:rail_rifle",
+    "count": 1
+  }
+}

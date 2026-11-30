@@ -701,7 +701,7 @@ public class ArsenalGameTests {
         });
     }
 
-    @GameTest(template = WIDE, batch = "arsenal_explosions")
+    @GameTest(template = WIDE, batch = "arsenal_faction_land")
     public static void theLandOfAFactionInPeaceIsNotWrecked(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         FactionService.adminDisband(server, "Arsenal Kappa");

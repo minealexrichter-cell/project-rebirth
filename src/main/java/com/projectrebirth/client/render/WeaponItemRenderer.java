@@ -20,6 +20,12 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
     @Nullable
     private static LivingEntity holder;
 
+    /** The pistol's hold in models/item/pistol.json (lift in pixels, scale) and the middle of its grip below the origin. */
+    private static final float PISTOL_LIFT = 2.6f;
+    private static final float PISTOL_SCALE = 0.8f;
+    private static final float PISTOL_GRIP_MIDDLE = 3.5f;
+    private static final float PISTOL_HIP_TURN = -90.0f;
+
     public WeaponItemRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
     }
@@ -40,6 +46,18 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
         poseStack.pushPose();
         // The game has moved the drawing to the corner of a block.
         poseStack.translate(0.5f, 0.5f, 0.5f);
+        // owner's change: a pistol at the hip (arm hanging) has its grip in the fist along the arm and the barrel forward;
+        // aimed (arm held out) it lies along the arm as models/item/pistol.json places it
+        boolean thirdPerson = context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
+        if (thirdPerson && who != null && SurvivorGunPose.isPistol(stack)
+                && !(who.isUsingItem() && who.getUsedItemHand() == net.minecraft.world.InteractionHand.MAIN_HAND)) {
+            // undo the lift of the hold (blocks, before its scale), turn about the hand, bring the middle of the grip to it
+            poseStack.translate(0.0f, -PISTOL_LIFT / 16.0f / PISTOL_SCALE, 0.0f);
+            poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(PISTOL_HIP_TURN));
+            // and about the arm, so that the barrel looks forward, not back
+            poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0f));
+            poseStack.translate(0.0f, PISTOL_GRIP_MIDDLE / 16.0f, 0.0f);
+        }
         // lying on the ground or in a frame it is just the model; only a held weapon tells where its muzzle is
         WeaponRenderer.INSTANCE.draw(poseStack, view, buffers, light, partialTick,
                 WindowPose.isDrawing() || loose || firstPerson ? WeaponRenderer.Space.NONE : WeaponRenderer.Space.WORLD);

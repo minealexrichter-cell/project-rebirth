@@ -32,18 +32,18 @@ public final class SurvivorHands {
      * How a gun is held, in the gun's own model units: the main fist on the grip, the other fist on the foregrip (for a
      * pistol it cups the main fist), the height of the line of sight above the grip point, and the size in the view.
      */
-    private record Hold(Vector3f grip, Vector3f support, float sightHeight, float scale, boolean twoHandsAtHip) {
+    private record Hold(Vector3f grip, Vector3f support, float sightHeight, float scale, boolean twoHandsAtHip, Vector3f hip, float hipYaw) {
     }
 
     private static final Map<String, Hold> HOLDS = Map.of(
-            "pistol", new Hold(new Vector3f(0.0f, -3.0f, -0.6f), new Vector3f(0.0f, -4.0f, -1.0f), 5.4f, 0.72f, false),
-            "submachine_gun", new Hold(new Vector3f(0.0f, -3.0f, 1.5f), new Vector3f(0.0f, -3.0f, -8.5f), 7.3f, 0.55f, true),
-            "carbine", new Hold(new Vector3f(0.0f, -3.0f, 1.5f), new Vector3f(0.0f, -0.5f, -14.0f), 7.4f, 0.5f, true));
+            "pistol", new Hold(new Vector3f(0.0f, -3.0f, -0.6f), new Vector3f(0.0f, -4.0f, -1.0f), 5.4f, 0.5f, false,
+                    // owner's change: the pistol held out at the right, its muzzle turned in, so that its side is seen
+                    new Vector3f(0.3f, -0.24f, -0.64f), 14.0f),
+            "submachine_gun", new Hold(new Vector3f(0.0f, -3.0f, 1.5f), new Vector3f(0.0f, -3.0f, -8.5f), 7.3f, 0.55f, true, new Vector3f(0.22f, -0.2f, -0.56f), 5.0f),
+            "carbine", new Hold(new Vector3f(0.0f, -3.0f, 1.5f), new Vector3f(0.0f, -0.5f, -14.0f), 7.4f, 0.5f, true, new Vector3f(0.22f, -0.2f, -0.56f), 5.0f));
     private static final Hold DEFAULT = HOLDS.get("carbine");
 
-    private static final Vector3f AT_HIP = new Vector3f(0.22f, -0.2f, -0.56f);
     private static final float AT_EYE_Z = -0.45f;
-    private static final float HIP_YAW = 5.0f;
     private static final float HIP_PITCH = 3.0f;
     private static final Vector3f RIGHT_SHOULDER = new Vector3f(0.5f, -0.95f, 0.15f);
     private static final Vector3f LEFT_SHOULDER = new Vector3f(-0.5f, -0.95f, 0.15f);
@@ -74,8 +74,8 @@ public final class SurvivorHands {
         float unit = hold.scale() * WeaponRenderer.HELD_SCALE / 16.0f;
         // aimed, the line of sight is on the middle of the screen
         Vector3f eye = new Vector3f(0.0f, -hold.sightHeight() * unit - 0.02f, AT_EYE_Z);
-        Vector3f place = new Vector3f(AT_HIP).lerp(eye, aim);
-        place.x = (AT_HIP.x * (1.0f - aim)) * side;
+        Vector3f place = new Vector3f(hold.hip()).lerp(eye, aim);
+        place.x = (hold.hip().x * (1.0f - aim)) * side;
         float sway = Mth.sin((player.tickCount + partialTick) * 0.1f) * Math.min(1.0f, player.walkAnimation.speed()) * (1.0f - aim * 0.7f);
         place.add(sway * 0.012f, Math.abs(sway) * 0.01f, 0.0f);
         // aimed, the kick is short and straight back, so that the sight stays on the target
@@ -83,7 +83,7 @@ public final class SurvivorHands {
         place.y -= event.getEquipProgress() * 0.5f;
         float reload = reloadDip(player, stack);
         Matrix4f gun = new Matrix4f().translate(place)
-                .rotateY(side * HIP_YAW * (1.0f - aim) * Mth.DEG_TO_RAD)
+                .rotateY(side * hold.hipYaw() * (1.0f - aim) * Mth.DEG_TO_RAD)
                 .rotateX((HIP_PITCH * (1.0f - aim) + kick * (6.0f - 4.0f * aim)) * Mth.DEG_TO_RAD)
                 // during a reload the gun tips over to show its magazine
                 .rotateZ(side * reload * 25.0f * Mth.DEG_TO_RAD)

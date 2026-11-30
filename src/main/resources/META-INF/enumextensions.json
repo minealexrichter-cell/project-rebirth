@@ -17,15 +17,6 @@
                 "class": "com/projectrebirth/client/render/SurvivorGunPose",
                 "field": "PISTOL_AIM"
             }
-        },
-        {
-            "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
-            "name": "PROJECTREBIRTH_RIFLE_HOLD",
-            "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
-            "parameters": {
-                "class": "com/projectrebirth/client/render/SurvivorGunPose",
-                "field": "RIFLE_HOLD"
-            }
         }
     ]
 }

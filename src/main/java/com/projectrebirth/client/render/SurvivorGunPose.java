@@ -22,19 +22,6 @@ public final class SurvivorGunPose {
     public static final EnumProxy<HumanoidModel.ArmPose> PISTOL_AIM = new EnumProxy<>(HumanoidModel.ArmPose.class, true,
             (IArmPoseTransformer) SurvivorGunPose::aimPistol);
 
-    /**
-     * Owner's change after 1.10 block F (in the manner of Scorched Guns 2): a long gun held as a real one. The main arm goes
-     * down and forward to the grip, the stock against the shoulder; the other arm reaches out under the barrel; both follow
-     * the look. Its gun is turned back to the look in the item's hold (models/item/*.json), so the barrel points ahead.
-     */
-    public static final EnumProxy<HumanoidModel.ArmPose> RIFLE_HOLD = new EnumProxy<>(HumanoidModel.ArmPose.class, true,
-            (IArmPoseTransformer) SurvivorGunPose::holdRifle);
-    /** The main arm's lean forward and inward, the other arm's reach (radians). */
-    private static final float MAIN_PITCH = -0.85f;
-    private static final float MAIN_INWARD = 0.35f;
-    private static final float SUPPORT_PITCH = -1.45f;
-    private static final float SUPPORT_INWARD = 0.75f;
-
     private SurvivorGunPose() {
     }
 
@@ -46,19 +33,6 @@ public final class SurvivorGunPose {
         part.zRot = 0.0f;
     }
 
-    private static void holdRifle(HumanoidModel<?> model, LivingEntity entity, HumanoidArm arm) {
-        boolean right = arm == HumanoidArm.RIGHT;
-        var main = right ? model.rightArm : model.leftArm;
-        var other = right ? model.leftArm : model.rightArm;
-        float side = right ? 1.0f : -1.0f;
-        main.xRot = MAIN_PITCH + model.head.xRot;
-        main.yRot = -side * MAIN_INWARD + model.head.yRot;
-        main.zRot = 0.0f;
-        other.xRot = SUPPORT_PITCH + model.head.xRot;
-        other.yRot = side * SUPPORT_INWARD + model.head.yRot;
-        other.zRot = 0.0f;
-    }
-
     /** The pose of a survivor's gun in this hand, or null for the game's own. */
     public static HumanoidModel.ArmPose pose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
         if (hand != InteractionHand.MAIN_HAND || !(stack.getItem() instanceof WeaponItem weapon) || !weapon.isSurvivor()) {
@@ -68,7 +42,8 @@ public final class SurvivorGunPose {
         if (isPistol(stack)) {
             return aiming ? PISTOL_AIM.getValue() : HumanoidModel.ArmPose.ITEM;
         }
-        return RIFLE_HOLD.getValue();
+        // owner's decision: a long gun is held as a loaded crossbow, sunk into the arm (models/item/*.json)
+        return HumanoidModel.ArmPose.CROSSBOW_HOLD;
     }
 
     /** The one-handed gun. */

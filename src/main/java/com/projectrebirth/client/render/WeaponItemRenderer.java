@@ -20,8 +20,9 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
     @Nullable
     private static LivingEntity holder;
 
-    /** The pistol's hold in models/item/pistol.json (lift in pixels, scale) and the middle of its grip below the origin. */
-    private static final float PISTOL_LIFT = 2.6f;
+    /** The pistol's hold in models/item/pistol.json (lift and push back in pixels, scale) and the middle of its grip below the origin. */
+    private static final float PISTOL_LIFT = 0.0f;
+    private static final float PISTOL_BACK = 1.5f;
     private static final float PISTOL_SCALE = 0.8f;
     private static final float PISTOL_GRIP_MIDDLE = 3.5f;
     private static final float PISTOL_HIP_TURN = 90.0f;
@@ -50,15 +51,11 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
         // top of the fist and the barrel forward;
         // aimed (arm held out) it lies along the arm as models/item/pistol.json places it
         boolean thirdPerson = context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
+        // with the stance on, the pistol always lies along the arm (hanging at rest it points down), as models/item/pistol.json places it
         if (thirdPerson && who != null && SurvivorGunPose.isPistol(stack) && SurvivorGunPose.pose(who, net.minecraft.world.InteractionHand.MAIN_HAND, stack)
-                == SurvivorGunPose.PISTOL_AIM.getValue() && SurvivorStance.enabled()) {
-            // owner's change: held in both hands the arms turn in; the pistol turns back in the fist to point along the look
-            float side = context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND ? -1.0f : 1.0f;
-            poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(side * SurvivorStance.pistolTurnBack));
-        } else if (thirdPerson && who != null && SurvivorGunPose.isPistol(stack)
-                && !(who.isUsingItem() && who.getUsedItemHand() == net.minecraft.world.InteractionHand.MAIN_HAND)) {
+                != SurvivorGunPose.PISTOL_AIM.getValue()) {
             // undo the lift of the hold (blocks, before its scale), turn about the hand, bring the middle of the grip to it
-            poseStack.translate(0.0f, -PISTOL_LIFT / 16.0f / PISTOL_SCALE, 0.0f);
+            poseStack.translate(0.0f, -PISTOL_LIFT / 16.0f / PISTOL_SCALE, -PISTOL_BACK / 16.0f / PISTOL_SCALE);
             poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(PISTOL_HIP_TURN));
             poseStack.translate(0.0f, PISTOL_GRIP_MIDDLE / 16.0f, 0.0f);
         }

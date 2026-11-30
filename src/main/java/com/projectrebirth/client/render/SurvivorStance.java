@@ -22,8 +22,8 @@ import net.neoforged.neoforge.client.IArmPoseTransformer;
  * (the right button, as a bow) it comes up to the line of the look. Looking down the arms follow the look fully, looking
  * up only part of the way, as a shoulder cannot lift a gun straight up. Players, artificial bodies (their arms come from
  * the vanilla model, see PilotArmPose) and wanderers share it. Drawing only: the shot goes where the player looks.
- * The pistol (owner's second change) is held in both hands, the body square to the look: low in front at rest, on the
- * look when aimed (SurvivorGunPose calls {@link #posePistol}).
+ * The pistol (owner's third change) is held in one hand, the body square to the look: the arm hanging, muzzle down, at
+ * rest; held out at the eyes when aimed (SurvivorGunPose calls {@link #posePistol}).
  * <p>
  * The angles are in degrees and not final, so that a development client can tune them while the game runs.
  */
@@ -48,17 +48,9 @@ public final class SurvivorStance {
     public static float mainRoll = 0.0f;
     public static float supportRoll = 0.0f;
 
-    /**
-     * Owner's change: the pistol in both hands. Both arms turn in by this much, so the hands meet in front of the chest; the
-     * pistol is turned back by the same angle in the fist (WeaponItemRenderer), so it points along the look.
-     */
-    public static float pistolInward = 28.0f;
-    /** How far the pistol points below the look at rest (aimed it is on the look). */
-    public static float pistolRestDrop = 40.0f;
-    /** The other arm a little below the main one, its hand under the grip. */
-    public static float pistolSupportDrop = 4.0f;
-    /** How far the pistol is turned back in the fist to point along the look (about as far as the arms turn in). */
-    public static float pistolTurnBack = -28.0f;
+    /** The pistol arm at rest: hanging, a little forward and out (the pistol lies along it, muzzle down). */
+    public static float pistolRestForward = 8.0f;
+    public static float pistolRestOut = 6.0f;
 
     /** The value of the enum is added by META-INF/enumextensions.json. */
     public static final EnumProxy<HumanoidModel.ArmPose> LONG_GUN = new EnumProxy<>(HumanoidModel.ArmPose.class, true,
@@ -110,22 +102,17 @@ public final class SurvivorStance {
         support.zRot = -side * supportRoll * Mth.DEG_TO_RAD;
     }
 
-    /** The pistol in both hands: at rest low in front of the body, aimed on the look; the body stays square to the look. */
+    /**
+     * The pistol in one hand: at rest the arm hangs with the pistol along it, muzzle down; aimed it is held out at the eyes,
+     * following the look. The way between is smooth; the body stays square to the look.
+     */
     static void posePistol(HumanoidModel<?> model, LivingEntity entity, HumanoidArm arm) {
         float side = arm == HumanoidArm.LEFT ? -1.0f : 1.0f;
         ModelPart main = arm == HumanoidArm.LEFT ? model.leftArm : model.rightArm;
-        ModelPart support = arm == HumanoidArm.LEFT ? model.rightArm : model.leftArm;
         float aim = aim(entity);
-        float pitch = model.head.xRot;
-        float lowered = (1.0f - aim) * pistolRestDrop * Mth.DEG_TO_RAD;
-        float down = pitch > 0.0f ? Math.max(pitch * followDown, lowered) : lowered + pitch * followUp;
-        float raise = -Mth.HALF_PI + down;
-        main.xRot = raise;
-        main.yRot = model.head.yRot - side * pistolInward * Mth.DEG_TO_RAD;
-        main.zRot = 0.0f;
-        support.xRot = raise + pistolSupportDrop * Mth.DEG_TO_RAD;
-        support.yRot = model.head.yRot + side * pistolInward * Mth.DEG_TO_RAD;
-        support.zRot = 0.0f;
+        main.xRot = Mth.lerp(aim, -pistolRestForward * Mth.DEG_TO_RAD, -Mth.HALF_PI + model.head.xRot);
+        main.yRot = Mth.lerp(aim, 0.0f, model.head.yRot - side * 0.1f);
+        main.zRot = Mth.lerp(aim, side * pistolRestOut * Mth.DEG_TO_RAD, 0.0f);
     }
 
     /**

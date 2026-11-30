@@ -67,8 +67,8 @@ public final class RebirthClientConfig {
         WEAPON_SCOPE_FOV = builder.comment("The field of view is multiplied by this while aiming through a scope; less is closer.")
                 .defineInRange("scopeFovMultiplier", 0.3, 0.1, 1.0);
         WEAPON_RIFLE_STANCE = builder.comment("Seen from the side, a submachine gun or a carbine is held in a rifle stance: the body turned, the stock",
-                        "at the shoulder, the gun low across the body at rest and on the look when aimed; a pistol is held in both hands.",
-                        "Off: long guns are held as a loaded crossbow, a pistol hangs in one hand.")
+                        "at the shoulder, the gun low across the body at rest and on the look when aimed; a pistol hangs muzzle down at rest.",
+                        "Off: long guns are held as a loaded crossbow, a pistol at the hip points forward.")
                 .define("rifleStance", true);
         builder.pop();
         builder.push("transfer_animation");

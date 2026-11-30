@@ -27,7 +27,7 @@ public final class SurvivorGunPose {
 
     /** The arm held out at the eyes, following the look up and down. */
     private static void aimPistol(HumanoidModel<?> model, LivingEntity entity, HumanoidArm arm) {
-        // owner's change: with the stance on, the pistol is held in both hands, low at rest and on the look aimed
+        // owner's change: with the stance on, the pistol hangs muzzle down at rest and comes up to the eyes when aimed
         if (SurvivorStance.enabled()) {
             SurvivorStance.posePistol(model, entity, arm);
             return;

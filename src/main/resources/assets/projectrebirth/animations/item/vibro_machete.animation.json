@@ -3,18 +3,25 @@
 	"animations": {
 		"animation.weapon.idle": {
 			"loop": true,
-			"animation_length": 0.2,
+			"animation_length": 0.3,
 			"bones": {
 				"edge": {
 					"position": {
 						"0.0": {
 							"vector": [0, 0, 0]
 						},
-						"0.1": {
-							"vector": [-0.15, 0, 0]
-						},
-						"0.2": {
+						"0.3": {
+							"vector": [0, 0, 2]
+						}
+					}
+				},
+				"chain_top": {
+					"position": {
+						"0.0": {
 							"vector": [0, 0, 0]
+						},
+						"0.3": {
+							"vector": [0, 0, -2]
 						}
 					}
 				}
@@ -39,10 +46,16 @@
 		"animation.weapon.shot": {
 			"animation_length": 0.2,
 			"bones": {
-				"gun": {
-					"rotation": {
+				"blade": {
+					"position": {
 						"0.0": {
 							"vector": [0, 0, 0]
+						},
+						"0.05": {
+							"vector": [-0.3, 0, 0]
+						},
+						"0.1": {
+							"vector": [0.3, 0, 0]
 						},
 						"0.2": {
 							"vector": [0, 0, 0]

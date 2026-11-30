@@ -408,8 +408,8 @@ module.exports = {
             'The hydraulic hammer was built for breaching. It also proved itself against what came through the breach.'],
         ru: ['Союз сохранил оружие ближнего боя для брони и тогда, когда правилом стали винтовки. В тоннелях, в развалинах зданий и внутри роя клинок не кончается.',
             'Гидромолот создавался для пролома стен. Против того, что лезло в пролом, он тоже показал себя.'],
-        note: ['L.: The machete does not jam. Remember that when everything else does.',
-            'Л.: Мачете не заклинивает. Вспомни об этом, когда заклинит всё остальное.']
+        note: ['L.: The chain sword does not jam. Remember that when everything else does. Keep its chain oiled.',
+            'Л.: Цепной меч не заклинивает. Вспомни об этом, когда заклинит всё остальное. И смазывай цепь.']
     },
     explosives: {
         en: ['Explosive and incendiary munitions were issued to field units only by written order. The Union counted every grenade.',

@@ -3,17 +3,14 @@
 	"animations": {
 		"animation.weapon.idle": {
 			"loop": true,
-			"animation_length": 0.2,
+			"animation_length": 1,
 			"bones": {
 				"piston": {
 					"position": {
 						"0.0": {
 							"vector": [0, 0, 0]
 						},
-						"0.1": {
-							"vector": [0, 0, 0]
-						},
-						"0.2": {
+						"1.0": {
 							"vector": [0, 0, 0]
 						}
 					}

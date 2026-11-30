@@ -106,7 +106,11 @@
         ctx.beginPath();
         ctx.rect(x, y, w, h);
         ctx.clip();
-        const base = (p.faces && p.faces[face]) || p.c;
+        let base = (p.faces && p.faces[face]) || p.c;
+        // owner's change after block F (the detailed weapons, p.sg): each side lit by its direction, as the game lights blocks
+        if (p.sg) {
+            base = shade(base, {top: 1.16, bottom: 0.68, north: 0.95, south: 0.84, east: 1.0, west: 0.9}[face]);
+        }
         // clear glass (1.5.2): the face is left transparent and only its marks are drawn
         if (p.clear) {
             ctx.clearRect(x, y, w, h);
@@ -115,10 +119,13 @@
             ctx.fillRect(x, y, w, h);
         }
         const noise = p.clear ? 0 : (p.n === undefined ? 0.05 : p.n);
+        // the detailed weapons: the sides go from light at the top to dark at the bottom, as round metal does
+        const sideFace = face !== 'top' && face !== 'bottom';
+        const gradient = j => p.sg && sideFace && h > 2 ? 1.12 - 0.3 * j / (h - 1) : 1;
         if (noise > 0) {
             for (let i = 0; i < w; i++) {
                 for (let j = 0; j < h; j++) {
-                    const f = 1 + (rand() - 0.5) * 2 * noise;
+                    const f = (1 + (rand() - 0.5) * 2 * noise) * gradient(j);
                     ctx.fillStyle = shade(base, f);
                     ctx.fillRect(x + i, y + j, 1, 1);
                 }
@@ -132,6 +139,25 @@
             ctx.fillStyle = shade(base, 1.18);
             ctx.fillRect(x, y, w - 1, 1);
             ctx.fillRect(x, y, 1, h - 1);
+        }
+        // the detailed weapons: scuffed bright on their upper edges, grimy on the lower ones, a few scratches across
+        if (p.sg && p.wear !== false && !p.clear && w >= 2 && h >= 2) {
+            for (let i = 0; i < w; i++) {
+                if (rand() < 0.3) {
+                    ctx.fillStyle = shade(base, 1.4);
+                    ctx.fillRect(x + i, y, 1, 1);
+                }
+                if (rand() < 0.35) {
+                    ctx.fillStyle = shade(base, 0.6);
+                    ctx.fillRect(x + i, y + h - 1, 1, 1);
+                }
+            }
+            const scratches = Math.floor(w * h / 60);
+            for (let k = 0; k < scratches; k++) {
+                const sx = x + Math.floor(rand() * w), sy = y + Math.floor(rand() * h), len = 1 + Math.floor(rand() * 3);
+                ctx.fillStyle = shade(base, 1.28);
+                ctx.fillRect(sx, sy, Math.min(len, x + w - sx), 1);
+            }
         }
         const keys = {north: 'f', south: 'k', east: 'r', west: 'l', top: 'tp', bottom: 'bt'};
         const ops = [];
@@ -4668,6 +4694,432 @@
         flashColour(SPECS.arc_emitter, "#9fd8ff");
 
         SPECS.hydraulic_hammer.animations['animation.weapon.shot'] = {length: 0.3, loop: 'once', bones: {piston: {p: {'0.000': still(0, 0, 0), '0.080': still(0, -3, 0), '0.300': still(0, 0, 0)}}}};
+    })();
+
+    // ------------------------------------------------------------------ detailed weapons (owner's change after 1.10 block F)
+    // The owner found the weapons of 1.10 too plain. Rebuilt with many more parts in the manner of the guns of Scorched Guns 2
+    // (used only as a reference for the level of detail, nothing copied): bevelled receivers, rails with notches, screws,
+    // ribbed shrouds, octagonal barrels, worn edges (paint flag sg: lit by direction, scuffed and grimy). The bones, the grip
+    // at the origin and the muzzles stay where the code expects them; the animations of the old specs are kept.
+    (() => {
+        const S_DARK = '#34383d', S_MID = '#5a6068', S_LIGHT = '#8c949c', S_SHINE = '#b4bcc4', PARK = '#4a4d44', OLIVE = '#4f5a35',
+            OLIVE_L = '#66734a', WOOD = '#6a4a2c', WOOD_L = '#86603a', BRASS = '#b48a3a', COPPER = '#a8652e', RUB = '#1c1d20',
+            BORE = '#08090a', LENS = '#79d2f2', LENS_D = '#2c5866', RED = '#c8302a', AMBER = '#e0a020', SCREW = '#9aa2aa', SEAM = '#16181b',
+            CONT = '#1e2024', CONT_M = '#33363c', CELL = '#7fd4ff', CHROME = '#b9c0c7';
+        /** A worn part: lit by its sides, scuffed edges. */
+        const M = (o, s, c, more, opts) => C(o, s, Object.assign({c, n: 0.1, sg: true}, more || {}), opts);
+        /** A small part: no outline, no scuffs. */
+        const D = (o, s, c, more, opts) => C(o, s, Object.assign({c, n: 0.03, sg: true, wear: false, edge: false}, more || {}), opts);
+        /** A glowing or glass part: plain colour. */
+        const G = (o, s, c, more, opts) => C(o, s, Object.assign({c, n: 0.01, edge: false}, more || {}), opts);
+        /** Screw heads along a face: count of them every step from x0 at row y. */
+        const screws = (x0, y, count, step) => Array.from({length: count}, (_, i) => [x0 + i * step, y, 1, 1, SCREW]);
+        /** Notches of a rail on its top. */
+        const notches = (len, w) => Array.from({length: Math.floor(len / 2)}, (_, i) => [0, i * 2 + 1, w, 1, SEAM]);
+        /** Holes of a ribbed shroud along its side. */
+        const holes = (x0, y, count, step, h) => Array.from({length: count}, (_, i) => [x0 + i * step, y, 1, h || 1, BORE]);
+        /** A rail on top: notched, with screws at its ends. */
+        const rail = (x, y, z, len, w) => M([x - w / 2, y, z], [w, 1, len], S_DARK, {tp: notches(len, w), sd: [[0, 0, len, 1, S_LIGHT]]});
+        /** An octagonal barrel around (cx, cy), d thick: two crossed bars. */
+        const barrel = (cx, cy, z, len, d, colour) => [
+            M([cx - d / 2, cy - d / 2 + 1, z], [d, d - 2, len], colour || S_DARK, {f: [[1, 0, d - 2, d - 2, BORE]], sd: [[0, 0, len, 1, S_LIGHT]]}),
+            M([cx - d / 2 + 1, cy - d / 2, z], [d - 2, d, len], colour || S_DARK, {f: [[0, 1, d - 2, d - 2, BORE]]})];
+        /** A pistol grip, tilted back; its texture of grooves. */
+        const grip = (x, w, h, d, z, colour) => M([x, -h, z], [w, h, d], colour || RUB,
+            {sd: Array.from({length: Math.floor(h / 2)}, (_, i) => [0, 1 + i * 2, d, 1, SEAM]), k: [[0, 1, w, h - 2, shade(colour || RUB, 1.3)]]},
+            {rot: [16, 0, 0], pivot: [0, 0, z + d / 2]});
+        /** A trigger guard under the receiver. */
+        const guard = (x, w, z, len, y) => [D([x, y, z], [w, 1, len], S_DARK), D([x, y, z], [w, 2, 1], S_DARK, {}, {inflate: -0.05})];
+        const old = id => SPECS[id].animations;
+        const flashColour = (spec, colour) => {
+            spec.bones.find(b => b.name === 'muzzle_flash').cubes.forEach(cube => cube.p = Object.assign({}, cube.p, {c: colour}));
+            return spec;
+        };
+        const detailed = (spec, res) => Object.assign(spec, {res: res || 256, separateFaces: true, noCoplanarFaces: true});
+
+        // ---- heavy machine gun: a rotary gun with six barrels in clamps, a motor on top, a belt from an ammo box, a front
+        // handle, a spade-like rear stock and a reflex sight on a carry rail
+        const hmgAnims = old('heavy_machine_gun');
+        SPECS.heavy_machine_gun = detailed(weaponSpec(940, {
+            body: [
+                M([-4, 0, -13], [8, 8, 21], S_MID, {sd: [[2, 1, 7, 6, S_DARK], [11, 1, 7, 6, S_DARK], ...screws(1, 1, 3, 3), ...screws(1, 6, 3, 3)], tp: [[3, 0, 2, 21, S_DARK]]}),
+                M([-4.5, 1, -11], [1, 6, 15], OLIVE, {all: [[0, 0, 15, 1, OLIVE_L], [3, 2, 9, 2, SEAM]]}),
+                M([3.5, 1, -11], [1, 6, 15], OLIVE, {all: [[0, 0, 15, 1, OLIVE_L], [3, 2, 9, 2, SEAM]]}),
+                M([-3, 8, -9], [6, 3, 10], OLIVE, {sd: [[1, 1, 8, 1, SEAM], ...holes(2, 0, 4, 2)], tp: [[1, 1, 4, 8, OLIVE_L]], f: [[2, 1, 2, 1, AMBER]]}),
+                M([-2, 11, -8], [4, 1, 8], S_DARK, {tp: [[1, 1, 2, 6, SEAM]]}),
+                rail(0, 12, -12, 14, 3),
+                D([-1.5, 12, -12], [3, 2, 1], S_DARK), D([-1.5, 12, 1], [3, 2, 1], S_DARK),
+                M([-3.5, 0.5, -19], [7, 7, 6], S_DARK, {sd: holes(1, 2, 3, 2, 3), f: [[1, 1, 5, 5, SEAM]]}),
+                M([-1, -6, -18], [2, 6, 3], RUB, {sd: [[0, 1, 3, 1, SEAM], [0, 3, 3, 1, SEAM]]}, {rot: [-8, 0, 0], pivot: [0, 0, -16.5]}),
+                D([-1.5, -1, -19], [3, 1, 5], S_DARK),
+                grip(-1.5, 3, 7, 4, 2),
+                ...guard(-1.5, 3, -2, 6, -3),
+                D([-0.5, -2, 1], [1, 2, 1], S_SHINE),
+                M([-3, 0.5, 8], [6, 6, 5], S_MID, {sd: [[1, 1, 3, 4, S_DARK]]}),
+                M([-2, 1.5, 13], [4, 4, 3], S_DARK),
+                M([-3.5, -1, 16], [7, 9, 2], RUB, {k: [[1, 1, 5, 7, shade(RUB, 1.3)]], sd: [[0, 2, 2, 1, SEAM], [0, 5, 2, 1, SEAM]]}),
+                D([4, 1, -7], [2, 5, 4], S_DARK, {sd: [[0, 1, 4, 1, BRASS], [0, 3, 4, 1, BRASS]]}),
+                D([4.5, -2, -6], [1, 3, 2], BRASS)
+            ],
+            magazine: {pivot: [0, 0, -6], cubes: [
+                M([-3.5, -10, -12], [8, 9, 9], OLIVE, {sd: [[1, 1, 7, 1, '#d4c25a'], [1, 7, 7, 1, SEAM], ...screws(1, 3, 2, 6)], f: [[2, 2, 4, 2, '#d4c25a']], tp: [[1, 1, 6, 7, OLIVE_L]]}),
+                D([-1.5, -11, -10], [4, 1, 5], S_DARK),
+                D([4.5, -6, -10], [1, 3, 5], S_DARK, {sd: [[1, 1, 3, 1, S_SHINE]]})]},
+            bolt: {pivot: [-4.5, 5.5, -2.5], cubes: [D([-5.4, 5, -4], [1, 1, 3], S_SHINE), D([-6.2, 4.5, -2], [1, 2, 1], S_DARK)]},
+            sight: {pivot: [0, 14, -6], cubes: [
+                M([-1.5, 13, -8], [3, 1, 5], S_DARK),
+                M([-2, 14, -8], [4, 3, 5], S_DARK, {f: [[1, 1, 2, 1, LENS], [1, 1, 1, 1, '#e8fbff']], k: [[1, 1, 2, 1, LENS_D]], tp: [[1, 1, 2, 3, S_MID]]})]},
+            muzzle: [0, 4, -48.5],
+            ejection: [-4, 4.5, 0]
+        }, hmgAnims));
+        const hmgBarrels = [];
+        [[0, 2.3], [2, 1.15], [2, -1.15], [0, -2.3], [-2, -1.15], [-2, 1.15]].forEach(([x, y]) => hmgBarrels.push(
+            M([x - 0.5, 4 + y - 0.5, -47], [1, 1, 30], S_DARK, {f: [[0, 0, 1, 1, BORE]], wear: false, edge: false}, {inflate: 0.35})));
+        hmgBarrels.push(
+            M([-4, 0, -47.5], [8, 8, 2], S_MID, {f: [[2, 2, 4, 4, SEAM]], sd: screws(0, 3, 1, 1)}),
+            M([-4, 0, -37], [8, 8, 2], S_MID, {f: [[2, 2, 4, 4, SEAM]]}),
+            M([-4, 0, -26], [8, 8, 2], S_MID, {f: [[2, 2, 4, 4, SEAM]]}),
+            D([-1, 3, -47], [2, 2, 30], S_DARK));
+        SPECS.heavy_machine_gun.bones.push({name: 'barrels', parent: 'gun', pivot: [0, 4, -30], cubes: hmgBarrels});
+
+        // ---- heavy rifle: an anti-materiel rifle. Upper and lower receiver, a long fluted barrel with a two-chamber brake,
+        // a ribbed handguard with a rail, a big scope in rings with turrets, a folded bipod, a box magazine, a stock with a
+        // cheek riser, a monopod and a recoil pad
+        SPECS.heavy_rifle = detailed(weaponSpec(941, {
+            body: [
+                M([-3, 3, -14], [6, 4, 26], S_MID, {sd: [[2, 1, 6, 2, SEAM], ...screws(1, 0, 6, 4)], tp: [[2, 0, 2, 26, S_DARK]]}),
+                M([-3, -1, -12], [6, 4, 22], PARK, {sd: [[1, 1, 5, 2, S_DARK], [15, 0, 6, 1, SEAM]]}),
+                rail(0, 7, -24, 34, 4),
+                M([-3.5, 1, -38], [7, 6, 25], S_DARK, {sd: holes(1, 2, 12, 2, 2), bt: [[2, 1, 3, 23, SEAM]]}),
+                ...barrel(0, 4, -64, 28, 4, S_DARK),
+                D([-2.5, 3.5, -55], [5, 1, 10], S_DARK, {}, {inflate: -0.1}),
+                M([-3, 1.5, -71], [6, 5, 3], S_MID, {sd: [[0, 1, 3, 3, BORE]], f: [[2, 1, 2, 2, BORE]]}),
+                M([-3, 1.5, -67.5], [6, 5, 3], S_MID, {sd: [[0, 1, 3, 3, BORE]]}),
+                D([-1.5, 2.5, -68.5], [3, 3, 1], S_DARK),
+                grip(-1.5, 3, 7, 4, 3, RUB),
+                ...guard(-1.5, 3, -1, 6, -3),
+                D([-0.5, -2, 1], [1, 2, 1], S_SHINE),
+                M([-2.5, 0, 10], [5, 6, 8], S_MID, {sd: [[1, 1, 6, 4, S_DARK]]}),
+                M([-2.5, -2, 18], [5, 8, 10], PARK, {sd: [[1, 1, 8, 6, S_DARK], [3, 3, 4, 2, SEAM]], tp: [[1, 1, 3, 8, S_MID]]}),
+                M([-2, 6, 15], [4, 2, 10], RUB, {tp: [[1, 1, 2, 8, shade(RUB, 1.3)]]}),
+                D([-1, 4, 16], [2, 2, 1], S_SHINE), D([-1, 4, 23], [2, 2, 1], S_SHINE),
+                M([-3, -6, 28], [6, 14, 2], RUB, {k: [[1, 1, 4, 12, shade(RUB, 1.3)]]}),
+                D([-1, -7, 22], [2, 5, 2], S_DARK, {sd: [[0, 1, 2, 1, S_SHINE]]}),
+                D([-4.5, -1, -48], [1, 2, 14], S_DARK, {sd: [[0, 0, 14, 1, S_LIGHT]]}),
+                D([3.5, -1, -48], [1, 2, 14], S_DARK, {sd: [[0, 0, 14, 1, S_LIGHT]]}),
+                D([-3, -0.5, -36], [6, 2, 2], S_MID)
+            ],
+            magazine: {pivot: [0, 0, -5], cubes: [
+                M([-2, -9, -9], [4, 10, 7], S_DARK, {sd: [[0, 2, 7, 1, S_LIGHT], [1, 5, 5, 1, SEAM], [1, 7, 5, 1, SEAM]], bt: [[0, 0, 4, 7, S_MID]]}),
+                D([-2.5, -10, -9.5], [5, 1, 8], S_MID)]},
+            bolt: {pivot: [-4, 5, -1.5], cubes: [D([-5.5, 4.5, -2], [2, 1, 1], S_SHINE), M([-7, 4, -2.5], [2, 2, 2], S_DARK)]},
+            sight: {pivot: [0, 10, -5], cubes: [
+                M([-2.5, 10, -18], [5, 5, 24], S_DARK, {sd: [[0, 0, 24, 1, S_LIGHT], [6, 1, 1, 3, SEAM], [16, 1, 1, 3, SEAM]], tp: [[2, 8, 1, 6, S_MID]]}),
+                M([-3.5, 9, -23], [7, 7, 5], S_MID, {f: [[1, 1, 5, 5, LENS_D], [2, 2, 3, 3, LENS], [2, 2, 1, 1, '#e8fbff']]}),
+                M([-3, 9.5, 5.5], [6, 6, 3], S_MID, {k: [[1, 1, 4, 4, LENS_D]]}),
+                D([-1, 15, -9], [2, 2, 3], S_MID, {tp: [[0, 1, 2, 1, SEAM]]}),
+                D([2.5, 11.5, -9], [2, 2, 3], S_MID, {sd: [[1, 0, 1, 2, SEAM]]}),
+                M([-3, 8, -14], [6, 2, 3], S_DARK, {sd: screws(1, 0, 1, 1)}),
+                M([-3, 8, 0], [6, 2, 3], S_DARK, {sd: screws(1, 0, 1, 1)})]},
+            muzzle: [0, 4, -71.5],
+            ejection: [-3, 5, -2]
+        }, old('heavy_rifle')));
+
+        // ---- grenade launcher: a six-round revolver launcher. A thick barrel with a ribbed sleeve and a muzzle ring, a
+        // frame round the drum (bone "magazine" turns on reload), a ladder sight, a foregrip, a folding stock
+        const drumFace = [[1, 1, 2, 2, BORE], [5, 1, 2, 2, BORE], [1, 5, 2, 2, BORE], [5, 5, 2, 2, BORE], [3, 3, 2, 2, S_SHINE]];
+        SPECS.grenade_launcher = detailed(weaponSpec(942, {
+            body: [
+                M([-3, 1, -9], [6, 6, 15], S_MID, {sd: [[1, 1, 3, 4, S_DARK], ...screws(6, 1, 3, 3)], tp: [[2, 0, 2, 15, S_DARK]]}),
+                rail(0, 7, -9, 12, 3),
+                M([-2.5, 2, -31], [5, 5, 14], OLIVE, {sd: holes(1, 2, 6, 2), tp: [[1, 1, 3, 12, OLIVE_L]]}),
+                ...barrel(0, 4.5, -33, 24, 4, S_DARK),
+                M([-3, 1.5, -35], [6, 6, 3], S_MID, {f: [[1, 1, 4, 4, BORE], [2, 2, 2, 2, SEAM]]}),
+                M([-4.5, -2.5, -18], [9, 2, 2], S_DARK, {}),
+                M([-4.5, 0, -8], [1, 7, 2], S_DARK), M([3.5, 0, -8], [1, 7, 2], S_DARK),
+                D([-0.5, -3, -18], [1, 3, 10], S_DARK),
+                M([-1.5, -7, -26], [3, 6, 3], RUB, {sd: [[0, 1, 3, 1, SEAM], [0, 3, 3, 1, SEAM]]}, {rot: [-8, 0, 0], pivot: [0, 0, -24.5]}),
+                grip(-1.5, 3, 6, 4, 2, RUB),
+                ...guard(-1.5, 3, -2, 6, -3),
+                D([-0.5, -2, 1], [1, 2, 1], S_SHINE),
+                D([-1, 2, 6], [2, 2, 10], S_DARK, {sd: [[0, 0, 10, 1, S_LIGHT]]}),
+                D([-1, -2, 6], [2, 2, 10], S_DARK),
+                M([-2.5, -4, 15.5], [5, 10, 2], RUB, {k: [[1, 1, 3, 8, shade(RUB, 1.3)]]})
+            ],
+            magazine: {pivot: [0, -2.5, -12.5], cubes: [
+                M([-4, -6.5, -16.5], [8, 8, 8], OLIVE, {f: drumFace, k: drumFace, sd: [[0, 1, 8, 1, OLIVE_L], [0, 3, 8, 2, SEAM], [0, 6, 8, 1, OLIVE_L]]}),
+                D([-1, -3.5, -17.5], [2, 2, 10], S_SHINE)]},
+            bolt: {pivot: [-3.4, 4.5, -2.5], cubes: [D([-4, 4, -4], [1, 1, 3], S_SHINE)]},
+            sight: {pivot: [0, 8, -5], cubes: [
+                M([-2, 8, -7], [4, 1, 4], S_DARK),
+                D([-2, 9, -5], [1, 4, 1], S_DARK), D([1, 9, -5], [1, 4, 1], S_DARK),
+                D([-2, 12, -5], [4, 1, 1], S_DARK, {f: [[1, 0, 2, 1, AMBER]]}),
+                D([-1, 9, -6], [2, 1, 1], S_LIGHT)]},
+            muzzle: [0, 4.5, -35.5],
+            ejection: [0, 4, 6]
+        }, old('grenade_launcher')));
+
+        // ---- rocket launcher: a long tube in two shades with rings and a bell at each end, a red nose in the mouth (bone
+        // "magazine"), an optic on the left, a front grip, a shoulder pad, stencilled warnings
+        SPECS.rocket_launcher = detailed(weaponSpec(943, {
+            body: [
+                M([-3.5, 0, -36], [7, 7, 46], OLIVE, {tp: [[3, 0, 1, 46, OLIVE_L]], sd: [[6, 1, 3, 2, '#d4c25a'], [30, 1, 4, 1, '#d4c25a'], [30, 3, 4, 1, '#d4c25a'], [14, 5, 12, 1, SEAM]]}),
+                M([-4, -0.5, -40], [8, 8, 4], S_DARK, {f: [[1, 1, 6, 6, BORE], [3, 3, 2, 2, RED]], sd: screws(1, 1, 2, 2)}),
+                M([-4.5, -1, -41], [9, 9, 1], S_MID, {f: [[1, 1, 7, 7, BORE]]}),
+                M([-4, -0.5, 9], [8, 8, 3], S_DARK, {k: [[1, 1, 6, 6, BORE]]}),
+                M([-4.5, -1, 12], [9, 9, 1], S_MID, {k: [[1, 1, 7, 7, BORE]]}),
+                M([-4, -0.5, -24], [8, 8, 2], S_DARK), M([-4, -0.5, -8], [8, 8, 2], S_DARK),
+                grip(-1.5, 3, 7, 4, 1, RUB),
+                ...guard(-1.5, 3, -1, 6, -3),
+                D([-0.5, -2, 2], [1, 2, 1], RED),
+                M([-1.5, -6, -18], [3, 6, 3], RUB, {sd: [[0, 1, 3, 1, SEAM], [0, 3, 3, 1, SEAM]]}),
+                M([-3.5, -3.5, 2], [7, 4, 6], RUB, {k: [[1, 1, 5, 2, shade(RUB, 1.3)]]}),
+                M([3.5, 2.5, -14], [2, 2, 10], S_DARK),
+                M([4.5, 2, -15], [3, 5, 8], S_MID, {f: [[1, 1, 1, 3, LENS_D], [1, 2, 1, 1, LENS]], k: [[1, 1, 1, 3, LENS_D]], tp: [[1, 1, 1, 6, SEAM]]}),
+                D([-4.5, 2, -30], [1, 2, 2], S_SHINE), D([-4.5, 2, 4], [1, 2, 2], S_SHINE)
+            ],
+            magazine: {pivot: [0, 3.5, 10], cubes: [M([-2, 1.5, 9.5], [4, 4, 4], RED, {k: [[1, 1, 2, 2, S_DARK]], sd: [[0, 0, 4, 1, '#e8604f']]})]},
+            bolt: {pivot: [-4, 3.5, -1], cubes: [D([-4.6, 3, -2], [1, 1, 2], S_SHINE)]},
+            sight: {pivot: [0, 7, -6], cubes: [D([-0.5, 7, -7], [1, 2, 1], S_LIGHT), D([-1.5, 7, 3], [3, 2, 1], S_LIGHT, {k: [[1, 0, 1, 1, BORE]]})]},
+            muzzle: [0, 3.5, -41.5],
+            ejection: [0, 3.5, 13.5]
+        }, old('rocket_launcher')));
+
+        // ---- flamethrower: a nozzle with an igniter and a pilot flame, a shroud with heat vents, a fuel line along the
+        // barrel, a red tank with a gauge and a valve (bone "magazine"), a foregrip and a short stock
+        const FUEL = '#a83a2b', FUEL_L = '#cf5a40';
+        SPECS.flamethrower = detailed(weaponSpec(944, {
+            body: [
+                M([-3, 0, -9], [6, 7, 17], S_MID, {sd: [[1, 1, 4, 4, S_DARK], ...screws(7, 1, 3, 3)], tp: [[2, 0, 2, 17, S_DARK]]}),
+                M([-3, 0.5, -22], [6, 6, 13], S_DARK, {sd: holes(1, 1, 6, 2, 4), tp: holes(1, 1, 6, 2)}),
+                ...barrel(0, 3.5, -36, 15, 4, S_DARK),
+                M([-2.5, 1, -39], [5, 5, 3], COPPER, {f: [[1, 1, 3, 3, BORE]], sd: [[0, 0, 3, 1, shade(COPPER, 1.3)]]}),
+                D([-1, -0.5, -37], [2, 1, 2], S_MID), G([-0.5, -1.5, -38.5], [1, 1, 1], AMBER, {}, {inflate: 0.15}),
+                D([2.5, 1, -34], [1, 1, 25], COPPER, {sd: [[0, 0, 25, 1, shade(COPPER, 1.3)]]}),
+                M([-1, -5, -24], [2, 5, 3], RUB, {sd: [[0, 1, 3, 1, SEAM], [0, 3, 3, 1, SEAM]]}),
+                grip(-1.5, 3, 7, 4, 2, RUB),
+                ...guard(-1.5, 3, -2, 6, -3),
+                D([-0.5, -2, 1], [1, 2, 1], S_SHINE),
+                M([-2, 0.5, 8], [4, 5, 7], S_MID),
+                M([-3, -2, 15], [6, 8, 2], RUB, {k: [[1, 1, 4, 6, shade(RUB, 1.3)]]}),
+                D([-1, 7, -6], [2, 1, 10], S_DARK, {tp: notches(10, 2)})
+            ],
+            magazine: {pivot: [0, -4.5, -4], cubes: [
+                M([-3.5, -9, -11], [7, 8, 13], FUEL, {sd: [[0, 1, 13, 1, FUEL_L], [0, 6, 13, 1, shade(FUEL, 0.7)], [5, 2, 3, 3, '#e8e0c8']], f: [[2, 2, 3, 3, S_DARK]], tp: [[1, 1, 5, 11, FUEL_L]]}),
+                D([-1, -2, -9], [2, 2, 2], S_MID), D([-1.5, -1, -10], [3, 1, 1], RED),
+                D([-3.5, -10, -11], [7, 1, 13], S_DARK)]},
+            bolt: {pivot: [-3.4, 3.5, -2], cubes: [D([-3.9, 3, -3], [1, 1, 2], S_SHINE)]},
+            sight: {pivot: [0, 8, -9.5], cubes: [D([-0.5, 8, -10], [1, 2, 1], S_LIGHT)]},
+            muzzle: [0, 3.5, -39.5],
+            ejection: [-3, 4, 0]
+        }, old('flamethrower')));
+
+        // ---- the hydraulic hammer (rebuilt: the head sits on the shaft). A steel shaft with wrapped grips and a pommel; the
+        // shaft runs into a collar and on through the head; the head is a block with two striking plates, side braces and a
+        // hydraulic cylinder on its back (bone "piston", it strikes on the blow)
+        SPECS.hydraulic_hammer = {res: 256, separateFaces: true, noCoplanarFaces: true, seed: 945, weapon: true, bones: [
+            {name: 'gun', parent: undefined, pivot: [0, 0, 0], cubes: [
+                M([-1.5, -1.5, -40], [3, 3, 54], S_DARK, {sd: [[0, 0, 54, 1, S_LIGHT], ...screws(4, 1, 6, 6)]}),
+                M([-2, -2, -3], [4, 4, 7], RUB, {sd: [[1, 0, 1, 4, SEAM], [3, 0, 1, 4, SEAM], [5, 0, 1, 4, SEAM]]}),
+                M([-2, -2, 8], [4, 4, 5], RUB, {sd: [[1, 0, 1, 4, SEAM], [3, 0, 1, 4, SEAM]]}),
+                M([-2.5, -2.5, 13], [5, 5, 3], S_MID, {k: [[1, 1, 3, 3, S_DARK]]}),
+                M([-2.5, -2.5, -6], [5, 5, 2], S_MID),
+                M([-2.5, -2.5, -32], [5, 5, 4], S_MID, {sd: screws(1, 1, 2, 2)})]},
+            {name: 'head', parent: 'gun', pivot: [0, 0, -38], cubes: [
+                M([-5, -6, -45], [10, 12, 11], S_MID, {sd: [[1, 1, 9, 1, '#c9a227'], [1, 10, 9, 1, '#c9a227'], [2, 3, 7, 6, S_DARK], ...screws(2, 5, 4, 2)], tp: [[2, 2, 6, 7, S_DARK]], bt: [[2, 2, 6, 7, S_DARK]]}),
+                M([-4.5, -9, -44.5], [9, 3, 10], S_LIGHT, {bt: [[1, 1, 7, 8, S_MID], [3, 3, 3, 4, S_SHINE]], sd: [[0, 0, 10, 1, S_SHINE]]}),
+                M([-4.5, 6, -44.5], [9, 2, 10], S_DARK, {}),
+                M([-6, -5, -43], [1, 10, 7], S_DARK, {all: screws(1, 1, 3, 2)}),
+                M([5, -5, -43], [1, 10, 7], S_DARK, {all: screws(1, 1, 3, 2)}),
+                M([-3, -3.5, -34.5], [6, 7, 3], S_DARK, {k: [[1, 1, 4, 5, SEAM]]})]},
+            {name: 'piston', parent: 'head', pivot: [0, 8, -39.5], cubes: [
+                M([-2, 8, -42], [4, 4, 5], S_MID, {sd: [[0, 1, 5, 1, SEAM]], tp: [[1, 1, 2, 3, S_DARK]]}),
+                D([-1, 12, -41], [2, 3, 3], CHROME, {sd: [[0, 0, 3, 3, S_SHINE]]}),
+                D([-1.5, 15, -41.5], [3, 1, 4], S_DARK),
+                D([1.5, 9, -38], [1, 1, 5], COPPER)]}],
+            animations: {
+                'animation.weapon.idle': {length: 1, loop: 'loop', bones: {piston: {p: {'0.000': still(0, 0, 0), '1.000': still(0, 0, 0)}}}},
+                'animation.weapon.aim': {length: 0.2, loop: 'hold', bones: {gun: {r: {'0.000': still(0, 0, 0), '0.200': still(0, 0, 0)}}}},
+                'animation.weapon.shot': {length: 0.3, loop: 'once', bones: {piston: {p: {'0.000': still(0, 0, 0), '0.080': still(0, -3, 0), '0.300': still(0, 0, 0)}}}},
+                'animation.weapon.empty': {length: 0.1, loop: 'once', bones: {gun: {r: {'0.000': still(0, 0, 0), '0.100': still(0, 0, 0)}}}}}};
+
+        // ---- the chain sword (id vibro_machete, kept so that worlds lose nothing): a long two-handed grip with a pommel, a
+        // motor housing with a cooling fin and an exhaust in place of a guard, a flat bar of a blade with a red rim, and the
+        // chain of teeth round its edge (bone "edge": the lower run; "chain_top": the upper run), which runs while it is held
+        const TEETH_LOW = [], TEETH_TOP = [];
+        for (let z = -40; z <= -8; z += 2) {
+            // a tooth: a hook leaning towards the run of the chain
+            TEETH_LOW.push(D([-0.5, -6, z], [1, 2, 1], CHROME, {f: [[0, 1, 1, 1, S_LIGHT]]}, {inflate: 0.1}));
+            TEETH_TOP.push(D([-0.5, 5, z], [1, 2, 1], CHROME, {f: [[0, 0, 1, 1, S_LIGHT]]}, {inflate: 0.1}));
+        }
+        const chainRun = {length: 0.3, loop: 'loop'};
+        SPECS.vibro_machete = {res: 256, separateFaces: true, noCoplanarFaces: true, seed: 946, weapon: true, bones: [
+            {name: 'gun', parent: undefined, pivot: [0, 0, 0], cubes: [
+                M([-1.5, -1.5, -2], [3, 3, 13], RUB, {sd: [[1, 0, 1, 3, SEAM], [3, 0, 1, 3, SEAM], [5, 0, 1, 3, SEAM], [7, 0, 1, 3, SEAM], [9, 0, 1, 3, SEAM]]}),
+                M([-2, -2, 10.5], [4, 4, 3], S_MID, {k: [[1, 1, 2, 2, RED]]}),
+                M([-4, -6, -9], [8, 12, 7], S_DARK, {sd: [[1, 2, 5, 1, SEAM], [1, 4, 5, 1, SEAM], [1, 6, 5, 1, SEAM], [1, 8, 5, 1, SEAM], ...screws(0, 0, 2, 6), ...screws(0, 11, 2, 6)], f: [[1, 1, 6, 10, S_MID], [3, 2, 2, 8, RED]], k: [[2, 2, 4, 8, RED]]}),
+                M([-5, -5, -8], [1, 10, 5], S_MID, {all: [[0, 1, 5, 1, SEAM], [0, 3, 5, 1, SEAM], [0, 5, 5, 1, SEAM], [0, 7, 5, 1, SEAM]]}),
+                M([4, -5, -8], [1, 10, 5], S_MID, {all: [[0, 1, 5, 1, SEAM], [0, 3, 5, 1, SEAM], [0, 5, 5, 1, SEAM], [0, 7, 5, 1, SEAM]]}),
+                M([-3, 6, -8], [6, 2, 5], S_MID, {tp: [[1, 1, 4, 1, SEAM], [1, 3, 4, 1, SEAM]]}),
+                D([1.5, 7, -4], [2, 2, 5], S_DARK, {k: [[0, 0, 2, 2, BORE]], sd: [[0, 0, 5, 1, COPPER]]}),
+                D([-3.5, 7, -4], [2, 2, 5], S_DARK, {k: [[0, 0, 2, 2, BORE]], sd: [[0, 0, 5, 1, COPPER]]}),
+                M([-1, -9, -6], [2, 3, 3], S_MID, {f: [[0, 1, 2, 1, RED]]}),
+                D([-1, -2, -2.5], [2, 1, 1], RED)]},
+            {name: 'blade', parent: 'gun', pivot: [0, 0, -8], cubes: [
+                M([-1, -4, -41], [2, 9, 33], S_MID, {sd: [[0, 0, 33, 1, RED], [0, 8, 33, 1, RED], [4, 3, 25, 1, SEAM], [4, 5, 25, 1, SEAM], ...screws(2, 4, 4, 8)]}),
+                M([-0.5, -3, -43], [1, 7, 2], S_MID, {edge: false}),
+                M([-0.5, -1, -45], [1, 3, 2], S_MID, {edge: false}),
+                // the teeth round the rounded tip (they run too, but are drawn standing)
+                D([-0.5, -5, -43], [1, 1, 1], CHROME, {}, {inflate: 0.1}), D([-0.5, 4, -43], [1, 1, 1], CHROME, {}, {inflate: 0.1}),
+                D([-0.5, -3, -45], [1, 1, 1], CHROME, {}, {inflate: 0.1}), D([-0.5, 2, -45], [1, 1, 1], CHROME, {}, {inflate: 0.1}),
+                D([-0.5, 0, -46.5], [1, 1, 1], CHROME, {}, {inflate: 0.1}),
+                M([-1.5, -1, -12], [3, 3, 4], S_DARK)]},
+            {name: 'edge', parent: 'blade', pivot: [0, -5, -24], cubes: TEETH_LOW},
+            {name: 'chain_top', parent: 'blade', pivot: [0, 5, -24], cubes: TEETH_TOP}],
+            animations: {
+                // the chain runs: each run moves on by one tooth and starts over, so the teeth seem to travel round the bar
+                'animation.weapon.idle': Object.assign({bones: {edge: {p: {'0.000': still(0, 0, 0), '0.300': still(0, 0, 2)}}, chain_top: {p: {'0.000': still(0, 0, 0), '0.300': still(0, 0, -2)}}}}, chainRun),
+                'animation.weapon.aim': {length: 0.2, loop: 'hold', bones: {gun: {r: {'0.000': still(0, 0, 0), '0.200': still(0, 0, 0)}}}},
+                'animation.weapon.shot': {length: 0.2, loop: 'once', bones: {blade: {p: {'0.000': still(0, 0, 0), '0.050': still(0.3, 0, 0), '0.100': still(-0.3, 0, 0), '0.200': still(0, 0, 0)}}}},
+                'animation.weapon.empty': {length: 0.1, loop: 'once', bones: {gun: {r: {'0.000': still(0, 0, 0), '0.100': still(0, 0, 0)}}}}}};
+
+        // ---- the guns of survivors, bigger than in block E and in the hands of a human: the grip at the origin, the grip
+        // running down to y -6 (SurvivorHands holds them there), the line of sight about 3 to 4 above it
+        const smallFlashAt = (spec) => {
+            const flash = spec.bones.find(b => b.name === 'muzzle_flash');
+            const m = flash.pivot;
+            flash.cubes = [C([m[0] - 1, m[1] - 1, m[2] - 3], [2, 2, 3], FLASH), C([m[0] - 2, m[1] - 0.5, m[2] - 2], [4, 1, 1], FLASH, {inflate: -0.05})];
+            return spec;
+        };
+        // a pistol: a slide with serrations and an ejection port, a frame with an accessory rail, a grip with panels, a
+        // hammer, sights with dots
+        SPECS.pistol = smallFlashAt(detailed(weaponSpec(947, {
+            body: [
+                M([-1.5, -1, -10], [3, 2, 10], S_DARK, {sd: [[1, 1, 3, 1, SEAM]], bt: notches(10, 3)}),
+                D([-1, -2, -9], [2, 1, 4], S_DARK, {bt: notches(4, 2)}),
+                grip(-1.5, 3, 7, 4, -1, PARK),
+                D([-1.6, -5, -0.5], [1, 3, 2], WOOD, {}, {rot: [16, 0, 0], pivot: [0, 0, 1]}),
+                D([0.6, -5, -0.5], [1, 3, 2], WOOD, {}, {rot: [16, 0, 0], pivot: [0, 0, 1]}),
+                ...guard(-1, 2, -5, 4, -2.5),
+                D([-0.5, -2, -2], [1, 1, 1], S_SHINE)
+            ],
+            magazine: {pivot: [0, -3, 0], cubes: [D([-1, -7.5, 0], [2, 1, 3], S_DARK, {}, {rot: [16, 0, 0], pivot: [0, 0, 1]})]},
+            bolt: {pivot: [0, 2, -4], cubes: [
+                M([-1.5, 1, -11], [3, 3, 12], S_MID, {sd: [[8, 0, 1, 3, SEAM], [9, 1, 1, 2, SEAM], [10, 0, 1, 3, SEAM], [3, 0, 3, 1, S_DARK]], f: [[1, 1, 1, 1, BORE]], tp: [[1, 1, 1, 10, S_LIGHT]]}),
+                D([-1, 1.5, 1], [2, 2, 1], S_DARK)]},
+            sight: {pivot: [0, 4, -6], cubes: [D([-0.5, 4, -10.5], [1, 1, 1], S_DARK, {f: [[0, 0, 1, 1, AMBER]]}), D([-1, 4, -0.5], [2, 1, 1], S_DARK, {k: [[0, 0, 1, 1, AMBER]]})]},
+            muzzle: [0, 2.5, -11.5],
+            ejection: [-1.5, 3, -4]
+        }, old('pistol'))));
+        // a submachine gun: a receiver with a top rail, a perforated barrel shroud, a short muzzle, a curved magazine, a
+        // vertical foregrip, a folding wire stock
+        SPECS.submachine_gun = smallFlashAt(detailed(weaponSpec(948, {
+            body: [
+                M([-1.5, 0, -10], [3, 4, 16], S_MID, {sd: [[2, 1, 3, 2, S_DARK], ...screws(9, 0, 3, 2)], tp: [[1, 0, 1, 16, S_DARK]]}),
+                rail(0, 4, -9, 12, 2),
+                M([-1.5, 0.5, -17], [3, 3, 7], S_DARK, {sd: holes(1, 1, 3, 2), tp: holes(1, 1, 3, 2)}),
+                ...barrel(0, 2, -20, 4, 3, S_DARK),
+                grip(-1, 2, 6, 3, 1, RUB),
+                ...guard(-1, 2, -2, 4, -2),
+                D([-0.5, -1.5, 0], [1, 1, 1], S_SHINE),
+                M([-1, -5, -9], [2, 5, 2], RUB, {sd: [[0, 1, 2, 1, SEAM], [0, 3, 2, 1, SEAM]]}),
+                D([-1, 1, 6], [2, 1, 9], S_DARK), D([-1, -2, 6], [2, 1, 9], S_DARK),
+                M([-1.5, -3, 15], [3, 6, 1], RUB)
+            ],
+            magazine: {pivot: [0, -1, -4], cubes: [
+                M([-1, -6, -6], [2, 6, 3], S_DARK, {sd: [[0, 1, 3, 1, S_LIGHT]]}, {rot: [-12, 0, 0], pivot: [0, 0, -4.5]}),
+                M([-1, -10, -5], [2, 5, 3], S_DARK, {sd: [[0, 3, 3, 1, S_LIGHT]]}, {rot: [-22, 0, 0], pivot: [0, -6, -3.5]})]},
+            bolt: {pivot: [-1.5, 2.5, -2], cubes: [D([-2.5, 2, -3], [1, 1, 2], S_SHINE)]},
+            sight: {pivot: [0, 5, -3], cubes: [M([-1, 5, -4], [2, 2, 3], S_DARK, {f: [[0, 0, 1, 1, LENS]], k: [[0, 0, 1, 1, LENS_D]]}), D([-0.5, 5, -9], [1, 1, 1], S_DARK)]},
+            muzzle: [0, 2, -20.5],
+            ejection: [-1.5, 2.5, -2]
+        }, old('submachine_gun'))));
+        // a carbine: wood furniture and a dark steel action (in the manner of the old service carbines), a long barrel with a
+        // front sight post, a box magazine, a scope rail, a bolt handle
+        SPECS.carbine = smallFlashAt(detailed(weaponSpec(949, {
+            body: [
+                M([-1.5, 0, -8], [3, 4, 14], S_MID, {sd: [[2, 1, 4, 2, S_DARK], ...screws(9, 0, 2, 2)], tp: [[1, 0, 1, 14, S_DARK]]}),
+                rail(0, 4, -7, 10, 2),
+                M([-1.5, -1, -22], [3, 3, 14], WOOD, {sd: [[0, 0, 14, 1, WOOD_L], [3, 2, 9, 1, shade(WOOD, 0.75)]], tp: [[1, 1, 1, 12, WOOD_L]]}),
+                ...barrel(0, 2.5, -30, 22, 3, S_DARK),
+                D([-0.5, 4, -29], [1, 2, 1], S_DARK),
+                D([-1.5, 1, -27], [3, 3, 2], S_MID),
+                grip(-1, 2, 5, 3, 1, WOOD),
+                ...guard(-1, 2, -2, 4, -2),
+                D([-0.5, -1.5, 0], [1, 1, 1], S_SHINE),
+                M([-1.5, -1, 6], [3, 4, 6], WOOD, {sd: [[0, 0, 6, 1, WOOD_L]]}),
+                M([-1.5, -3, 12], [3, 6, 7], WOOD, {sd: [[0, 0, 7, 1, WOOD_L], [2, 3, 3, 1, shade(WOOD, 0.75)]], tp: [[1, 1, 1, 5, WOOD_L]]}),
+                M([-1.5, -3.5, 19], [3, 7, 1], RUB)
+            ],
+            magazine: {pivot: [0, -1, -3], cubes: [M([-1, -6, -5], [2, 6, 3], S_DARK, {sd: [[0, 1, 3, 1, S_LIGHT], [0, 4, 3, 1, SEAM]]}, {rot: [-8, 0, 0], pivot: [0, 0, -3.5]})]},
+            bolt: {pivot: [-1.5, 2.5, 1], cubes: [D([-2.5, 2, 0], [1, 1, 2], S_SHINE), D([-3, 1.5, 1.5], [1, 1, 1], S_DARK, {}, {inflate: 0.2})]},
+            sight: {pivot: [0, 5, -2], cubes: [
+                M([-1, 5, -5], [2, 2, 6], S_DARK, {f: [[0, 0, 2, 2, LENS_D]], k: [[0, 0, 2, 2, LENS_D]], sd: [[0, 0, 6, 1, S_LIGHT]]}),
+                D([-1.5, 4.5, -4], [3, 1, 1], S_MID), D([-1.5, 4.5, 0], [3, 1, 1], S_MID)]},
+            muzzle: [0, 2.5, -30.5],
+            ejection: [-1.5, 3, 0]
+        }, old('carbine'))));
+
+        // ---- rail rifle: the Contour's rifle. Two long rails above and below an open bore, six coil rings, a heat sink
+        // block, a long scope, the cell in a cradle, a skeleton stock; dark metal and red lines
+        const coil = (z) => M([-3.5, -1, z], [7, 8, 2], CONT_M, {sd: [[0, 3, 2, 1, RED]], f: [[1, 1, 5, 1, RED], [1, 6, 5, 1, SEAM]], k: [[1, 1, 5, 1, RED]]});
+        const railCell = (o) => M(o, [5, 9, 6], CONT, {sd: [[0, 2, 6, 1, CELL], [0, 6, 6, 1, CELL]], f: [[2, 2, 1, 5, CELL]], k: [[2, 2, 1, 5, CELL]], wear: false});
+        SPECS.rail_rifle = flashColour(detailed(weaponSpec(950, {
+            body: [
+                M([-3, 0, -14], [6, 7, 26], CONT, {tp: [[2, 0, 2, 26, RED]], sd: [[2, 1, 8, 2, CONT_M], [14, 3, 8, 1, SEAM], ...screws(1, 5, 8, 3)]}),
+                M([-3.5, 1, -12], [1, 5, 10], CONT_M, {all: [[1, 1, 8, 1, RED]]}),
+                M([2.5, 1, -12], [1, 5, 10], CONT_M, {all: [[1, 1, 8, 1, RED]]}),
+                M([-1.5, 4, -68], [3, 2, 54], CONT, {sd: [[0, 1, 54, 1, RED]], tp: [[1, 0, 1, 54, RED]]}),
+                M([-1.5, 0, -68], [3, 2, 54], CONT, {sd: [[0, 0, 54, 1, RED]]}),
+                G([-1, 2, -66], [2, 2, 52], '#2a0606', {}, {inflate: -0.25}),
+                coil(-22), coil(-30), coil(-38), coil(-46), coil(-54), coil(-62),
+                M([-3, -1, -71], [6, 8, 3], CONT_M, {f: [[1, 2, 4, 4, '#120808'], [2, 3, 2, 2, RED]], sd: screws(1, 1, 2, 4)}),
+                M([-2.5, 7, -20], [5, 2, 6], CONT_M, {tp: [[0, 1, 5, 1, SEAM], [0, 3, 5, 1, SEAM], [0, 5, 5, 1, SEAM]]}),
+                grip(-1.5, 3, 7, 4, 3, RUB),
+                ...guard(-1.5, 3, -1, 6, -3),
+                D([-0.5, -2, 1], [1, 2, 1], RED),
+                D([-2.5, 1, 12], [5, 1, 12], CONT_M), D([-2.5, 4, 12], [5, 1, 12], CONT_M),
+                M([-2, -3, 18], [4, 5, 2], CONT), M([-3, -6, 24], [6, 13, 3], CONT_M, {k: [[1, 1, 4, 11, RED]]}),
+                M([-2, 5, 15], [4, 2, 9], RUB)
+            ],
+            magazine: {pivot: [0, 0, -5], cubes: [railCell([-2.5, -8, -8]), D([-3, -9, -8.5], [6, 1, 7], CONT_M)]},
+            bolt: {pivot: [-4, 3.5, -1], cubes: [D([-4.4, 3, -2], [1, 1, 2], RED)]},
+            sight: {pivot: [0, 10, -5], cubes: [
+                M([-2, 10, -15], [4, 4, 19], CONT, {sd: [[0, 0, 19, 1, RED], [5, 1, 1, 2, SEAM], [13, 1, 1, 2, SEAM]]}),
+                M([-3, 9, -19], [6, 6, 4], CONT_M, {f: [[1, 1, 4, 4, LENS_D], [2, 2, 2, 2, '#ff9a8a']]}),
+                M([-2.5, 9.5, 4], [5, 5, 2], CONT_M, {k: [[1, 1, 3, 3, '#5a1a16']]}),
+                D([-1, 7, -11], [2, 3, 2], CONT_M), D([-1, 7, 0], [2, 3, 2], CONT_M),
+                D([2, 11, -7], [1, 2, 2], CONT_M, {sd: [[0, 0, 2, 1, RED]]})]},
+            muzzle: [0, 3, -71.5],
+            ejection: [-3, 5, -2]
+        }, old('rail_rifle'))), '#ff6a50');
+
+        // ---- arc emitter: a body with a heat sink, four copper coils with insulating rings, a capacitor bank on the side, an
+        // emitter of three prongs around a glowing core, the cell underneath, a short stock
+        const copperRing = (z) => M([-3, 0, z], [6, 7, 2], COPPER, {sd: [[0, 0, 2, 1, shade(COPPER, 1.35)], [0, 3, 2, 1, shade(COPPER, 0.7)]], tp: [[0, 0, 6, 1, shade(COPPER, 1.35)]]});
+        SPECS.arc_emitter = flashColour(detailed(weaponSpec(951, {
+            body: [
+                M([-3, 0, -10], [6, 7, 20], CONT, {tp: [[2, 0, 2, 20, RED]], sd: [[2, 1, 6, 2, CONT_M], ...screws(1, 5, 6, 3)]}),
+                M([-2, 1, -30], [4, 5, 20], CONT_M, {sd: [[0, 2, 20, 1, RED]]}),
+                copperRing(-29), copperRing(-25), copperRing(-21), copperRing(-17),
+                M([3, 0.5, -26], [2, 4, 10], CONT, {sd: [[1, 1, 2, 2, CELL], [4, 1, 2, 2, CELL], [7, 1, 2, 2, CELL]]}),
+                M([-3, 7, -8], [6, 2, 6], CONT_M, {tp: [[0, 1, 6, 1, SEAM], [0, 3, 6, 1, SEAM]]}),
+                M([-2.5, 0.5, -32], [5, 6, 2], CONT, {f: [[1, 1, 3, 4, SEAM]]}),
+                M([-3, 5, -40], [1, 1, 8], CONT_M, {sd: [[0, 0, 2, 1, COPPER]]}), M([2, 5, -40], [1, 1, 8], CONT_M, {sd: [[0, 0, 2, 1, COPPER]]}),
+                M([-0.5, -0.5, -40], [1, 1, 8], CONT_M, {sd: [[0, 0, 2, 1, COPPER]]}),
+                G([-1, 2, -37], [2, 2, 2], '#dff4ff', {}, {inflate: 0.2}),
+                grip(-1.5, 3, 7, 4, 2, RUB),
+                ...guard(-1.5, 3, -2, 6, -3),
+                D([-0.5, -2, 1], [1, 2, 1], RED),
+                M([-2, 0.5, 9.5], [4, 5, 6], CONT),
+                M([-2.5, -2, 15.5], [5, 8, 2], CONT_M, {k: [[1, 1, 3, 6, RED]]})
+            ],
+            magazine: {pivot: [0, 0, -4], cubes: [railCell([-2.5, -8, -7]), D([-3, -9, -7.5], [6, 1, 7], CONT_M)]},
+            bolt: {pivot: [-4, 3.5, -1], cubes: [D([-4.4, 3, -2], [1, 1, 2], RED)]},
+            sight: {pivot: [0, 9, -3], cubes: [M([-1, 9, -6], [2, 2, 6], CONT, {f: [[0, 0, 2, 2, RED]]})]},
+            muzzle: [0, 3, -40.5],
+            ejection: [0, 9, 2]
+        }, old('arc_emitter'))), '#9fd8ff');
     })();
 
     // ------------------------------------------------------------------ manipulators (1.7.0, block B)

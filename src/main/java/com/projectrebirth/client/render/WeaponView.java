@@ -110,6 +110,9 @@ public final class WeaponView implements GeoAnimatable {
         aiming = armored && ((PowerArmorEntity) holder.getVehicle()).isAimingWeapon();
         if (holder instanceof com.projectrebirth.wanderers.WandererEntity wanderer) {
             aiming = wanderer.isAggressive();
+        } else if (!armored && com.projectrebirth.weapons.Weapons.holdsSurvivorWeapon(holder)) {
+            // owner's change after block F: a survivor aims as a bow is drawn
+            aiming = holder.isUsingItem() && holder.getUseItem() == holder.getMainHandItem();
         }
         reloading = armored && ((PowerArmorEntity) holder.getVehicle()).weaponReloadEnd() > 0L;
         spin = armored ? ((PowerArmorEntity) holder.getVehicle()).weaponProgress() : 0.0f;
@@ -135,6 +138,16 @@ public final class WeaponView implements GeoAnimatable {
     }
 
     /** Starts the swing on the screen at once, if the last blow is over (the server keeps the same time). */
+    /**
+     * Owner's change after block F: the blow of someone else has landed (the server says so); their swing began its ticks
+     * before, so that others see it too, and a swing already shown is not started again.
+     */
+    public void blowLanded(long gameTime) {
+        if (melee && gameTime - swingStart > Math.max(1, swingTicks) + 2) {
+            swingStart = gameTime - Math.max(1, swingTicks);
+        }
+    }
+
     public boolean startSwing(long gameTime) {
         if (!melee || gameTime - swingStart < Math.max(1, blowInterval)) {
             return false;

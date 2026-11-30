@@ -29,6 +29,10 @@ final class ArmorWeaponPose {
     private static final float RELOAD_DIP = 0.7f;
     /** Share of the look pitch that the upper arms follow; the rest is the forearms' and the weapon's. */
     private static final float LOOK_FOLLOW = 0.75f;
+    /** Melee: the upper arms at rest, how much they follow the weapon's rise, the bend of the forearms. */
+    private static final float MELEE_ARM = 0.85f;
+    private static final float MELEE_ARM_PER_DEGREE = 0.012f;
+    private static final float MELEE_FOREARM = 0.6f;
 
     /** The angle the weapon must turn back by to stay along the look; read by the renderer right after this pose. */
     private static float weaponCorrection;
@@ -44,6 +48,10 @@ final class ArmorWeaponPose {
                       @Nullable GeoBone rightForearm, @Nullable GeoBone leftForearm) {
         WeaponView view = WeaponView.of(pilot, pilot.getMainHandItem().getItem());
         view.update(pilot, partialTick);
+        if (view.isMelee()) {
+            melee(pilot.getMainArm() == HumanoidArm.RIGHT, view.meleeAngle(partialTick), rightArm, leftArm, rightForearm, leftForearm);
+            return;
+        }
         pose(pilot.getMainArm() == HumanoidArm.RIGHT, pilot.getViewXRot(partialTick) * Mth.DEG_TO_RAD, view.aimAmount(), view.kick(),
                 RELOAD_DIP * reloadDip(armor, pilot), rightArm, leftArm, rightForearm, leftForearm);
     }
@@ -83,6 +91,34 @@ final class ArmorWeaponPose {
         if (otherForearm != null) {
             otherForearm.setRotX(SUPPORT_FOREARM + AIM_FOREARM * aim);
         }
+    }
+
+    /**
+     * Owner's change after block F: a melee weapon is held up in both fists and swung, not aimed as a gun. The weapon's rise
+     * above the horizon follows the same curve as in first person (WeaponView.meleeAngle: raised at rest, drawn back over the
+     * shoulder, brought down in front at the blow); the arms go up and down with it.
+     */
+    private static void melee(boolean right, float angle, GeoBone rightArm, GeoBone leftArm, @Nullable GeoBone rightForearm, @Nullable GeoBone leftForearm) {
+        GeoBone mainArm = right ? rightArm : leftArm;
+        GeoBone mainForearm = right ? rightForearm : leftForearm;
+        GeoBone otherArm = right ? leftArm : rightArm;
+        GeoBone otherForearm = right ? leftForearm : rightForearm;
+        float side = right ? 1.0f : -1.0f;
+        float rise = -angle;
+        float arm = MELEE_ARM + (rise - 50.0f) * MELEE_ARM_PER_DEGREE;
+        mainArm.setRotX(arm);
+        mainArm.setRotY(side * MAIN_INWARD);
+        mainArm.setRotZ(0.0f);
+        if (mainForearm != null) {
+            mainForearm.setRotX(MELEE_FOREARM);
+        }
+        otherArm.setRotX(arm - 0.1f);
+        otherArm.setRotY(-side * SUPPORT_INWARD);
+        otherArm.setRotZ(0.0f);
+        if (otherForearm != null) {
+            otherForearm.setRotX(MELEE_FOREARM + 0.15f);
+        }
+        weaponCorrection = arm + MELEE_FOREARM - rise * Mth.DEG_TO_RAD;
     }
 
     /** 0 to 1 and back within each reload step: the hand goes to the magazine and returns. */

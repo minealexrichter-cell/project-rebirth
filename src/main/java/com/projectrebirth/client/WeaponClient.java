@@ -190,6 +190,10 @@ public final class WeaponClient {
         // Last: a pilot or a body is drawn by other renderers, and they cancel this event.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, RenderPlayerEvent.Pre.class, WeaponClient::leanCarrier);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, RenderPlayerEvent.Post.class, WeaponClient::endLean);
+        // owner's change after block F: whoever holds a survivor's gun is known to its drawing, so that its flash and muzzle are theirs
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, net.neoforged.neoforge.client.event.RenderLivingEvent.Pre.class, WeaponClient::markSurvivorHolder);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, net.neoforged.neoforge.client.event.RenderLivingEvent.Post.class, WeaponClient::unmarkSurvivorHolder);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, WeaponClient::renderSurvivorGun);
         WeaponShotPayload.clientHandler = payload -> Minecraft.getInstance().execute(() -> onShot(payload));
         com.projectrebirth.weapons.WeaponStatusPayload.clientHandler = payload -> Minecraft.getInstance().execute(() -> survivorReloadEnd = payload.reloadEnd());
     }
@@ -270,6 +274,18 @@ public final class WeaponClient {
         }
     }
 
+    private static void markSurvivorHolder(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
+        if (Weapons.holdsSurvivorWeapon(event.getEntity())) {
+            WeaponItemRenderer.setHolder(event.getEntity());
+        }
+    }
+
+    private static void unmarkSurvivorHolder(net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> event) {
+        if (Weapons.holdsSurvivorWeapon(event.getEntity())) {
+            WeaponItemRenderer.setHolder(null);
+        }
+    }
+
     private static void endLean(RenderPlayerEvent.Post event) {
         if (carries(event.getEntity())) {
             event.getPoseStack().popPose();
@@ -300,6 +316,13 @@ public final class WeaponClient {
         view.update(player, event.getPartialTick());
         WeaponRenderer.INSTANCE.draw(pose, view, event.getMultiBufferSource(), event.getPackedLight(), event.getPartialTick(), WeaponRenderer.Space.VIEW);
         pose.popPose();
+    }
+
+    /** Owner's change after block F: a survivor's gun in first person, in their own hands. */
+    private static void renderSurvivorGun(RenderHandEvent event) {
+        if (!ScopeOverlay.lookingThrough(event.getPartialTick()) && com.projectrebirth.client.render.SurvivorHands.render(event)) {
+            event.setCanceled(true);
+        }
     }
 
     /** A pilot's view of their weapon: both armor arms hold it, wherever it goes. */
@@ -371,7 +394,8 @@ public final class WeaponClient {
 
     private static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         Player player = Minecraft.getInstance().player;
-        if (player == null || !Weapons.holdsWeapon(player)) {
+        // owner's change after block F: a survivor's gun is not swung at the hip either (the attack click was let through)
+        if (player == null || !Weapons.holdsWeapon(player) && !Weapons.holdsSurvivorWeapon(player)) {
             return;
         }
         // a survivor aims with the game's own use of the item (as a bow), so only the attack is taken
@@ -494,7 +518,8 @@ public final class WeaponClient {
             return;
         }
         if (payload.effect() == WeaponShotPayload.Effect.SWING) {
-            // the blow lands: the piston of a hammer strikes
+            // the blow lands: the piston of a hammer strikes; others see the swing that led to it
+            view.blowLanded(level.getGameTime());
             view.onShot(level.getGameTime());
             for (WeaponShotPayload.Pellet pellet : payload.pellets()) {
                 Vec3 at = pellet.end();

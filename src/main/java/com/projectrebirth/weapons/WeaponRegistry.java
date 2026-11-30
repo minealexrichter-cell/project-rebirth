@@ -88,6 +88,9 @@ public final class WeaponRegistry {
     public static final DeferredItem<Item> GRENADE = ITEMS.registerSimpleItem("grenade", new Item.Properties().stacksTo(16));
     public static final DeferredItem<Item> GRENADE_INCENDIARY = ITEMS.registerSimpleItem("grenade_incendiary", new Item.Properties().stacksTo(16));
     public static final DeferredItem<Item> GRENADE_EMP = ITEMS.registerSimpleItem("grenade_emp", new Item.Properties().stacksTo(16));
+    /** 1.10.0, block D: heavy melee weapons of power armor. They take no rounds. */
+    public static final DeferredItem<WeaponItem> VIBRO_MACHETE = weapon("vibro_machete");
+    public static final DeferredItem<WeaponItem> HYDRAULIC_HAMMER = weapon("hydraulic_hammer");
     /** Fuel of the flamethrower: one unit for one puff of the stream. */
     public static final DeferredItem<Item> FLAMETHROWER_FUEL = ITEMS.registerSimpleItem("flamethrower_fuel");
 
@@ -132,6 +135,8 @@ public final class WeaponRegistry {
         weaponSounds("grenade_launcher", 80.0f);
         weaponSounds("rocket_launcher", 128.0f);
         weaponSounds("flamethrower", 48.0f);
+        weaponSounds("vibro_machete", 24.0f);
+        weaponSounds("hydraulic_hammer", 32.0f);
     }
 
     /** 1.10.0: the hum of spinning barrels and the whine of a charge. */
@@ -139,6 +144,8 @@ public final class WeaponRegistry {
     public static final Supplier<SoundEvent> CHARGE = SOUNDS.register("weapon.heavy_rifle.charge", SoundEvent::createVariableRangeEvent);
     /** 1.10.0, block C: the beep of a rocket that has locked on. */
     public static final Supplier<SoundEvent> LOCK = SOUNDS.register("weapon.rocket_launcher.lock", SoundEvent::createVariableRangeEvent);
+    /** 1.10.0, block D: the hammer striking the ground. */
+    public static final Supplier<SoundEvent> SLAM = SOUNDS.register("weapon.hydraulic_hammer.slam", name -> SoundEvent.createFixedRangeEvent(name, 48.0f));
 
     /** The three sounds of a weapon. */
     public record WeaponSounds(Supplier<SoundEvent> shot, Supplier<SoundEvent> reload, Supplier<SoundEvent> empty) {

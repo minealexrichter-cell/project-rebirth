@@ -18,6 +18,7 @@ import com.projectrebirth.ProjectRebirth;
 import com.projectrebirth.config.RebirthConfig;
 import com.projectrebirth.powerarmor.PowerArmorEntity;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -806,6 +807,10 @@ public final class Weapons {
         state.blowTime = WeaponState.NONE;
         state.lastBlowTime = now;
         WeaponDefinition definition = held.definition();
+        // 1.10.0, block D: a blow at the ground is a ring wave around the armor
+        if (definition.param(WeaponDefinition.Param.SLAM_RADIUS) > 0.0f && player.getXRot() >= definition.param(WeaponDefinition.Param.SLAM_PITCH)) {
+            return slam(player, held, state);
+        }
         Level level = player.level();
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
@@ -851,6 +856,70 @@ public final class Weapons {
         }
         showEffects(player, WeaponShotPayload.Effect.SWING, effects, BLOW_NOISE);
         return new Shot(1, hits, total);
+    }
+
+    /**
+     * 1.10.0, block D: the hammer strikes the ground. Everything around the armor within the radius (on all sides, not above
+     * a wall) is hurt, less and less to the edge, thrown outwards and stunned; a ring of dust and stones rises.
+     */
+    private static Shot slam(ServerPlayer player, Held held, WeaponState state) {
+        WeaponDefinition definition = held.definition();
+        Level level = player.level();
+        Entity armor = player.getVehicle();
+        Vec3 center = armor != null ? armor.position() : player.position();
+        double radius = definition.param(WeaponDefinition.Param.SLAM_RADIUS);
+        float knockback = definition.param(WeaponDefinition.Param.KNOCKBACK);
+        int stun = definition.ticks(WeaponDefinition.Param.STUN_TICKS);
+        float damage = held.stats().damage().get().floatValue();
+        DamageSource source = player.damageSources().source(WeaponRegistry.MELEE, player);
+        List<WeaponShotPayload.Pellet> effects = new ArrayList<>();
+        float total = 0.0f;
+        int hits = 0;
+        for (Entity target : level.getEntities(player, new AABB(center, center).inflate(radius, 2.0, radius), target -> canBeHit(player, target))) {
+            Vec3 at = target.position();
+            double distance = Math.sqrt((at.x - center.x) * (at.x - center.x) + (at.z - center.z) * (at.z - center.z));
+            if (distance > radius || !inSight(level, player, center.add(0.0, 0.5, 0.0), target.getBoundingBox().getCenter(), distance)) {
+                continue;
+            }
+            float dealt = (float) (damage * (1.0 - 0.5 * distance / radius)) * versus(held.id(), AmmoKind.STANDARD, target);
+            if (strike(target, source, dealt)) {
+                if (target instanceof LivingEntity living) {
+                    living.knockback(knockback, center.x - at.x, center.z - at.z);
+                    living.setDeltaMovement(living.getDeltaMovement().add(0.0, 0.35, 0.0));
+                }
+                if (stun > 0) {
+                    WeaponStun.stun(target, stun, false);
+                }
+            }
+            total += dealt;
+            hits++;
+            effects.add(pellet(target.getBoundingBox().getCenter(), WeaponShotPayload.Ending.ENTITY));
+        }
+        if (level instanceof net.minecraft.server.level.ServerLevel server) {
+            net.minecraft.world.level.block.state.BlockState ground = level.getBlockState(BlockPos.containing(center).below());
+            if (!ground.isAir()) {
+                for (int i = 0; i < 24; i++) {
+                    double angle = i * Mth.TWO_PI / 24.0;
+                    server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, ground),
+                            center.x + Math.cos(angle) * radius * 0.6, center.y + 0.1, center.z + Math.sin(angle) * radius * 0.6, 4, 0.3, 0.1, 0.3, 0.2);
+                }
+            }
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, center.x, center.y + 0.2, center.z, 1, 0.0, 0.0, 0.0, 0.0);
+            level.playSound(null, center.x, center.y, center.z, WeaponRegistry.SLAM.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.2f, 0.9f);
+        }
+        showEffects(player, WeaponShotPayload.Effect.SWING, effects, SHOT_NOISE);
+        return new Shot(1, hits, total);
+    }
+
+    /** For tests: lands the blow of a running swing now, as the tick does when its time comes; null without a swing. */
+    @Nullable
+    public static Shot landBlowNow(ServerPlayer player) {
+        Held held = usable(player);
+        WeaponState state = state(player);
+        if (held == null || state.blowTime == WeaponState.NONE) {
+            return null;
+        }
+        return landBlow(player, held, state, player.level().getGameTime());
     }
 
     /** Nothing solid between two points, up to the given distance from the first. */
@@ -980,6 +1049,11 @@ public final class Weapons {
             case MELEE -> {
                 if (state.blowTime != WeaponState.NONE && now >= state.blowTime) {
                     landBlow(player, held, state, now);
+                }
+                // 1.10.0, block D: the helmet shows the weapon getting ready for the next blow; nothing once it is ready
+                int interval = held.stats().shotIntervalTicks().get();
+                if (now < state.nextShotTime && interval > 0) {
+                    progress = 1.0f - (state.nextShotTime - now) / (float) interval;
                 }
             }
             case STREAM -> {

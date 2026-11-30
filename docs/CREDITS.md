@@ -76,6 +76,8 @@ http://creativecommons.org/publicdomain/zero/1.0/
 
 **1.10.0, блок C** (ничего не скачано): скрипт `assets_src/sounds/weapons/make_arsenal_c_sounds.sh`. Из записей выше (CC0): `grenade_launcher_shot1–2` из `combat_shotgun_shot1–2`, перезарядка и щелчок гранатомёта — из звуков дробовика; глухой удар пуска ракеты — из `battle_rifle_shot1–2`, перезарядка и щелчок ракетной установки — из звуков полуавтоматической винтовки; перезарядка и щелчок огнемёта — из звуков автоматической винтовки. Синтезированы (ffmpeg): шум двигателя ракеты, рёв огнемёта `flamethrower_shot1–2`, сигнал захвата `rocket_launcher_lock`.
 
+**1.10.0, блок D** (ничего не скачано): скрипт `assets_src/sounds/weapons/make_arsenal_d_sounds.sh`. Синтезированы (ffmpeg): взмах вибромачете `vibro_machete_shot1–2`, удар гидромолота `hydraulic_hammer_shot1–2`. Удар молота по земле `hydraulic_hammer_slam` сделан из `combat_shotgun_shot1` (CC0, см. выше). Щелчки `*_empty`, `*_reload` ближнего оружия — обрезок `assault_rifle_empty` (в игре не звучат).
+
 ### Звуки среды (1.3.0)
 
 **С разрешения владельца** (07.11.2026). Файлы лежат в `assets/projectrebirth/sounds/environment/`. Лицензия каждой страницы проверена 07.11.2026: **CC0**. Исходные файлы в проект не входят, подготовка записана в `assets_src/sounds/environment/prepare_environment_sounds.sh`: моно, 44,1 кГц, обрезка, выравнивание пика, плавное начало и конец, `.ogg`.

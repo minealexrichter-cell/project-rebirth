@@ -387,7 +387,9 @@ public final class ArmorHelmet {
         // spin-up of a machine gun, charge of a rifle
         // and the lock-on of a rocket launcher (1.10.0, block C): red once locked, with a beep from the server
         boolean locks = definition.ticks(WeaponDefinition.Param.LOCK_TICKS) > 0;
-        if (definition.method() == WeaponDefinition.FireMethod.SPIN_UP || definition.method() == WeaponDefinition.FireMethod.CHARGE || locks) {
+        // a melee weapon getting ready for its next blow (1.10.0, block D)
+        if (definition.method() == WeaponDefinition.FireMethod.SPIN_UP || definition.method() == WeaponDefinition.FireMethod.CHARGE || locks
+                || definition.method() == WeaponDefinition.FireMethod.MELEE && armor.weaponProgress() > 0.0f) {
             float progress = Mth.clamp(armor.weaponProgress(), 0.0f, 1.0f);
             UiBars.progress(graphics, 4, 49, width - 8, 3, progress, progress >= 1.0f ? (locks ? UiColors.ERROR : UiColors.AMBER_LIGHT) : UiColors.AMBER);
         }

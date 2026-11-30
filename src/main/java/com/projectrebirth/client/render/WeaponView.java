@@ -56,6 +56,11 @@ public final class WeaponView implements GeoAnimatable {
     private boolean reloading;
     private float spin;
     private boolean shells;
+    /** 1.10.0, block D: a melee weapon, the ticks of its swing and of the rest between blows, and when the last swing began. */
+    private boolean melee;
+    private int swingTicks;
+    private int blowInterval;
+    private long swingStart = -1000L;
     private float reloadSpeed = 1.0f;
     private float aimAmount;
     private long lastShotAt = -100L;
@@ -115,9 +120,47 @@ public final class WeaponView implements GeoAnimatable {
                     .map(definition -> definition.reload() == com.projectrebirth.weapons.WeaponDefinition.ReloadMode.SINGLE_ROUND)
                     .orElse(id.equals("combat_shotgun"));
             double seconds = shells ? SHELL_RELOAD_SECONDS : MAGAZINE_RELOAD_SECONDS;
+            Weapons.definition(holder.level().registryAccess(), item).ifPresent(definition -> {
+                melee = definition.method() == com.projectrebirth.weapons.WeaponDefinition.FireMethod.MELEE;
+                swingTicks = definition.ticks(com.projectrebirth.weapons.WeaponDefinition.Param.SWING_TICKS);
+            });
+            blowInterval = stats.shotIntervalTicks().get();
             reloadSpeed = (float) (seconds * 20.0 / stats.reloadTicks().get());
         }
         aimAmount = Mth.approach(aimAmount, aiming ? 1.0f : 0.0f, 0.12f);
+    }
+
+    public boolean isMelee() {
+        return melee;
+    }
+
+    /** Starts the swing on the screen at once, if the last blow is over (the server keeps the same time). */
+    public boolean startSwing(long gameTime) {
+        if (!melee || gameTime - swingStart < Math.max(1, blowInterval)) {
+            return false;
+        }
+        swingStart = gameTime;
+        return true;
+    }
+
+    /**
+     * The angle of a melee weapon in the hands, degrees about its grip: raised at rest (-50, the blade up and forward), drawn back
+     * further during the swing, brought down past the front at the blow, then back to rest.
+     */
+    public float meleeAngle(float partialTick) {
+        float t = now + partialTick - swingStart;
+        float raise = Math.max(1, swingTicks);
+        float rest = -50.0f;
+        if (t < 0.0f || t > raise + 13.0f) {
+            return rest;
+        }
+        if (t <= raise) {
+            return Mth.lerp(t / raise, rest, -105.0f);
+        }
+        if (t <= raise + 3.0f) {
+            return Mth.lerp((t - raise) / 3.0f, -105.0f, 25.0f);
+        }
+        return Mth.lerp((t - raise - 3.0f) / 10.0f, 25.0f, rest);
     }
 
     public void onShot(long gameTime) {

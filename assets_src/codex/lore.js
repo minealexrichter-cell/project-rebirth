@@ -379,6 +379,14 @@ module.exports = {
         note: ['L.: Fire does nothing to steel. Steel does little to a swarm. Learn which is which before you need it.',
             'Л.: Огонь ничего не сделает стали. Сталь мало что сделает рою. Разберись, что против чего, пока не понадобилось.']
     },
+    heavy_melee: {
+        en: ['The Union kept melee weapons for armour long after rifles became the rule. In tunnels, in the ruins of buildings and inside a swarm, a blade does not run dry.',
+            'The hydraulic hammer was built for breaching. It also proved itself against what came through the breach.'],
+        ru: ['Союз сохранил оружие ближнего боя для брони и тогда, когда правилом стали винтовки. В тоннелях, в развалинах зданий и внутри роя клинок не кончается.',
+            'Гидромолот создавался для пролома стен. Против того, что лезло в пролом, он тоже показал себя.'],
+        note: ['L.: The machete does not jam. Remember that when everything else does.',
+            'Л.: Мачете не заклинивает. Вспомни об этом, когда заклинит всё остальное.']
+    },
     explosives: {
         en: ['Explosive and incendiary munitions were issued to field units only by written order. The Union counted every grenade.',
             'There is nobody left to sign the order. The ground you stand on is the only thing the blast will not take from you; the walls around you it will.'],

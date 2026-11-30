@@ -1,0 +1,32 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 44,
+  "time": 600,
+  "ingredients": [
+    {
+      "tag": "c:ingots/titanium",
+      "count": 8
+    },
+    {
+      "item": "projectrebirth:heavy_actuator",
+      "count": 2
+    },
+    {
+      "item": "projectrebirth:actuator",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:processor",
+      "count": 1
+    },
+    {
+      "item": "minecraft:iron_block",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:hydraulic_hammer",
+    "count": 1
+  }
+}

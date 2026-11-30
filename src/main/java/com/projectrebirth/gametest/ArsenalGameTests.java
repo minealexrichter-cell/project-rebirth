@@ -832,4 +832,95 @@ public class ArsenalGameTests {
             done(helper, pilot);
         });
     }
+
+    // ---------------------------------------------------------------- block D: heavy melee
+
+    private static float configDamage(String weapon) {
+        return RebirthConfig.weapon(weapon).damage().get().floatValue();
+    }
+
+    @GameTest(template = WIDE, timeoutTicks = 100)
+    public static void theMacheteStrikesFastAndHarderInASeries(GameTestHelper helper) {
+        ServerPlayer pilot = pilotWith(helper, SEAT, WeaponRegistry.VIBRO_MACHETE.get(), 0);
+        Mob target = villager(helper, new BlockPos(3, 2, 4));
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200.0);
+        target.setHealth(200.0f);
+        WeaponDefinition machete = Weapons.definition(helper.getLevel().registryAccess(), WeaponRegistry.VIBRO_MACHETE.get()).orElseThrow();
+        int swing = machete.ticks(Param.SWING_TICKS);
+        int interval = RebirthConfig.weapon("vibro_machete").shotIntervalTicks().get();
+        float damage = configDamage("vibro_machete") * Weapons.versus("vibro_machete", AmmoKind.STANDARD, ProtectionClass.LIVING);
+        float bonus = machete.param(Param.COMBO_BONUS);
+        aimAt(pilot, target);
+        Weapons.pressTrigger(pilot);
+        Weapons.releaseTrigger(pilot);
+        helper.runAfterDelay(swing, () -> {
+            Weapons.tick(pilot);
+            float first = 200.0f - target.getHealth();
+            helper.assertTrue(Math.abs(first - damage) < EPSILON, "The first blow does its damage, got " + first);
+            helper.assertTrue(armorOf(pilot).weaponProgress() > 0.0f && armorOf(pilot).weaponProgress() < 1.0f, "The helmet shows it getting ready");
+            helper.runAfterDelay(interval - swing, () -> {
+                target.setDeltaMovement(Vec3.ZERO);
+                aimAt(pilot, target);
+                Weapons.pressTrigger(pilot);
+                Weapons.releaseTrigger(pilot);
+                helper.runAfterDelay(swing, () -> {
+                    Weapons.tick(pilot);
+                    float second = 200.0f - target.getHealth() - first;
+                    helper.assertTrue(Math.abs(second - damage * (1.0f + bonus)) < EPSILON, "The second of the series hits harder, got " + second);
+                    done(helper);
+                });
+            });
+        });
+    }
+
+    @GameTest(template = WIDE, timeoutTicks = 100)
+    public static void theHammerThrowsBackStunsAndWaitsForItsNextBlow(GameTestHelper helper) {
+        ServerPlayer pilot = pilotWith(helper, SEAT, WeaponRegistry.HYDRAULIC_HAMMER.get(), 0);
+        // a target that outlives a blow (the dead are not stunned; a patrol robot has 30) and can be thrown back
+        Mob robot = villager(helper, new BlockPos(3, 2, 4));
+        robot.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200.0);
+        robot.setHealth(200.0f);
+        int swing = Weapons.definition(helper.getLevel().registryAccess(), WeaponRegistry.HYDRAULIC_HAMMER.get()).orElseThrow().ticks(Param.SWING_TICKS);
+        float health = robot.getHealth();
+        aimAt(pilot, robot);
+        helper.assertTrue(Weapons.pressTrigger(pilot) == null, "The swing comes first");
+        Weapons.releaseTrigger(pilot);
+        helper.runAfterDelay(swing, () -> {
+            Weapons.tick(pilot);
+            helper.assertTrue(robot.getHealth() < health, "The hammer hits");
+            helper.assertTrue(com.projectrebirth.weapons.WeaponStun.isStunned(robot), "and stuns it");
+            helper.assertTrue(robot.getDeltaMovement().horizontalDistance() > 0.05, "and throws it back, got " + robot.getDeltaMovement());
+            float after = robot.getHealth();
+            Weapons.pressTrigger(pilot);
+            Weapons.releaseTrigger(pilot);
+            helper.runAfterDelay(swing, () -> {
+                Weapons.tick(pilot);
+                helper.assertTrue(robot.getHealth() == after, "A press before the hammer is ready again does nothing");
+                done(helper);
+            });
+        });
+    }
+
+    @GameTest(template = WIDE, timeoutTicks = 100)
+    public static void theHammerOnTheGroundHitsEverythingAround(GameTestHelper helper) {
+        ServerPlayer pilot = pilotWith(helper, new BlockPos(4, 2, 4), WeaponRegistry.HYDRAULIC_HAMMER.get(), 0);
+        Mob front = villager(helper, new BlockPos(4, 2, 1));
+        Mob behind = villager(helper, new BlockPos(4, 2, 7));
+        Mob side = villager(helper, new BlockPos(7, 2, 4));
+        Mob far = villager(helper, new BlockPos(0, 2, 8));
+        pilot.setXRot(80.0f);
+        int swing = Weapons.definition(helper.getLevel().registryAccess(), WeaponRegistry.HYDRAULIC_HAMMER.get()).orElseThrow().ticks(Param.SWING_TICKS);
+        Weapons.pressTrigger(pilot);
+        Weapons.releaseTrigger(pilot);
+        helper.runAfterDelay(swing, () -> {
+            pilot.setXRot(80.0f);
+            Weapons.tick(pilot);
+            for (Mob near : new Mob[] {front, behind, side}) {
+                helper.assertTrue(near.getHealth() < near.getMaxHealth() || !near.isAlive(), "The wave reaches all around: " + near.blockPosition());
+            }
+            helper.assertTrue(far.getHealth() == far.getMaxHealth(), "Not beyond its radius");
+            done(helper);
+        });
+    }
+
 }

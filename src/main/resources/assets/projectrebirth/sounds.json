@@ -884,5 +884,72 @@
         "attenuation_distance": 12
       }
     ]
+  },
+  "weapon.vibro_machete.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.vibro_machete.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/vibro_machete_shot1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "projectrebirth:weapon/vibro_machete_shot2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "weapon.vibro_machete.reload": {
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/vibro_machete_reload",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "weapon.vibro_machete.empty": {
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/vibro_machete_empty",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "weapon.hydraulic_hammer.shot": {
+    "subtitle": "subtitles.projectrebirth.weapon.hydraulic_hammer.shot",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/hydraulic_hammer_shot1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "projectrebirth:weapon/hydraulic_hammer_shot2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "weapon.hydraulic_hammer.reload": {
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/hydraulic_hammer_reload",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "weapon.hydraulic_hammer.empty": {
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/hydraulic_hammer_empty",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "weapon.hydraulic_hammer.slam": {
+    "subtitle": "subtitles.projectrebirth.weapon.hydraulic_hammer.slam",
+    "sounds": [
+      {
+        "name": "projectrebirth:weapon/hydraulic_hammer_slam",
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

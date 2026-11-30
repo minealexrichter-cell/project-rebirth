@@ -1,0 +1,13 @@
+{
+  "fire_mode": "semi_automatic",
+  "method": "melee",
+  "params": {
+    "swing_ticks": 3,
+    "reach": 3.6,
+    "arc_degrees": 120,
+    "knockback": 0.4,
+    "combo_window_ticks": 20,
+    "combo_bonus": 0.15,
+    "combo_max": 4
+  }
+}

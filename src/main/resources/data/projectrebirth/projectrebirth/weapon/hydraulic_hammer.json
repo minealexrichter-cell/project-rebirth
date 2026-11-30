@@ -1,0 +1,19 @@
+{
+  "fire_mode": "semi_automatic",
+  "method": "melee",
+  "params": {
+    "swing_ticks": 12,
+    "reach": 3.8,
+    "arc_degrees": 80,
+    "knockback": 2.2,
+    "combo_window_ticks": 0,
+    "combo_max": 0,
+    "stun_ticks": 30,
+    "slam_radius": 4.5,
+    "slam_pitch": 50
+  },
+  "weight": {
+    "speed": 0.85,
+    "recoil": 1
+  }
+}

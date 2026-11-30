@@ -1,0 +1,40 @@
+{
+  "icon": "projectrebirth:hydraulic_hammer",
+  "x": 1,
+  "y": 5,
+  "parents": [
+    "arsenal"
+  ],
+  "pages": [
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.heavy_melee.p1"
+    },
+    {
+      "type": "note",
+      "text": "codex.projectrebirth.heavy_melee.p2"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:vibro_machete",
+      "text": "codex.projectrebirth.heavy_melee.p3"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:vibro_machete"
+    },
+    {
+      "type": "item",
+      "value": "projectrebirth:hydraulic_hammer",
+      "text": "codex.projectrebirth.heavy_melee.p5"
+    },
+    {
+      "type": "recipe",
+      "value": "projectrebirth:hydraulic_hammer"
+    },
+    {
+      "type": "text",
+      "text": "codex.projectrebirth.heavy_melee.p7"
+    }
+  ]
+}

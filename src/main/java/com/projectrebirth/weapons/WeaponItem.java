@@ -23,12 +23,23 @@ public class WeaponItem extends Item {
         return slotChanged || !oldStack.is(newStack.getItem());
     }
 
+    /** 1.10.0, block D: a melee weapon has no magazine to show. */
+    private boolean isMelee(TooltipContext context) {
+        var registries = context.registries();
+        if (registries == null) {
+            return false;
+        }
+        return registries.lookup(WeaponRegistry.WEAPONS)
+                .flatMap(lookup -> lookup.get(net.minecraft.resources.ResourceKey.create(WeaponRegistry.WEAPONS, BuiltInRegistries.ITEM.getKey(this))))
+                .map(holder -> holder.value().method() == WeaponDefinition.FireMethod.MELEE).orElse(false);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         // Tooltips are also built while the game loads, before the server config exists.
         if (RebirthConfig.SERVER_SPEC.isLoaded()) {
             RebirthConfig.WeaponStats stats = RebirthConfig.weapon(BuiltInRegistries.ITEM.getKey(this).getPath());
-            if (stats != null) {
+            if (stats != null && !isMelee(context)) {
                 tooltip.add(Component.translatable("tooltip.projectrebirth.weapon.magazine", Weapons.ammoIn(stack), stats.magazine().get())
                         .withStyle(ChatFormatting.AQUA));
             }

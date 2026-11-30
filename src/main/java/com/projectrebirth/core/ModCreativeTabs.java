@@ -216,6 +216,8 @@ public final class ModCreativeTabs {
         out.accept(WeaponRegistry.GRENADE_LAUNCHER.get());
         out.accept(WeaponRegistry.ROCKET_LAUNCHER.get());
         out.accept(WeaponRegistry.FLAMETHROWER.get());
+        out.accept(WeaponRegistry.VIBRO_MACHETE.get());
+        out.accept(WeaponRegistry.HYDRAULIC_HAMMER.get());
         out.accept(WeaponRegistry.GRENADE.get());
         out.accept(WeaponRegistry.GRENADE_INCENDIARY.get());
         out.accept(WeaponRegistry.GRENADE_EMP.get());

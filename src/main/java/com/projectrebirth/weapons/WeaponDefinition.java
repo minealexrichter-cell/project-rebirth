@@ -262,7 +262,11 @@ public record WeaponDefinition(Optional<Holder<Item>> ammo, FireMode fireMode, R
         /** PROJECTILE: degrees a locked-on projectile turns per tick towards its target. */
         HOMING_DEGREES("homing_degrees", 6.0f),
         /** STREAM: the chance per puff to set the block where the stream ends on fire. */
-        IGNITE_CHANCE("ignite_chance", 0.0f);
+        IGNITE_CHANCE("ignite_chance", 0.0f),
+        /** MELEE (1.10.0, block D): a blow at the ground (the pilot looks down) is a ring wave of this radius around the armor; 0 = none. */
+        SLAM_RADIUS("slam_radius", 0.0f),
+        /** MELEE: how far down (degrees) the pilot must look for a blow to strike the ground. */
+        SLAM_PITCH("slam_pitch", 50.0f);
 
         static final Set<String> KEYS = java.util.Arrays.stream(values()).map(p -> p.key).collect(java.util.stream.Collectors.toUnmodifiableSet());
         public final String key;

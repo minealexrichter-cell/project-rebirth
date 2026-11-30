@@ -4513,6 +4513,48 @@
             muzzle: [0, 3.5, -37.5],
             ejection: [-3, 4, 0]
         }, magazineAnimations(2.5, 1, 0.3)), {res: 256});
+
+        // 1.10.0, block D: the melee weapons. The grip is at the origin and the blade or the head points at -Z, as a barrel
+        // does; the long handle runs back (+Z) for the second fist. Bones: "gun" (the handle), "blade" or "head", and the
+        // moving part ("edge" of the machete, which buzzes at rest; "piston" of the hammer, which strikes on the blow).
+        const meleeSpec = (seed, handle, partName, partPivot, partCubes, movingName, movingPivot, movingCubes, animations) => ({res: 256, noCoplanarFaces: true, seed, weapon: true,
+            bones: [{name: 'gun', parent: undefined, pivot: [0, 0, 0], cubes: handle},
+                {name: partName, parent: 'gun', pivot: partPivot, cubes: partCubes},
+                {name: movingName, parent: partName, pivot: movingPivot, cubes: movingCubes}],
+            animations});
+        const restAnims = (moving, jitter) => ({
+            'animation.weapon.idle': {length: 0.2, loop: 'loop', bones: {[moving]: {p: {'0.000': still(0, 0, 0), '0.100': still(jitter, 0, 0), '0.200': still(0, 0, 0)}}}},
+            'animation.weapon.aim': {length: 0.2, loop: 'hold', bones: {gun: {r: {'0.000': still(0, 0, 0), '0.200': still(0, 0, 0)}}}},
+            'animation.weapon.shot': {length: 0.2, loop: 'once', bones: {gun: {r: {'0.000': still(0, 0, 0), '0.200': still(0, 0, 0)}}}},
+            'animation.weapon.empty': {length: 0.1, loop: 'once', bones: {gun: {r: {'0.000': still(0, 0, 0), '0.100': still(0, 0, 0)}}}}
+        });
+        const EDGE = {c: '#7fe8ff', n: 0.02, edge: false, f: [[0, 0, 1, 1, '#dff4ff']], sd: [[0, 0, 30, 1, '#dff4ff']]};
+        SPECS.vibro_machete = meleeSpec(929, [
+                plain([-1.5, -1.5, -2], [3, 3, 12], GD, {sd: [[2, 0, 1, 3, SEAM], [5, 0, 1, 3, SEAM], [8, 0, 1, 3, SEAM]]}),
+                plain([-2, -2, 9.5], [4, 4, 2], GM, {edge: false}),
+                plain([-3, -3, -3.5], [6, 6, 2], GM, {k: [[2, 2, 2, 2, GUN_AMBER]]})
+            ],
+            'blade', [0, 0, -3], [
+                part([-1, -2, -34], [2, 6, 31], GL, {tp: [[0, 0, 2, 31, GS]]}),
+                plain([-0.5, -3, -36], [1, 5, 3], GL, {edge: false}),
+                plain([-0.5, 3.5, -30], [1, 2, 26], GM, {edge: false})
+            ],
+            'edge', [0, -2.5, -18], [C([-0.5, -3.5, -32.5], [1, 1, 28], EDGE)],
+            restAnims('edge', 0.15));
+        SPECS.hydraulic_hammer = meleeSpec(930, [
+                plain([-1.5, -1.5, -30], [3, 3, 44], GD, {sd: [[34, 0, 1, 3, SEAM], [37, 0, 1, 3, SEAM], [40, 0, 1, 3, SEAM]]}),
+                plain([-2, -2, 13.5], [4, 4, 2], GM, {edge: false}),
+                plain([-2.5, -2.5, -4], [5, 5, 2], GM, {edge: false})
+            ],
+            'head', [0, 0, -34], [
+                part([-5, -6, -42], [10, 12, 10], GM, {sd: [[2, 2, 6, 1, '#c9a227'], [2, 8, 6, 1, '#c9a227']], f: [[2, 2, 6, 8, GD]]}),
+                plain([-4, -7, -40], [8, 2, 6], GD, {edge: false}),
+                plain([-2, 5.5, -39], [4, 4, 4], GL, {edge: false})
+            ],
+            'piston', [0, 7, -37], [plain([-1, 9, -38], [2, 4, 2], GS, {edge: false}), plain([-1.5, 12.5, -38.5], [3, 1, 3], GD, {edge: false})],
+            restAnims('piston', 0.0));
+        // the piston of the hammer strikes down on the blow
+        SPECS.hydraulic_hammer.animations['animation.weapon.shot'] = {length: 0.3, loop: 'once', bones: {piston: {p: {'0.000': still(0, 0, 0), '0.080': still(0, -3, 0), '0.300': still(0, 0, 0)}}}};
     })();
 
     // ------------------------------------------------------------------ manipulators (1.7.0, block B)

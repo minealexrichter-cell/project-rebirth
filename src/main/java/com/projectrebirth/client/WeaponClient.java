@@ -130,7 +130,10 @@ public final class WeaponClient {
             // 1.10.0, block C: the foregrips under the barrels
             "grenade_launcher", new Vector3f(0.0f, 0.0f, -1.53f),
             "rocket_launcher", new Vector3f(0.0f, -0.35f, -0.9f),
-            "flamethrower", new Vector3f(0.0f, -0.05f, -1.3f));
+            "flamethrower", new Vector3f(0.0f, -0.05f, -1.3f),
+            // 1.10.0, block D: both fists on the long grip of the melee weapons, one above the other
+            "vibro_machete", new Vector3f(0.0f, 0.0f, 0.55f),
+            "hydraulic_hammer", new Vector3f(0.0f, 0.0f, 0.75f));
 
     private static boolean triggerDown;
     private static boolean aimDown;
@@ -222,7 +225,8 @@ public final class WeaponClient {
             }
         }, WeaponRegistry.ASSAULT_RIFLE.get(), WeaponRegistry.BATTLE_RIFLE.get(), WeaponRegistry.COMBAT_SHOTGUN.get(),
                 WeaponRegistry.HEAVY_MACHINE_GUN.get(), WeaponRegistry.HEAVY_RIFLE.get(), WeaponRegistry.GRENADE_LAUNCHER.get(),
-                WeaponRegistry.ROCKET_LAUNCHER.get(), WeaponRegistry.FLAMETHROWER.get());
+                WeaponRegistry.ROCKET_LAUNCHER.get(), WeaponRegistry.FLAMETHROWER.get(), WeaponRegistry.VIBRO_MACHETE.get(),
+                WeaponRegistry.HYDRAULIC_HAMMER.get());
     }
 
     private static void leanCarrier(RenderPlayerEvent.Pre event) {
@@ -292,8 +296,12 @@ public final class WeaponClient {
         place.y -= event.getEquipProgress() * 0.5f;
         Matrix4f gun = new Matrix4f().translate(place)
                 .rotateY(side * HIP_YAW * (1.0f - aim) * Mth.DEG_TO_RAD)
-                .rotateX((HIP_PITCH * (1.0f - aim) + kick * 2.5f) * Mth.DEG_TO_RAD)
-                .scale(GUN_SCALE);
+                .rotateX((HIP_PITCH * (1.0f - aim) + kick * 2.5f) * Mth.DEG_TO_RAD);
+        // 1.10.0, block D: a melee weapon is held up and swung about its grip
+        if (view.isMelee()) {
+            gun.rotateZ(-side * 25.0f * Mth.DEG_TO_RAD).rotateX(-view.meleeAngle(partialTick) * Mth.DEG_TO_RAD);
+        }
+        gun.scale(GUN_SCALE);
 
         PoseStack pose = event.getPoseStack();
         WeaponRenderer.INSTANCE.beginHand(pose);
@@ -352,6 +360,10 @@ public final class WeaponClient {
         boolean aim = (ready || carrying) && minecraft.options.keyUse.isDown();
         if (player != null && trigger != triggerDown) {
             send(trigger ? WeaponInputPayload.Input.TRIGGER_DOWN : WeaponInputPayload.Input.TRIGGER_UP);
+            if (trigger && ready) {
+                // the swing of a melee weapon starts on the screen at once; the blow itself is the server's
+                WeaponView.of(player, player.getMainHandItem().getItem()).startSwing(player.level().getGameTime());
+            }
         }
         if (player != null && aim != aimDown) {
             send(aim ? WeaponInputPayload.Input.AIM_DOWN : WeaponInputPayload.Input.AIM_UP);
@@ -448,6 +460,8 @@ public final class WeaponClient {
             return;
         }
         if (payload.effect() == WeaponShotPayload.Effect.SWING) {
+            // the blow lands: the piston of a hammer strikes
+            view.onShot(level.getGameTime());
             for (WeaponShotPayload.Pellet pellet : payload.pellets()) {
                 Vec3 at = pellet.end();
                 level.addParticle(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 0.0, 0.0, 0.0);

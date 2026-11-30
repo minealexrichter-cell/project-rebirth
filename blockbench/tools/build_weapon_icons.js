@@ -20,6 +20,43 @@ const PALETTE = {
 
 // 16×16, the muzzle at the top right, the stock at the bottom left
 const ICONS = {
+    // 1.10.0, block D: the vibro machete, a broad blade with a turquoise edge, and the hydraulic hammer
+    vibro_machete: [
+        '.............oo.',
+        '............olwo',
+        '...........olwlo',
+        '..........olwlto',
+        '.........olwlto.',
+        '........olwlto..',
+        '.......olwlto...',
+        '......olwlto....',
+        '.....oaolto.....',
+        '....oaaaoo......',
+        '.....obo........',
+        '....obo.........',
+        '...obo..........',
+        '..odo...........',
+        '..oo............',
+        '................',
+    ],
+    hydraulic_hammer: [
+        '..........oooooo',
+        '.........olwwmdo',
+        '........olmmmmdo',
+        '.........oAAAAdo',
+        '.........olmmmdo',
+        '........olmAAmdo',
+        '.......odoommdo.',
+        '......odo.oooo..',
+        '.....odo........',
+        '....odo.........',
+        '...odo..........',
+        '..odo...........',
+        '.obo............',
+        'obo.............',
+        'oo..............',
+        '................',
+    ],
     // 1.10.0, block C: the grenade launcher, a short thick barrel over a drum
     grenade_launcher: [
         '..........ooooo.',

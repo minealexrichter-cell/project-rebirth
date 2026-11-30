@@ -1,0 +1,28 @@
+{
+  "type": "projectrebirth:fabrication",
+  "station": "weapon_workshop",
+  "sort": 42,
+  "time": 400,
+  "ingredients": [
+    {
+      "tag": "c:ingots/titanium",
+      "count": 4
+    },
+    {
+      "item": "projectrebirth:actuator",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:processor",
+      "count": 1
+    },
+    {
+      "item": "projectrebirth:power_cell",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "projectrebirth:vibro_machete",
+    "count": 1
+  }
+}

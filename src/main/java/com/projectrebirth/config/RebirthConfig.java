@@ -1787,6 +1787,12 @@ public final class RebirthConfig {
         defineWeapon(builder, "rocket_launcher", 1, 35.0, 96.0, 20, 1, 0.5, 0.0, 0.0, 0.25, 0.2, 96.0, 1.0, 90, 0.4, 5.0, 0.0, 0.0,
                 0.8, 1.1, 1.3, 1.6);
         // The flamethrower: damage of one puff of the stream (10 a second), one unit of fuel each.
+        // 1.10.0, block D: melee. Damage of one blow; shotIntervalTicks is the time between blows (their own strike speed);
+        // magazine, range, spread and reload mean nothing to them.
+        defineWeapon(builder, "vibro_machete", 1, 9.0, 4.0, 8, 1, 0.0, 0.0, 0.0, 0.25, 1.0, 4.0, 1.0, 1, 1.0, 0.0, 0.0, 0.0,
+                1.3, 0.8, 0.7, 0.5);
+        defineWeapon(builder, "hydraulic_hammer", 1, 24.0, 4.0, 30, 1, 0.0, 0.0, 0.0, 0.25, 1.0, 4.0, 1.0, 1, 0.7, 0.0, 0.0, 0.0,
+                0.9, 1.4, 1.4, 1.2);
         defineWeapon(builder, "flamethrower", 60, 2.0, 9.0, 2, 1, 0.0, 0.0, 0.0, 0.25, 1.0, 4.0, 0.5, 60, 0.6, 0.1, 0.0, 0.0,
                 1.3, 1.0, 0.4, 0.3);
 
